@@ -1,0 +1,73 @@
+# Molde de CI da casa (C36 + item 38). Copiar para .github/workflows/ do projeto.
+# Autonomia restrita: os agentes EDITAM/comentam; passos determinísticos verificam e commitam.
+# Ações fixadas por SHA de commit (zizmor, 15/10/2026): a tag pode ser movida, o SHA não.
+# Para atualizar: git ls-remote https://github.com/<dono>/<acao> refs/tags/<tag>
+name: SLabs CI
+on:
+  pull_request:
+    # Commit só de documentação não roda o CI (leva 5, 09/12/2026). ATENÇÃO: se este CI for "check obrigatório"
+    # na proteção da branch, um PR que só mexe nesses caminhos fica com o check PENDENTE para sempre e não
+    # funde. Com check obrigatório, apague as duas linhas `paths-ignore`.
+    # SITE COM CONTEÚDO EM MARKDOWN (blog, docs que viram página): tire o '**/*.md' das duas listas, senão
+    # um erro num .md entra na main sem build.
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE']
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', 'LICENSE']
+# Um push novo na mesma branch cancela a rodada velha do PR. Na main o grupo é o SHA do commit: nenhuma rodada
+# cancela nem substitui outra (com um grupo só por branch, o GitHub troca a rodada pendente pela mais nova e
+# um commit intermediário ficaria sem resultado).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# Só leitura por padrão; o job que precisar de mais pede no próprio bloco.
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15   # job travado não queima os minutos do mês; AUMENTE se o build do projeto leva mais
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 'lts/*', cache: 'npm' }
+      - run: npm ci
+      # Falha conhecida em dependência de produção (leva 7, 10/12/2026; erro 19 do garimpo). Por 30 dias só
+      # AVISA. VIRA OBRIGATÓRIO em 09/01/2027: apague a linha `continue-on-error`.
+      - name: Dependências com falha conhecida (só avisa até 09/01/2027)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint --if-present
+      - run: npm run build --if-present
+      # Teste pulado precisa dizer o motivo (leva 7, 10/12/2026; erro 11 do garimpo). Vale para o node:test:
+      # `skip: true`, `test.skip(...)` e `t.skip()` saem como "# SKIP" sem texto e REPROVAM;
+      # `skip: "sem banco"` ou `t.skip("sem banco")` passam. Jest e Vitest não são lidos por este passo.
+      - name: Testes (teste pulado precisa dizer o motivo)
+        shell: bash
+        run: |
+          set -o pipefail
+          log="$(mktemp)"
+          npm test --if-present 2>&1 | tee "$log"
+          mudos="$(sed $'s/\x1b\\[[0-9;]*m//g' "$log" | grep -E '^[[:space:]]*(﹣ .* # (SKIP)?|(not )?ok [0-9]+ - .* # SKIP)[[:space:]]*$' || true)"
+          if [ -n "$mudos" ]; then
+            echo "::error::Teste pulado sem motivo escrito. Troque skip: true por skip: \"o motivo\" (ou t.skip(\"o motivo\"))."
+            printf '%s\n' "$mudos" | sed 's/^[[:space:]]*/  pulado: /'
+            exit 1
+          fi
+  # Revisão automática de PR pelo Claude (item 38 — claude-code-action).
+  # Requer o secret ANTHROPIC_API_KEY no repositório. Descomente para ligar:
+  # revisao-claude:
+  #   if: github.event_name == 'pull_request'
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 15
+  #   permissions:
+  #     contents: read
+  #     pull-requests: write
+  #   steps:
+  #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+  #       with: { persist-credentials: false }
+  #     - uses: anthropics/claude-code-action@a26b07d8c778b0c43f64618e5fd29fd0f8af72e8 # v1.0.250
+  #       with:
+  #         anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+  #         mode: review   # revisa o diff, comenta achados; não faz merge (gesto do Victor)

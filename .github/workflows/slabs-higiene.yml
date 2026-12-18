@@ -1,0 +1,105 @@
+# Higiene do PR da casa — camada 2 (decisão do Victor, 05/12/2026 09:21, "1 tres").
+# O mesmo crivo do guard-commit-higiene.sh (camada 1, no Mac), agora sobre os arquivos do PR, para pegar o
+# que passou por fora do Claude Code (Cursor, terminal, outra pessoa). Também reprova título fora do padrão
+# `tipo(área): …` e descrição sem as seções Summary, Changes, How I tested e Security notes.
+# Regras que o robô não vê (branch enviada nunca é reescrita, CHANGELOG no merge): referencia/higiene-commit.md. Copiar para .github/workflows/ do projeto (o scaffold já copia;
+# projeto existente: kits/slabs-kit/referencia/higiene-commit.md).
+# Segurança: `pull_request` (nunca `pull_request_target`), só leitura, ação fixada por SHA, e título e
+# descrição entram por variável de ambiente — nunca por ${{ }} dentro do `run`, que abriria injeção.
+name: SLabs higiene do PR
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true   # só roda em PR: a rodada velha não serve mais
+jobs:
+  higiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Limite por arquivo, em MB inteiros: 5 MB, decidido pelo Victor em 05/12/2026 (o mesmo do
+      # guard-commit-higiene.sh no Mac).
+      SLABS_COMMIT_MAX_MB: '5'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Título e descrição
+        env:
+          TITULO: ${{ github.event.pull_request.title }}
+          CORPO: ${{ github.event.pull_request.body }}
+          AUTOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          erro=0
+          tipos='feat|fix|docs|chore|refactor|test|style|perf|build|ci|revert'
+          if ! printf '%s' "$TITULO" | grep -Eq "^($tipos)\([^)]+\)!?: .+"; then
+            limpo="$(printf '%s' "$TITULO" | tr -d '\r\n' | sed 's/::/: :/g')"   # sem quebra nem '::' de comando
+            echo "::error::Título fora do padrão 'tipo(área): o que muda' (tipos: ${tipos//|/, }). Veio: $limpo"
+            erro=1
+          fi
+          # descrição: as 4 seções do modelo (.github/pull_request_template.md), cada uma com texto de verdade
+          # — sem os comentários <!-- -->, sem marcador vazio ("-", "1.") e sem espaço. Rollback é do modelo,
+          # mas o robô não exige. Troque a lista SECOES se o projeto usar outros títulos.
+          python3 - <<'PY' || erro=1
+          import os, re, sys
+          SECOES = ["Summary", "Changes", "How I tested", "Security notes"]
+          # PR do Dependabot (dependabot.yml do molde) tem o corpo que o GitHub escreve: o título segue
+          # conferido, a descrição não. O login vem do PR, não do título: ninguém se passa por ele.
+          if os.environ.get("AUTOR") == "dependabot[bot]":
+              sys.exit(0)
+          corpo = re.sub(r"<!--.*?-->", "", os.environ.get("CORPO") or "", flags=re.S)
+          if not corpo.strip():
+              print("::error::PR sem descrição. Preencha o modelo: Summary, Changes, How I tested e Security notes.")
+              sys.exit(1)
+          blocos, atual = {}, None
+          for linha in corpo.splitlines():
+              m = re.match(r"^\s*#{1,6}\s*(.+?)\s*#*\s*$", linha)
+              if m:
+                  atual = m.group(1).strip().lower()
+                  blocos.setdefault(atual, "")
+              elif atual is not None:
+                  blocos[atual] += linha + "\n"
+          falta = []
+          for s in SECOES:
+              texto = blocos.get(s.lower())
+              util = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s*$", "", texto or "").strip()
+              if texto is None:
+                  falta.append(f"{s} (sem a seção)")
+              elif not util:
+                  falta.append(f"{s} (vazia)")
+          if falta:
+              print("::error::Descrição do PR incompleta: " + "; ".join(falta) + ". Use o modelo do repositório.")
+              sys.exit(1)
+          PY
+          exit $erro
+      - name: Arquivos que não vão para o histórico
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          limite=$(( ${SLABS_COMMIT_MAX_MB%.*} * 1024 * 1024 ))
+          erro=0
+          while IFS= read -r -d '' f; do
+            nome="${f##*/}"; dir="/${f%/*}/"; [ "$f" = "$nome" ] && dir="/"
+            modo="$(git ls-tree "$HEAD" -- "$f" | awk '{print $1}')"
+            motivo=""
+            if [ "$modo" = 120000 ]; then motivo="atalho (symlink)"
+            elif [[ "/$f/" == */node_modules/* ]]; then motivo="node_modules"
+            elif [[ "$nome" == .env || ( "$nome" == .env.* && "$nome" != .env.example && "$nome" != .env.sample ) ]]; then motivo="arquivo .env"
+            elif [[ "$nome" == *.log ]]; then motivo="log"
+            elif [[ "$dir" =~ /(dist|build|\.next|out|coverage|\.turbo)/ ]]; then motivo="pasta de build"
+            elif [ "$nome" = .DS_Store ]; then motivo=".DS_Store"
+            elif [[ "$nome" == passagem.md || "$nome" == *.rascunho.md || "/$f" == */.claude/scratch/* ]]; then motivo="nota interna"
+            else
+              tam="$(git cat-file -s "$HEAD:$f" 2>/dev/null || echo 0)"
+              [ "$tam" -gt "$limite" ] && motivo="arquivo de $(( tam / 1048576 )) MB, acima de ${SLABS_COMMIT_MAX_MB} MB"
+            fi
+            if [ -n "$motivo" ]; then
+              echo "::error file=$f::$f — $motivo. Tire com 'git rm --cached \"$f\"' e ponha o padrão no .gitignore."
+              erro=1
+            fi
+          done < <(git diff -z --name-only --diff-filter=d "$BASE...$HEAD")
+          [ "$erro" = 0 ] && echo "Nenhum arquivo proibido no PR."
+          exit $erro
