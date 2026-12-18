@@ -34,7 +34,7 @@ export function ResumePreview() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-10 h-10 border-b border-blue/40 bg-[linear-gradient(to_bottom,transparent,rgb(0_87_217/0.07))] [mask-image:linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)] motion-safe:animate-sweep motion-reduce:hidden"
         />
-        <p className="text-xl font-semibold tracking-[-0.02em] text-ink">Marina Teles</p>
+        <p className="text-xl font-semibold tracking-[-0.02em] text-ink">Fulana de Tal</p>
         <p className="mt-0.5 text-faint">Analista de Dados · Porto Alegre, RS</p>
 
         <SheetSection title="Experiência">
