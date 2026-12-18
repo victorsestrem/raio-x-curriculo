@@ -5,19 +5,27 @@ import { ResumePreview } from './components/ResumePreview';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 
+// Phones in landscape and other short screens: a smaller hero so the form starts sooner.
+const shortScreen = '[@media(max-height:500px)_and_(max-width:1023px)]';
+
 export function App() {
   const formatChoice = getResumeFormatChoice();
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 md:px-10">
+    <div className="mx-auto max-w-[1240px] pr-[max(var(--gutter),env(safe-area-inset-right))] pl-[max(var(--gutter),env(safe-area-inset-left))]">
       <SiteHeader />
       <main>
-        <section className="grid items-start gap-8 pt-4 pb-12 md:gap-14 md:pt-8 md:pb-[72px] split:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <section
+          aria-label="Analisar currículo"
+          className={`grid items-start gap-[clamp(40px,6vw,96px)] pt-[clamp(24px,5vw,64px)] pb-[clamp(56px,8vw,112px)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] ${shortScreen}:pt-3`}
+        >
           <div>
-            <h1 className="text-[clamp(2.25rem,3.2vw_+_0.875rem,4rem)] leading-[1.02] font-bold tracking-[-0.045em] text-balance">
-              Seu currículo, lido como o <em className="mark-blue not-italic">recrutador</em> lê.
+            <h1
+              className={`max-w-[16ch] text-[clamp(36px,2.6vw_+_18px,60px)] leading-[1.04] font-semibold tracking-[-0.04em] text-balance lg:max-w-[13ch] ${shortScreen}:text-[32px]`}
+            >
+              Seu currículo, lido como o <span className="mark-headline">recrutador</span> lê.
             </h1>
-            <p className="mt-[18px] max-w-[44ch] text-base text-soft md:text-lg">
+            <p className="mt-5 max-w-[42ch] text-base text-soft sm:text-lg">
               Compare com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler.
             </p>
             <EntryForm formatChoice={formatChoice} />

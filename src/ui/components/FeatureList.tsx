@@ -9,18 +9,15 @@ const FEATURES = [
 
 export function FeatureList() {
   return (
-    <section id="como-funciona" aria-labelledby="features-title" className="pb-16">
+    <section id="como-funciona" aria-labelledby="features-title">
       <h2 id="features-title" className="visually-hidden">
         O que você recebe
       </h2>
-      <ul className="grid gap-4 md:grid-cols-[1.4fr_1fr_1fr]">
+      <ul className="grid gap-5 border-t border-line pt-8 pb-[clamp(56px,7vw,96px)] tab:grid-cols-3 tab:gap-8">
         {FEATURES.map((feature) => (
-          <li
-            key={feature.title}
-            className="group rounded-card bg-paper p-[22px] first:bg-ink first:text-white"
-          >
-            <h3 className="text-[17px] font-bold tracking-[-0.01em]">{feature.title}</h3>
-            <p className="mt-1.5 text-sm text-soft group-first:text-on-ink-muted">{feature.text}</p>
+          <li key={feature.title}>
+            <h3 className="text-base font-semibold tracking-[-0.01em]">{feature.title}</h3>
+            <p className="mt-1.5 text-[15px] text-soft">{feature.text}</p>
           </li>
         ))}
       </ul>

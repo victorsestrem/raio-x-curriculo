@@ -19,7 +19,7 @@ export function FormatPicker({ formats, defaultFormat }: FormatPickerProps) {
         {formats.map((format) => {
           const id = `format-${format.toLowerCase()}`;
           return (
-            <div key={format} className="max-md:flex-1">
+            <div key={format} className="max-sm:flex-1">
               <input
                 type="radio"
                 name="format"
@@ -30,7 +30,7 @@ export function FormatPicker({ formats, defaultFormat }: FormatPickerProps) {
               />
               <label
                 htmlFor={id}
-                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-[18px] text-sm font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)] peer-checked:bg-ink peer-checked:text-white peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue max-md:px-2.5"
+                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-5 text-sm font-medium shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-colors duration-150 peer-checked:bg-ink peer-checked:text-white peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue motion-reduce:transition-none"
               >
                 {format}{' '}
                 <span className="font-normal text-faint [.peer:checked~label_&]:text-on-ink-muted">
