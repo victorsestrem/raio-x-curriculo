@@ -11,12 +11,14 @@ export function AiKeyBox() {
         <label className="visually-hidden" htmlFor="api-key">
           Cole sua chave
         </label>
+        {/* Masked like a password, but it is an API key, not a login: autocomplete stays off
+            so the browser does not offer to save it as a password. */}
         <input
           id="api-key"
           name="apiKey"
           type="password"
           placeholder="cole sua chave"
-          autoComplete="current-password"
+          autoComplete="off"
           enterKeyHint="done"
           spellCheck={false}
           className={`${fieldClass} min-h-12 min-w-0 flex-1`}
