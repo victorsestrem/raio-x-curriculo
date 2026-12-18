@@ -1,0 +1,23 @@
+# Generated
+dist
+dist-ssr
+coverage
+playwright-report
+test-results
+package-lock.json
+
+# House process files are written in Portuguese by hand and read by tooling as-is
+AGENTS.md
+ESCOPO.md
+docs/decisoes.md
+docs/aprendizados.md
+docs/SUBIDAS.md
+docs/melhorias
+.github/pull_request_template.md
+.github/dependabot.yml
+
+# Approved design reference, kept byte-for-byte
+design
+
+# Claude Code local config
+.claude
