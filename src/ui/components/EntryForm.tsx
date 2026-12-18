@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react';
+import type { ParseResume } from '../../application/parse-resume';
 import type { ResumeFormatChoice } from '../../application/resume-formats';
 import { AiKeyBox } from './AiKeyBox';
 import { buttonClass, fieldClass, labelClass, stepClass } from './button-styles';
@@ -8,10 +9,14 @@ import { ResumeDropZone } from './ResumeDropZone';
 
 interface EntryFormProps {
   readonly formatChoice: ResumeFormatChoice;
+  readonly parseResume?: ParseResume | undefined;
 }
 
-/** Static entry form. Analysis is wired in phases 2 and 3, so submitting does nothing yet. */
-export function EntryForm({ formatChoice }: EntryFormProps) {
+/**
+ * Entry form. The resume is read as soon as it is chosen (phase 2); the analysis behind
+ * "Ver meu raio-x" arrives in phase 3, so submitting does nothing yet.
+ */
+export function EntryForm({ formatChoice, parseResume }: EntryFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
   }
@@ -22,7 +27,7 @@ export function EntryForm({ formatChoice }: EntryFormProps) {
       onSubmit={handleSubmit}
       className="mt-[clamp(24px,2.6vw,32px)] grid gap-[clamp(20px,2vw,24px)] rounded-card border border-line bg-paper p-[clamp(18px,2.2vw,28px)] shadow-card"
     >
-      <ResumeDropZone />
+      <ResumeDropZone parseResume={parseResume} />
 
       <div className={stepClass}>
         <label className={labelClass} htmlFor="job-description">

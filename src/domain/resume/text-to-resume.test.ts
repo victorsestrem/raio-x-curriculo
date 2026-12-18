@@ -1,0 +1,230 @@
+import { describe, expect, it } from 'vitest';
+import { textToResume } from './text-to-resume';
+
+const brazilian = `
+Fulana de Tal
+Analista de Dados
+Porto Alegre, RS | (11) 90000-0000 | fulana.de.tal@example.com
+linkedin.com/in/fulana-de-tal-example
+
+Resumo
+Analista com 5 anos de experiência em BI e varejo.
+
+Experiência Profissional
+Analista de BI — Distribuidora Exemplo (fictícia) | mar/2021 – atual
+• Relatórios de vendas no Power BI para a área comercial
+• Migração de 40 tabelas do Oracle para o BigQuery
+Assistente de Dados
+Loja Exemplo (fictícia)
+03/2019 a 02/2021
+• Controle semanal de estoque em Excel
+
+Formação
+Bacharelado em Estatística — Universidade Exemplo (fictícia) | 2015 – 2019
+
+Habilidades
+SQL, Power BI, Excel avançado, Python
+Ferramentas: BigQuery, Looker Studio
+
+Idiomas
+Inglês — intermediário
+Espanhol (básico)
+
+Interesses
+Corrida e xadrez
+`;
+
+const american = `
+John Doe
+Senior Software Engineer
+Austin, TX · (555) 555-0100 · john.doe@example.com · github.com/john-doe-example
+
+PROFESSIONAL SUMMARY
+Backend engineer focused on payments and reliability.
+
+EXPERIENCE
+Senior Software Engineer at Example Corp
+Mar 2021 – Present
+- Cut checkout latency by 35% by moving fraud checks off the request path
+Software Engineer, Example Logistics
+Jun 2017 – Feb 2021
+- Built the shipment tracking API used by 300 carriers
+
+EDUCATION
+B.S. in Computer Science, University of Example at Springfield
+2013 – 2017
+
+SKILLS
+Languages: Go, TypeScript, Python
+Infrastructure: AWS, Kubernetes, PostgreSQL
+
+CERTIFICATIONS
+Example Certified Architect — Example Corp, 2022
+
+PROJECTS
+Ledger Lite — open source double-entry ledger in Go
+`;
+
+const lines = (text: string) => text.split('\n');
+
+describe('textToResume — Brazilian resume', () => {
+  const { resume, unclassified } = textToResume(lines(brazilian));
+
+  it('reads name, headline and contact', () => {
+    expect(resume.basics).toEqual({
+      name: 'Fulana de Tal',
+      label: 'Analista de Dados',
+      email: 'fulana.de.tal@example.com',
+      phone: '(11) 90000-0000',
+      location: { city: 'Porto Alegre', region: 'RS' },
+      summary: 'Analista com 5 anos de experiência em BI e varejo.',
+      profiles: [
+        {
+          network: 'LinkedIn',
+          username: 'fulana-de-tal-example',
+          url: 'https://linkedin.com/in/fulana-de-tal-example',
+        },
+      ],
+    });
+  });
+
+  it('reads both jobs, with dates and bullets', () => {
+    expect(resume.work).toEqual([
+      {
+        position: 'Analista de BI',
+        name: 'Distribuidora Exemplo (fictícia)',
+        startDate: '2021-03',
+        highlights: [
+          'Relatórios de vendas no Power BI para a área comercial',
+          'Migração de 40 tabelas do Oracle para o BigQuery',
+        ],
+      },
+      {
+        position: 'Assistente de Dados',
+        name: 'Loja Exemplo (fictícia)',
+        startDate: '2019-03',
+        endDate: '2021-02',
+        highlights: ['Controle semanal de estoque em Excel'],
+      },
+    ]);
+  });
+
+  it('reads the degree', () => {
+    expect(resume.education).toEqual([
+      {
+        institution: 'Universidade Exemplo (fictícia)',
+        area: 'Estatística',
+        studyType: 'Bacharelado',
+        startDate: '2015',
+        endDate: '2019',
+      },
+    ]);
+  });
+
+  it('reads plain and labeled skill lists', () => {
+    expect(resume.skills).toEqual([
+      { name: 'SQL', keywords: [] },
+      { name: 'Power BI', keywords: [] },
+      { name: 'Excel avançado', keywords: [] },
+      { name: 'Python', keywords: [] },
+      { name: 'Ferramentas', keywords: ['BigQuery', 'Looker Studio'] },
+    ]);
+  });
+
+  it('reads languages with their level', () => {
+    expect(resume.languages).toEqual([
+      { language: 'Inglês', fluency: 'intermediário' },
+      { language: 'Espanhol', fluency: 'básico' },
+    ]);
+  });
+
+  it('keeps a section it does not model instead of dropping it', () => {
+    expect(unclassified).toEqual([{ heading: 'Interesses', lines: ['Corrida e xadrez'] }]);
+  });
+});
+
+describe('textToResume — American resume', () => {
+  const { resume } = textToResume(lines(american));
+
+  it('reads name, headline and contact on one line', () => {
+    expect(resume.basics.name).toBe('John Doe');
+    expect(resume.basics.label).toBe('Senior Software Engineer');
+    expect(resume.basics.email).toBe('john.doe@example.com');
+    expect(resume.basics.location).toEqual({ city: 'Austin', region: 'TX' });
+    expect(resume.basics.profiles.map((profile) => profile.network)).toEqual(['GitHub']);
+  });
+
+  it('reads "Title at Company" and "Title, Company"', () => {
+    expect(
+      resume.work.map(({ position, name, startDate, endDate }) => ({
+        position,
+        name,
+        startDate,
+        endDate,
+      })),
+    ).toEqual([
+      {
+        position: 'Senior Software Engineer',
+        name: 'Example Corp',
+        startDate: '2021-03',
+        endDate: undefined,
+      },
+      {
+        position: 'Software Engineer',
+        name: 'Example Logistics',
+        startDate: '2017-06',
+        endDate: '2021-02',
+      },
+    ]);
+  });
+
+  it('reads the degree type and the school', () => {
+    expect(resume.education[0]).toMatchObject({
+      institution: 'University of Example at Springfield',
+      area: 'Computer Science',
+      studyType: 'B.S.',
+      startDate: '2013',
+      endDate: '2017',
+    });
+  });
+
+  it('reads certificates and projects', () => {
+    expect(resume.certificates).toEqual([
+      { name: 'Example Certified Architect', issuer: 'Example Corp', date: '2022' },
+    ]);
+    expect(resume.projects).toEqual([
+      { name: 'Ledger Lite', description: 'open source double-entry ledger in Go', highlights: [] },
+    ]);
+  });
+
+  it('counts labeled skills by keyword', () => {
+    expect(resume.skills).toEqual([
+      { name: 'Languages', keywords: ['Go', 'TypeScript', 'Python'] },
+      { name: 'Infrastructure', keywords: ['AWS', 'Kubernetes', 'PostgreSQL'] },
+    ]);
+  });
+});
+
+describe('textToResume — edge cases', () => {
+  it('keeps header lines it cannot place', () => {
+    const { resume, unclassified } = textToResume([
+      'Beltrano da Silva',
+      'Desenvolvedora',
+      'Disponível para viagens e mudança de cidade',
+    ]);
+    expect(resume.basics.name).toBe('Beltrano da Silva');
+    expect(unclassified).toEqual([{ lines: ['Disponível para viagens e mudança de cidade'] }]);
+  });
+
+  it('returns an empty resume for empty text', () => {
+    const { resume, unclassified } = textToResume([]);
+    expect(resume.work).toEqual([]);
+    expect(resume.basics).toEqual({ profiles: [] });
+    expect(unclassified).toEqual([]);
+  });
+
+  it('drops the same skill written twice', () => {
+    const { resume } = textToResume(['Skills', 'SQL, Python', 'sql']);
+    expect(resume.skills.map((skill) => skill.name)).toEqual(['SQL', 'Python']);
+  });
+});

@@ -25,4 +25,8 @@ export default defineConfig({
     target: 'es2023',
     sourcemap: true,
   },
+  // The resume readers run in module workers (src/infrastructure/parsing/*), built as ES modules.
+  worker: {
+    format: 'es',
+  },
 });

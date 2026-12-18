@@ -1,7 +1,17 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
+import { createParseResume } from './application/parse-resume';
+import { createDocxParser } from './infrastructure/parsing/docx-parser';
+import { createPdfParser } from './infrastructure/parsing/pdf-parser';
 import { App } from './ui/App';
 import './ui/styles/index.css';
+
+// Composition root: the only place that wires concrete adapters to the use cases.
+// In development, a failure with no error code is printed so it can be debugged; the user still
+// sees "unreadable". Production stays quiet: the resume's content never goes anywhere.
+const parseResume = createParseResume([createPdfParser(), createDocxParser()], (error) => {
+  if (import.meta.env.DEV) console.error('Unexpected failure while reading the resume', error);
+});
 
 const container = document.getElementById('root');
 if (!container) {
@@ -10,7 +20,7 @@ if (!container) {
 
 const app = (
   <StrictMode>
-    <App />
+    <App parseResume={parseResume} />
   </StrictMode>
 );
 
