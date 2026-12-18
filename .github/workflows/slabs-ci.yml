@@ -14,6 +14,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**/*.md', 'LICENSE']
+  # Called by deploy-pages.yml, so nothing is published unless these same checks pass.
+  workflow_call:
 # A new push to the same branch cancels the PR's old run. On main the group is the commit SHA: no run cancels
 # or replaces another (with a single group per branch, GitHub swaps the pending run for the newest one and an
 # intermediate commit would be left without a result).

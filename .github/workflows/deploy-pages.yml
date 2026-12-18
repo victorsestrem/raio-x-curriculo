@@ -1,4 +1,4 @@
-# Publishes the static build to GitHub Pages on every push to main.
+# Publishes the static build to GitHub Pages on every push to main, after the CI passes.
 # One-time repository setting (done by a maintainer, not by this file): Settings → Pages →
 # Source: "GitHub Actions". Until then the deploy job fails and nothing is published.
 # Actions are pinned to a commit SHA; Dependabot updates the SHA and the `# vX.Y.Z` comment.
@@ -15,9 +15,16 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  # The full CI (lint, types, layer rules, unit and e2e tests) must pass before anything is built.
+  ci:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/slabs-ci.yml
+    permissions:
+      contents: read
   build:
     # workflow_dispatch accepts any branch; only main is ever published.
     if: github.ref == 'refs/heads/main'
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
