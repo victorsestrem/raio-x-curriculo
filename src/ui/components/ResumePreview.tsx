@@ -11,8 +11,8 @@ function SheetSection({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="mt-[22px]">
-      <p className="mb-1.5 text-[11px] font-semibold tracking-[.12em] text-ink uppercase">
+    <div className="mt-5">
+      <p className="mb-1.5 text-[11px] font-medium tracking-[.1em] text-faint uppercase">
         {title}
       </p>
       <div className="grid gap-1.5">{children}</div>
@@ -29,12 +29,12 @@ export function ResumePreview() {
       className="max-w-[620px] lg:sticky lg:top-8 lg:max-w-none"
     >
       {/* The text paints above the scanning beam, so the beam never cuts through words. */}
-      <div className="relative overflow-hidden rounded-sheet bg-paper p-[clamp(24px,3vw,40px)] text-[13.5px] leading-[1.65] text-soft shadow-sheet [&>:not([aria-hidden])]:relative">
+      <div className="relative overflow-hidden rounded-card border border-line bg-paper p-[clamp(20px,2.4vw,32px)] text-[13.5px] leading-[1.65] text-soft shadow-card [&>:not([aria-hidden])]:relative">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-10 h-10 border-b border-blue/40 bg-[linear-gradient(to_bottom,transparent,rgb(0_87_217/0.07))] [mask-image:linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)] motion-safe:animate-sweep motion-reduce:hidden"
         />
-        <p className="text-xl font-semibold tracking-[-0.02em] text-ink">Fulana de Tal</p>
+        <p className="text-lg font-semibold tracking-[-0.015em] text-ink">Fulana de Tal</p>
         <p className="mt-0.5 text-faint">Analista de Dados · Porto Alegre, RS</p>
 
         <SheetSection title="Experiência">

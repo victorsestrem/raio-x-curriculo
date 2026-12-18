@@ -1,8 +1,8 @@
 import { REPOSITORY_URL } from '../links';
-import { LogoMark } from './icons';
+import { ArrowRightIcon, LogoMark } from './icons';
 
 const navLink =
-  'inline-flex min-h-12 items-center rounded-full px-3.5 text-sm text-soft no-underline hover:bg-ink/4 hover:text-ink';
+  'inline-flex min-h-12 items-center gap-1 rounded-control px-3 text-sm text-soft no-underline hover:bg-ink/4 hover:text-ink';
 
 /** Top bar. Not fixed, so it never eats the height of a phone in landscape. */
 export function SiteHeader() {
@@ -22,8 +22,9 @@ export function SiteHeader() {
         <a className={`${navLink} max-sm:hidden`} href={REPOSITORY_URL} rel="noopener">
           GitHub
         </a>
-        <a className={navLink} href="#exemplo">
+        <a className={`${navLink} font-medium text-blue-strong hover:text-blue-strong`} href="#exemplo">
           Ver exemplo
+          <ArrowRightIcon className="size-3.5" />
         </a>
       </nav>
     </header>
