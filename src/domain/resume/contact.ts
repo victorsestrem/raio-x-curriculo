@@ -10,7 +10,11 @@ export interface Contact {
   readonly profiles: readonly Profile[];
 }
 
-const EMAIL = /[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}/u;
+/**
+ * Every repeat is capped (64 before the "@", as in RFC 5321; 253 for the domain) so the search
+ * stays linear on a long line with no "@" in it.
+ */
+const EMAIL = /[\p{L}\d._%+-]{1,64}@[\p{L}\d.-]{1,253}\.[\p{L}]{2,24}/u;
 
 /**
  * Phone numbers: Brazilian "(51) 99999-1234", "+55 51 99999 1234" and American
@@ -18,8 +22,9 @@ const EMAIL = /[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}/u;
  */
 const PHONE = /(?<![\d/])(?:\+\d{1,3}[\s.-]?)?\(?\d{2,3}\)?[\s.-]?\d{3,5}[\s.-]?\d{4}(?!\d)/u;
 
+/** Links. Capped like `EMAIL`: 63 characters a label, 10 labels, 2,000 for the path. */
 const URL_LIKE =
-  /\b(?:https?:\/\/)?(?:www\.)?[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,}(?:\/[^\s|,;]*)?/giu;
+  /\b(?:https?:\/\/)?(?:www\.)?[a-z\d-]{1,63}(?:\.[a-z\d-]{1,63}){0,10}\.[a-z]{2,24}(?:\/[^\s|,;]{0,2000})?/giu;
 
 /** Social networks recognized by their domain, as JSON Resume `profiles`. */
 const NETWORKS: readonly { readonly network: string; readonly host: RegExp }[] = [

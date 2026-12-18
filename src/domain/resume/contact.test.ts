@@ -60,3 +60,15 @@ describe('isContactPiece', () => {
     expect(isContactPiece('Analista de Dados')).toBe(false);
   });
 });
+
+describe('findContact on a hostile line', () => {
+  it.each([
+    ['letters', 'a'.repeat(200_000)],
+    ['an e-mail start', `${'a'.repeat(200_000)}@`],
+    ['a link start', 'a.'.repeat(100_000)],
+  ])('stays fast with 200 thousand characters of %s', (_, line) => {
+    const started = performance.now();
+    findContact([line]);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});
