@@ -1,0 +1,57 @@
+{
+  "name": "raio-x-curriculo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Resume X-Ray: match your resume against a job description and get an ATS-friendly version, entirely in your browser.",
+  "license": "MIT",
+  "author": "Victor Sestrem",
+  "homepage": "https://victorsestrem.github.io/raio-x-curriculo/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/victorsestrem/raio-x-curriculo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/victorsestrem/raio-x-curriculo/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "vite --port 5183 --strictPort",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "preview": "vite preview --port 4183 --strictPort",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "depcruise": "depcruise src --config .dependency-cruiser.cjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

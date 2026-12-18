@@ -65,3 +65,6 @@ passagem.md
 !fixtures/**/*.docx
 playwright-report/
 test-results/
+
+# Build output of the prerender step
+dist-ssr/
