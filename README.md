@@ -1,15 +1,118 @@
 # Raio-X do Currículo
 
-> Resume X-Ray — drop your resume and a job description, see how well they match, and get an
-> ATS-friendly version in the Brazilian or American format. Runs entirely in your browser.
+[![CI](https://github.com/victorsestrem/raio-x-curriculo/actions/workflows/slabs-ci.yml/badge.svg)](https://github.com/victorsestrem/raio-x-curriculo/actions/workflows/slabs-ci.yml)
+[![CodeQL](https://github.com/victorsestrem/raio-x-curriculo/actions/workflows/codeql.yml/badge.svg)](https://github.com/victorsestrem/raio-x-curriculo/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-🚧 **Work in progress.** The plan lives in [`ESCOPO.md`](ESCOPO.md) (Portuguese).
+**English** · [Português](README.pt-BR.md)
 
-- **Private by design:** your resume never leaves your computer.
-- **Bring your own AI key (optional):** OpenRouter, Anthropic, OpenAI or Gemini — the key stays in
-  your browser.
-- **Open source:** MIT licensed.
+> **Resume X-Ray.** Drop your resume and a job description, see how well they match, find out what
+> an applicant tracking system (ATS) cannot read, and get a version in the Brazilian or American
+> format. Everything runs in your browser.
+
+🚧 **Work in progress.** This is phase 1 of 9: the project skeleton and the entry screen. The
+analysis itself arrives in the next phases (see [Roadmap](#roadmap)).
+
+## What it does
+
+1. **Match score (no AI):** what the job asks for versus what your resume shows, split into _you have
+   it_, _missing_ and _you have it under another name_, with a score from 0 to 100.
+2. **ATS check (no AI):** two columns, tables, text inside images, non-standard section names, dates,
+   contact details and length.
+3. **Honest rewrite (optional AI, your own key):** bullets in the _action + result_ shape and a short
+   summary for the job. It only uses what is already in your resume; anything missing becomes a
+   question for you, never an invented line.
+4. **Download** in Word and PDF, in the BR or US format, with the score before and after.
+
+## Privacy
+
+- **Your resume never leaves your computer.** It is read and analyzed inside the browser tab. There
+  is no server and no database.
+- **The only network call is the AI rewrite you turn on yourself**, sent straight from your browser
+  to the provider you chose (OpenRouter, Anthropic, OpenAI or Google Gemini), with your own key.
+- **Your key stays in memory** by default and disappears when you close the tab.
+- The page's [Content-Security-Policy](index.html) only allows connections to those four AI
+  providers. No analytics, no trackers, no third-party scripts or fonts.
+
+## Run it locally
+
+Requires [Node.js](https://nodejs.org/) 24 (see [`.nvmrc`](.nvmrc)).
+
+```bash
+git clone https://github.com/victorsestrem/raio-x-curriculo.git
+cd raio-x-curriculo
+npm ci
+npm run dev
+```
+
+Then open <http://localhost:5183/raio-x-curriculo/>.
+
+## Scripts
+
+| Script              | What it does                                                             |
+| ------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`       | Dev server on port 5183 with hot reload                                  |
+| `npm run build`     | Type-checks, builds to `dist/` and prerenders the page into static HTML  |
+| `npm run preview`   | Serves the production build on port 4183                                 |
+| `npm run typecheck` | TypeScript in strict mode, no emit                                       |
+| `npm run lint`      | ESLint (typescript-eslint `strict` + React Hooks rules)                  |
+| `npm run format`    | Formats the code with Prettier (`format:check` only checks)              |
+| `npm test`          | Unit tests with Vitest and V8 coverage (domain must stay at 90% or more) |
+| `npm run test:e2e`  | End-to-end tests with Playwright against the production build            |
+| `npm run depcruise` | Fails if an import breaks the architecture's dependency direction        |
+
+## Architecture
+
+**Ports and Adapters** (hexagonal). Business rules live in a pure TypeScript core; libraries and
+the browser stay at the edges. Dependencies only point inward, and
+[dependency-cruiser](.dependency-cruiser.cjs) enforces it in CI.
+
+```mermaid
+flowchart LR
+  UI["ui/<br/>React components"] --> APP["application/<br/>use cases + ports"]
+  APP --> DOMAIN["domain/<br/>pure rules (TypeScript + zod)"]
+  INFRA["infrastructure/<br/>adapters: pdf.js, mammoth, docx, AI providers"] -.implements.-> PORTS["application/ports"]
+  INFRA --> DOMAIN
+  MAIN["main.tsx<br/>composition root"] --> UI
+  MAIN --> INFRA
+```
+
+```text
+src/
+  domain/          pure business rules: no DOM, no network, no library but zod
+  application/     use cases and ports (interfaces)
+  infrastructure/  adapters that implement the ports (from phase 2 on)
+  ui/              React; talks only to application/
+  main.tsx         composition root: wires the UI to the adapters
+```
+
+Why this shape, and what it costs: [ADR 0001](docs/adr/0001-ports-and-adapters.md).
+
+**Stack:** Vite 8, React 19, TypeScript 5.9 (`strict`, `noUncheckedIndexedAccess`,
+`exactOptionalPropertyTypes`), Tailwind CSS 4, zod 4, Vitest 5, Playwright. Static site on GitHub
+Pages, deployed by [GitHub Actions](.github/workflows/deploy-pages.yml). All actions are pinned by
+commit SHA; Dependabot and CodeQL watch the supply chain.
+
+## Roadmap
+
+| Phase | Delivers                                                     |
+| ----- | ------------------------------------------------------------ |
+| 1     | Skeleton: tooling, tests, CI, GitHub Pages, entry screen ✅  |
+| 2     | Reading: PDF and DOCX into a structured resume (JSON Resume) |
+| 3     | Match score, no AI                                           |
+| 4     | ATS readability checks                                       |
+| 5     | Word and PDF export, BR and US formats                       |
+| 6     | AI rewrite with your own key, never inventing experience     |
+| 7     | Polish: 24 screen sizes, accessibility, README with a demo   |
+| 8     | Launch                                                       |
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; the one rule that comes
+before all others is **never share a real resume**, only fictional ones. Please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md). Security issues go through [SECURITY.md](SECURITY.md),
+privately.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Victor Sestrem · [Sestrem Labs](https://sestremlabs.com.br/)

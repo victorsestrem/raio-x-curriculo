@@ -1,0 +1,26 @@
+name: Idea / Ideia
+description: Suggest something that would make the tool more useful.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem / O problema
+      description: What are you trying to do, and what gets in the way? / O que você quer fazer e o que atrapalha?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / Sua ideia
+      description: How it could work. Screenshots or sketches with fictional data are welcome. / Como poderia funcionar.
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Project principles / Princípios do projeto
+      description: The tool runs entirely in the browser, has no server, and the AI never invents experience.
+      options:
+        - label: My idea keeps the resume inside the browser. / Minha ideia mantém o currículo no navegador.
+          required: true
