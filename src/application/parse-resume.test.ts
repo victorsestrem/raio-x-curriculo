@@ -114,7 +114,15 @@ describe('ParseResume', () => {
       kind: 'pdf',
       extractText: () => Promise.reject(new Error('Invalid PDF structure')),
     };
-    const result = await createParseResume([failing])(file(PDF_HEAD));
+    const onUnexpectedError = vi.fn();
+    const result = await createParseResume([failing], onUnexpectedError)(file(PDF_HEAD));
     expect(result).toEqual({ ok: false, error: 'unreadable' });
+    expect(onUnexpectedError).toHaveBeenCalledWith(new Error('Invalid PDF structure'));
+  });
+
+  it('does not report the failures it has a code for', async () => {
+    const onUnexpectedError = vi.fn();
+    await createParseResume([parser('docx', [])], onUnexpectedError)(file(ZIP_HEAD));
+    expect(onUnexpectedError).not.toHaveBeenCalled();
   });
 });

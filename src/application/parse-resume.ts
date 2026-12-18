@@ -65,7 +65,11 @@ export type ParseResume = (file: ResumeFile) => Promise<ParseResumeResult>;
  * Checks the size before loading the file, picks the parser by the file's content, and turns every
  * failure into an error code (never an exception) so the UI always has something to say.
  */
-export function createParseResume(parsers: readonly ResumeParser[]): ParseResume {
+export function createParseResume(
+  parsers: readonly ResumeParser[],
+  /** Told about failures that have no error code (a bug, or a file a library choked on). */
+  onUnexpectedError: (error: unknown) => void = () => undefined,
+): ParseResume {
   return async (file) => {
     if (file.size > RESUME_LIMITS.maxBytes) return failure('too-large');
 
@@ -84,7 +88,9 @@ export function createParseResume(parsers: readonly ResumeParser[]): ParseResume
       const parsed = textToResume(breakLongLines(lines, RESUME_LIMITS.maxLineLength));
       return { ok: true, parsed, summary: summarize(parsed) };
     } catch (error) {
-      return failure(error instanceof ResumeParseError ? error.code : 'unreadable');
+      if (error instanceof ResumeParseError) return failure(error.code);
+      onUnexpectedError(error);
+      return failure('unreadable');
     }
   };
 }
