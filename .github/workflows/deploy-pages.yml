@@ -25,8 +25,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
+      # No dependency cache here: this job builds what gets published, so it never restores
+      # files another workflow run could have written (cache poisoning).
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with: { node-version-file: '.nvmrc', cache: 'npm' }
+        with: { node-version-file: '.nvmrc' }
       - run: npm ci
       - run: npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
