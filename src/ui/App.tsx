@@ -1,3 +1,4 @@
+import type { ParseResume } from '../application/parse-resume';
 import { getResumeFormatChoice } from '../application/resume-formats';
 import { EntryForm } from './components/EntryForm';
 import { FeatureList } from './components/FeatureList';
@@ -8,7 +9,12 @@ import { SiteHeader } from './components/SiteHeader';
 // Phones in landscape and other short screens: a smaller hero so the form starts sooner.
 const shortScreen = '[@media(max-height:500px)_and_(max-width:1023px)]';
 
-export function App() {
+interface AppProps {
+  /** Wired in `main.tsx` (the composition root). Absent when the page is prerendered at build time. */
+  readonly parseResume?: ParseResume;
+}
+
+export function App({ parseResume }: AppProps) {
   const formatChoice = getResumeFormatChoice();
 
   return (
@@ -33,7 +39,7 @@ export function App() {
             <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-soft sm:text-base">
               Compare com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler.
             </p>
-            <EntryForm formatChoice={formatChoice} />
+            <EntryForm formatChoice={formatChoice} parseResume={parseResume} />
           </div>
           <ResumePreview />
         </section>

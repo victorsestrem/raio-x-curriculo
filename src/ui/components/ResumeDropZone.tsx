@@ -1,15 +1,48 @@
+import { useRef, useState, type ChangeEvent } from 'react';
+import type { ParseResume, ResumeSummary } from '../../application/parse-resume';
+import { PARSE_ERROR_MESSAGES, summaryMessage, unclassifiedMessage } from '../resume-messages';
 import { buttonClass, labelClass, stepClass } from './button-styles';
 import { UploadIcon } from './icons';
 
 const ACCEPTED_FILES =
   '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
+type ReadState =
+  | { readonly status: 'idle' }
+  | { readonly status: 'reading'; readonly fileName: string }
+  | { readonly status: 'done'; readonly summary: ResumeSummary }
+  | { readonly status: 'error'; readonly message: string };
+
+interface ResumeDropZoneProps {
+  /** Absent while the page is prerendered at build time; the browser build always passes it. */
+  readonly parseResume?: ParseResume | undefined;
+}
+
 /**
  * File picker styled as a drop zone. The real <input type="file"> covers the whole zone
  * (transparent), so clicking anywhere or dropping a file onto it uses the browser's own
- * behavior. Reading the file arrives in phase 2.
+ * behavior. The file is read right away, in the browser, and a short summary is shown.
  */
-export function ResumeDropZone() {
+export function ResumeDropZone({ parseResume }: ResumeDropZoneProps) {
+  const [state, setState] = useState<ReadState>({ status: 'idle' });
+  // A newer file wins: the answer for an older one that arrives late is ignored.
+  const latestRead = useRef(0);
+
+  async function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    if (!file || !parseResume) return;
+
+    const read = ++latestRead.current;
+    setState({ status: 'reading', fileName: file.name });
+    const result = await parseResume(file);
+    if (read !== latestRead.current) return;
+    setState(
+      result.ok
+        ? { status: 'done', summary: result.summary }
+        : { status: 'error', message: PARSE_ERROR_MESSAGES[result.error] },
+    );
+  }
+
   return (
     <div className={stepClass}>
       <span className={labelClass} id="resume-label">
@@ -21,7 +54,8 @@ export function ResumeDropZone() {
           name="resume"
           type="file"
           accept={ACCEPTED_FILES}
-          aria-describedby="resume-label"
+          aria-describedby="resume-label resume-status"
+          onChange={(event) => void handleChange(event)}
           className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0"
         />
         <label
@@ -34,12 +68,53 @@ export function ResumeDropZone() {
           <span className="grid min-w-0 flex-1 gap-0.5 text-sm text-soft">
             <span>ou solte aqui</span>
             <span className="font-mono text-[11px] tracking-[0.06em] whitespace-nowrap text-faint uppercase">
-              PDF ou Word (.docx)
+              PDF ou Word (.docx), até 10 MB
             </span>
           </span>
           <span className={buttonClass('ghost')}>Escolher arquivo</span>
         </label>
       </div>
+      <ReadStatus state={state} />
+    </div>
+  );
+}
+
+/** Each state in the main screen's look: a quiet note, a white card, a light amber box. */
+const statusClass = {
+  reading: 'border-line bg-bg text-soft',
+  done: 'border-line bg-paper text-ink shadow-card',
+  error: 'border-amber/25 bg-amber-bg text-amber',
+} as const;
+
+/** "Este PDF tem mais de 10 páginas. Um currículo…" → the first sentence and the rest. */
+function splitFirstSentence(message: string): readonly [string, string] {
+  const end = message.search(/\.\s/u);
+  return end === -1 ? [message, ''] : [message.slice(0, end + 1), message.slice(end + 2)];
+}
+
+/** Live region: screen readers announce "reading" and the result without moving focus. */
+function ReadStatus({ state }: { readonly state: ReadState }) {
+  const note = state.status === 'done' ? unclassifiedMessage(state.summary) : undefined;
+  const [lead, rest] = state.status === 'error' ? splitFirstSentence(state.message) : ['', ''];
+
+  return (
+    <div id="resume-status" role="status" aria-live="polite">
+      {state.status !== 'idle' && (
+        <p
+          className={`mt-2 rounded-control border px-3.5 py-3 text-sm leading-snug break-words ${statusClass[state.status]}`}
+          data-status={state.status}
+        >
+          {state.status === 'reading' && `Lendo ${state.fileName}…`}
+          {state.status === 'done' && summaryMessage(state.summary)}
+          {state.status === 'error' && (
+            <>
+              <strong className="font-semibold">{lead}</strong>
+              {rest && ` ${rest}`}
+            </>
+          )}
+          {note && <span className="mt-1 block text-[13px] text-faint">{note}</span>}
+        </p>
+      )}
     </div>
   );
 }

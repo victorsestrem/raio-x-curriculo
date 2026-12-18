@@ -1,7 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
+import { createParseResume } from './application/parse-resume';
+import { createDocxParser } from './infrastructure/parsing/docx-parser';
+import { createPdfParser } from './infrastructure/parsing/pdf-parser';
 import { App } from './ui/App';
 import './ui/styles/index.css';
+
+// Composition root: the only place that wires concrete adapters to the use cases.
+const parseResume = createParseResume([createPdfParser(), createDocxParser()]);
 
 const container = document.getElementById('root');
 if (!container) {
@@ -10,7 +16,7 @@ if (!container) {
 
 const app = (
   <StrictMode>
-    <App />
+    <App parseResume={parseResume} />
   </StrictMode>
 );
 
