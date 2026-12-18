@@ -17,7 +17,7 @@ export function App() {
       <main>
         <section
           aria-label="Analisar currículo"
-          className={`grid items-start gap-[clamp(40px,6vw,96px)] pt-[clamp(24px,5vw,64px)] pb-[clamp(56px,8vw,112px)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] ${shortScreen}:pt-3`}
+          className={`grid items-start gap-[clamp(40px,6vw,96px)] pt-[clamp(16px,3vw,40px)] pb-[clamp(56px,7vw,96px)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] ${shortScreen}:pt-3`}
         >
           <div>
             <h1

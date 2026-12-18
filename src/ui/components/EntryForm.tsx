@@ -20,20 +20,20 @@ export function EntryForm({ formatChoice }: EntryFormProps) {
     <form
       aria-label="Analisar currículo"
       onSubmit={handleSubmit}
-      className="mt-[clamp(32px,4vw,48px)] grid border-t border-line"
+      className="mt-[clamp(28px,3vw,40px)] grid gap-[clamp(20px,2vw,26px)]"
     >
       <ResumeDropZone />
 
-      <div className={`${stepClass} gap-2.5`}>
+      <div className={stepClass}>
         <label className={labelClass} htmlFor="job-description">
           Texto da vaga
         </label>
         <textarea
           id="job-description"
           name="jobDescription"
-          rows={5}
+          rows={4}
           placeholder="Cole a descrição completa: requisitos, tarefas e diferenciais."
-          className={`${fieldClass} min-h-[140px] resize-y`}
+          className={`${fieldClass} min-h-[116px] resize-y`}
         />
       </div>
 
@@ -42,7 +42,7 @@ export function EntryForm({ formatChoice }: EntryFormProps) {
         <AiKeyBox />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3.5 pt-7">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3.5 pt-2">
         <button type="submit" className={`${buttonClass('blue', 'lg')} max-sm:w-full`}>
           Ver meu raio-x
         </button>

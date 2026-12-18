@@ -31,5 +31,5 @@ export const fieldClass =
 
 export const labelClass = 'mb-2.5 block text-sm font-medium text-ink';
 
-/** One step of the entry form: separated by hairlines instead of boxes. */
-export const stepClass = 'grid border-b border-line py-6';
+/** One step of the entry form: grouped by spacing (the form's gap), no dividers or boxes. */
+export const stepClass = 'grid';
