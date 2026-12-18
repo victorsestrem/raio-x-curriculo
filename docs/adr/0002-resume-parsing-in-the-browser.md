@@ -21,8 +21,16 @@ browser.
    The page stays responsive, and a read that passes the time limit is stopped by terminating the
    worker. The CSP allows `worker-src 'self'` and still lists only the AI providers in `connect-src`.
 3. **Limits, checked before and during the read:** 10 MB, 10 pages (PDF), 10 seconds. The file kind
-   is decided by its first bytes (`%PDF`, ZIP header), not by its name.
-4. **pdf.js runs locked down:** `isEvalSupported: false`, no font loading, no fetching.
+   is decided by its first bytes (`%PDF`, ZIP header), not by its name. After the worker, the text
+   rules run on the page's main thread, so the text is bounded too: more than 200 thousand
+   characters is refused, and lines over 1,000 characters are broken at a space (nothing dropped).
+4. **pdf.js runs locked down.** `getDocument` gets `disableFontFace: true` and
+   `useSystemFonts: false` (no font from the file is loaded into the page), `useWorkerFetch: false`,
+   `disableAutoFetch: true` and `disableStream: true` (the bytes are passed in; nothing is fetched,
+   and no URL is ever given to pdf.js). pdf.js 6 has no eval path to turn off: the old
+   `isEvalSupported` option is gone, and its build has no `eval(` or `new Function(` (checked in
+   `pdfjs-dist` 6.5.438). The worker does not inherit the page's CSP meta tag, so the protection is
+   that the code hands it nothing to fetch, not the CSP.
 5. **Nothing is thrown away.** Text the rules cannot place is returned as `unclassified` blocks.
    A PDF without a text layer is reported as an image, because an ATS cannot read it either.
 6. **The heavy libraries load on demand**, when the first file arrives, so the entry page stays light.
