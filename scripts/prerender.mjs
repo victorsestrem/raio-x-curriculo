@@ -17,6 +17,9 @@ if (!template.includes(placeholder)) {
 
 // A replacer function keeps `$&`, `$1`… in the rendered HTML from being read as patterns.
 const html = render();
-await writeFile(indexPath, template.replace(placeholder, () => `<div id="root">${html}</div>`));
+await writeFile(
+  indexPath,
+  template.replace(placeholder, () => `<div id="root">${html}</div>`),
+);
 await rm(ssrDir, { recursive: true, force: true });
 console.log('prerender: dist/index.html now ships the rendered page');
