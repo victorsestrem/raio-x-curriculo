@@ -57,4 +57,21 @@ Dependencies point inward only (`ui → application → domain`; `infrastructure
 
 ## Commands
 
-Defined in phase 1 (scaffold). Until then: none.
+Node 24 (`.nvmrc`). On the Mac, prefix every test, build or install with `slabs-pesado`.
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Install exact dependencies from the lockfile |
+| `npm run dev` | Dev server at http://localhost:5183/raio-x-curriculo/ (fixed port, `--strictPort`) |
+| `npm run build` | `tsc -b`, Vite build to `dist/`, then prerender the page into `dist/index.html` |
+| `npm run preview` | Serve `dist/` at http://localhost:4183/raio-x-curriculo/ (used by e2e) |
+| `npm run typecheck` | `tsc -b` (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) |
+| `npm run lint` | ESLint flat config: typescript-eslint `strict` + `stylistic` + react-hooks |
+| `npm run format` / `format:check` | Prettier write / check |
+| `npm test` | Vitest unit tests with V8 coverage; `src/domain/**` must stay at 90% or more |
+| `npm run test:e2e` | Playwright against `npm run preview` (first time: `npx playwright install chromium`) |
+| `npm run depcruise` | Layer rules in `.dependency-cruiser.cjs` (`ui → application → domain`) |
+
+CI (`.github/workflows/slabs-ci.yml`) runs lint, format:check, typecheck, depcruise, build, test and
+test:e2e. `deploy-pages.yml` publishes `dist/` to GitHub Pages on every push to `main`; `codeql.yml`
+scans the code. The approved visual reference is in `design/b-blue/`.

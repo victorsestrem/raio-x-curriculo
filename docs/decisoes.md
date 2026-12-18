@@ -7,3 +7,4 @@
 - 2026-12-18 10:05 · Plano e escopo do ESCOPO.md aprovados ("1 ok"). Nome do repositório: raio-x-curriculo ("2 raio").
 - 2026-12-18 · Arquivos de processo da casa (AGENTS.md seção da casa, docs/decisoes.md, docs/melhorias/, docs/aprendizados.md, docs/SUBIDAS.md, ESCOPO.md) ficam em português, porque os hooks e a Dashboard do HQ os leem assim; todo o resto do repositório é em inglês. Decisão da Control, para o Victor rever se quiser.
 - 2026-12-18 · O padrão de commit da casa é em português; neste projeto os commits são em inglês, Conventional Commits, por ordem do Victor (10:03).
+- 2026-12-18 11:01 · Layout escolhido: B azul ("1 b azul"). Os 6 protótipos ficam em design/layouts/ fora do git; o escolhido entra em design/b-blue/ como referência.

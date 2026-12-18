@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>B azul · Entrada · Raio-X do Currículo</title>
+<meta name="description" content="Compare o seu currículo com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler. Tudo no seu navegador.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="b-blue.css">
+</head>
+<body>
+<div class="shell">
+  <header class="nav">
+    <a class="logo" href="#"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#16171A"/><rect x="7" y="13" width="16" height="6" rx="1.5" fill="#3D8BFF"/><rect x="7" y="8" width="11" height="2" rx="1" fill="#fff"/><rect x="7" y="21" width="13" height="2" rx="1" fill="#fff" opacity=".6"/></svg>Raio-X do Currículo</a>
+    <nav class="nav-links" aria-label="Principal"><a class="opt" href="#how">Como funciona</a><a class="opt" href="#">GitHub</a><a href="result.html">Ver exemplo</a></nav>
+  </header>
+
+  <main class="hero">
+    <div>
+      <h1>Seu currículo, lido como o <span class="hl">recrutador</span> lê.</h1>
+      <p class="sub">Compare com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler.</p>
+
+      <form class="form" action="result.html">
+        <div class="step">
+          <span class="lbl" id="l-file">Currículo</span>
+          <label class="drop" for="file" aria-describedby="l-file">
+            <span class="btn">Escolher arquivo</span>
+            <span class="text">ou solte aqui <span class="help">PDF ou Word (.docx)</span></span>
+          </label>
+          <input id="file" class="visually-hidden" type="file" accept=".pdf,.docx">
+        </div>
+        <div class="step">
+          <label class="lbl" for="job">Texto da vaga</label>
+          <textarea id="job" class="field" rows="5" placeholder="Cole a descrição completa: requisitos, tarefas e diferenciais."></textarea>
+        </div>
+        <div class="step split">
+          <div>
+            <span class="lbl" id="model-label">Modelo</span>
+            <div class="chips" role="radiogroup" aria-labelledby="model-label">
+              <input type="radio" name="model" id="model-br" checked><label for="model-br">BR <span>Brasil</span></label>
+              <input type="radio" name="model" id="model-us"><label for="model-us">US <span>EUA</span></label>
+            </div>
+          </div>
+          <div class="ai">
+            <p class="ai-title">Melhorar com IA <small>opcional</small></p>
+            <div class="ai-row">
+              <label class="visually-hidden" for="api-key">Cole sua chave</label>
+              <input id="api-key" class="field" type="password" placeholder="cole sua chave" autocomplete="current-password" enterkeyhint="done">
+              <button class="btn ghost" type="button">Conectar</button>
+            </div>
+            <p class="help">A chave fica só no seu navegador.</p>
+          </div>
+        </div>
+        <div class="submit-row">
+          <button class="btn blue lg" type="submit">Ver meu raio-x</button>
+          <p class="safe"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2" fill="currentColor"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="2"/></svg>Seu currículo não sai do seu computador.</p>
+        </div>
+      </form>
+    </div>
+
+    <aside class="preview" aria-label="Exemplo de currículo inventado, com os termos da vaga marcados">
+      <div class="sheet">
+        <div class="scan" aria-hidden="true"></div>
+        <p class="cv-name">Marina Teles</p>
+        <p class="role">Analista de Dados · Porto Alegre, RS</p>
+        <p class="cv-sec">Experiência</p>
+        <p><strong>Analista de BI</strong>, Distribuidora Pampa (inventada), 03/2021 a 08/2024</p>
+        <p>Responsável pelos relatórios de vendas no <span class="hit">Power BI</span> para a área comercial.</p>
+        <p>Migração de 40 tabelas do Oracle para o BigQuery usando <span class="hit">SQL</span>.</p>
+        <p>Controle semanal de <span class="alt-hit">indicadores</span> de estoque em <span class="hit">Excel avançado</span>.</p>
+        <p class="cv-sec">Habilidades</p>
+        <p><span class="alt-hit">Painéis gerenciais</span>, <span class="hit">SQL</span>, <span class="alt-hit">Banco Oracle</span>, <span class="hit">Inglês intermediário</span></p>
+        <p class="cv-sec">Formação</p>
+        <p>Estatística, Universidade Federal (inventada), 2020</p>
+      </div>
+      <p class="legend"><span><i class="k-hit"></i>a vaga pede, você tem</span><span><i class="k-alt"></i>tem com outro nome</span></p>
+    </aside>
+  </main>
+
+  <section id="how" class="promise" aria-label="O que você recebe">
+    <div><b>Nota de 0 a 100, antes e depois</b><p>Quanto do que a vaga pede aparece no seu currículo, e quanto pode aparecer.</p></div>
+    <div><b>Robô de RH</b><p>O que o sistema de triagem lê errado no seu arquivo.</p></div>
+    <div><b>Reescrita honesta</b><p>A IA não inventa. O que falta vira pergunta.</p></div>
+  </section>
+
+  <footer class="foot"><p>Grátis e de código aberto. Funciona sem internet.</p><p>Feito por <a href="#">Sestrem Labs</a></p></footer>
+</div>
+</body>
+</html>
