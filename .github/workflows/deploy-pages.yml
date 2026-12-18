@@ -16,6 +16,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    # workflow_dispatch accepts any branch; only main is ever published.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -31,6 +33,7 @@ jobs:
         with:
           path: dist
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
