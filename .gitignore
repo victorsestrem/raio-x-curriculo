@@ -1,0 +1,67 @@
+# .gitignore base da SLabs (05/12/2026). O scaffold copia este arquivo como `.gitignore` do projeto
+# novo, ANTES do primeiro commit. O nome aqui não começa com ponto de propósito: um .gitignore dentro do
+# kit valeria para o próprio repositório do kit. Acrescente embaixo o que for do projeto.
+
+# Dependências. SEM a barra no fim: `node_modules/` só pega pasta, e o atalho (symlink) para node_modules
+# — o que chegou a um PR em 05/12/2026 — é arquivo, não pasta.
+node_modules
+.pnpm-store/
+vendor/bundle/
+
+# Segredo
+.env
+.env.*
+!.env.example
+!.env.sample
+ACESSOS.md
+*.pem
+*.key
+*.ppk
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-error.log*
+
+# Build e cache (se refazem sozinhos)
+dist/
+build/
+.next/
+out/
+coverage/
+.turbo/
+.vercel/
+.cache/
+*.tsbuildinfo
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Notas internas e máquina local do Claude Code
+.claude/scratch/
+.claude/settings.local.json
+passagem.md
+*.rascunho.md
+
+# Dumps e pacotes pesados (migrations .sql do projeto continuam versionadas)
+*.sql.gz
+*.dump
+*.tar.gz
+*.zip
+*.wpress
+*.mp4
+*.mov
+
+# Raio-X do Currículo — personal data never goes into git.
+# Only fictional resumes under fixtures/ may be committed.
+*.pdf
+*.docx
+*.doc
+!fixtures/**/*.pdf
+!fixtures/**/*.docx
+playwright-report/
+test-results/

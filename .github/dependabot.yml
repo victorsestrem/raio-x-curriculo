@@ -1,0 +1,27 @@
+# Dependabot da casa (leva 5, 09/12/2026, item 08 da revisão de melhorias). Copiar para .github/ do projeto.
+# Ele só ABRE PR. NUNCA ligue merge automático nem uma ação "auto-merge de Dependabot": cada PR é lido e
+# fundido por uma pessoa (gesto do Victor), com o CI verde. Segurança de cadeia de suprimentos: um pacote
+# publicado hoje pode estar comprometido; por isso o `cooldown` (só atualiza versão com 7 dias de idade) e o
+# limite de PRs abertos. Atualização de SEGURANÇA ignora o cooldown e chega na hora.
+# Ações do GitHub ficam fixadas por SHA no slabs-ci.yml; o Dependabot sabe trocar o SHA e o comentário `# vX.Y.Z`.
+# O título do PR sai como `chore(deps): …`, que o slabs-higiene.yml aceita; o corpo dele não é conferido lá.
+# Projeto com outra stack: acrescente o bloco (pip, composer, docker, gomod…) copiando o formato abaixo.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "08:00", timezone: America/Sao_Paulo }
+    open-pull-requests-limit: 3
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "chore(ci)" }
+    labels: [dependencies]
+  - package-ecosystem: npm            # cobre npm, pnpm e yarn
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "08:00", timezone: America/Sao_Paulo }
+    open-pull-requests-limit: 5
+    cooldown: { default-days: 7, semver-major-days: 30 }
+    groups:                            # patch e minor num PR só; major sempre sozinho, para ler o que quebra
+      patch-e-minor:
+        update-types: [minor, patch]
+    commit-message: { prefix: "chore(deps)" }
+    labels: [dependencies]
