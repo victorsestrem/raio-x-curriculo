@@ -12,14 +12,16 @@ export function AiKeyBox() {
         <label className="visually-hidden" htmlFor="api-key">
           Cole sua chave
         </label>
-        {/* Masked like a password, but it is an API key, not a login: autocomplete stays off
-            so the browser does not offer to save it as a password. */}
+        {/* Masked like a password, but it is an API key, not a login. Browsers ignore
+            autocomplete="off" on password fields and could fill a saved password in here, which
+            would then go to the AI provider; "new-password" stops that (MDN, "Turning off form
+            autocompletion"). */}
         <input
           id="api-key"
           name="apiKey"
           type="password"
           placeholder="cole sua chave"
-          autoComplete="off"
+          autoComplete="new-password"
           enterKeyHint="done"
           spellCheck={false}
           className={`${fieldClass} ${controlHeight} min-w-0 flex-1`}
