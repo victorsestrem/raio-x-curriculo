@@ -1,0 +1,111 @@
+import { findDateRange, type DateRange } from './dates';
+import { FIELD_SEPARATOR, isBullet, stripBullet, trimSeparators } from './text';
+
+/**
+ * Groups the lines of a dated section (experience, education) into entries.
+ *
+ * An entry starts with one or two title lines and a date range, in any of these layouts:
+ *
+ *   Analista de BI — Distribuidora Pampa | 03/2021 – 08/2024
+ *
+ *   Analista de BI
+ *   Distribuidora Pampa
+ *   mar/2021 – atual
+ *
+ * The lines after it are bullets (highlights) or prose (summary) until the next title and date.
+ */
+export interface RawEntry {
+  /** Title pieces with the dates cut out: ["Analista de BI", "Distribuidora Pampa"]. */
+  readonly titles: readonly string[];
+  readonly dates?: DateRange;
+  readonly highlights: readonly string[];
+  readonly prose: readonly string[];
+}
+
+/** How many lines above a date can still belong to the same title block. */
+const TITLE_LINES = 2;
+
+export function groupEntries(
+  lines: readonly string[],
+  split: (line: string) => string[] = splitTitle,
+): RawEntry[] {
+  const dateAt = lines.map(datedTitle);
+  const entries: { titles: string[]; dates?: DateRange; highlights: string[]; prose: string[] }[] =
+    [];
+
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index] ?? '';
+    const dateIndex = nextDateLine(dateAt, lines, index);
+    const current = entries.at(-1);
+    const startsEntry =
+      dateIndex !== undefined && (current === undefined || current.dates !== undefined);
+
+    if (startsEntry) {
+      const titles: string[] = [];
+      for (let i = index; i <= dateIndex; i++) {
+        const rest = i === dateIndex ? (dateAt[i]?.rest ?? '') : (lines[i] ?? '');
+        titles.push(...split(rest));
+      }
+      const dates = dateAt[dateIndex]?.range;
+      entries.push({ titles, ...(dates && { dates }), highlights: [], prose: [] });
+      index = dateIndex + 1;
+      continue;
+    }
+
+    if (current === undefined) {
+      // Text before any dated entry: an undated entry ("Universidade X" with no year).
+      entries.push({ titles: split(line), highlights: [], prose: [] });
+    } else if (isBullet(line)) {
+      current.highlights.push(stripBullet(line));
+    } else if (current.dates === undefined && current.highlights.length === 0) {
+      current.titles.push(...split(line));
+    } else {
+      current.prose.push(line);
+    }
+    index++;
+  }
+  return entries;
+}
+
+/** Longest text left beside the dates for the line to still be a title ("Analyst — Acme"). */
+const MAX_TITLE_REST = 90;
+
+/**
+ * The dates of a title line. A bullet, or a sentence that merely mentions a year
+ * ("Cut costs by 20% in 2022."), is not a title line.
+ */
+function datedTitle(line: string) {
+  if (isBullet(line) || /[.;!]$/.test(line)) return undefined;
+  const match = findDateRange(line);
+  return match && match.rest.length <= MAX_TITLE_REST ? match : undefined;
+}
+
+/** The index of a date line at `from` or just below it, with only title-like lines in between. */
+function nextDateLine(
+  dateAt: readonly unknown[],
+  lines: readonly string[],
+  from: number,
+): number | undefined {
+  for (let i = from; i < Math.min(lines.length, from + TITLE_LINES + 1); i++) {
+    const line = lines[i] ?? '';
+    if (dateAt[i] !== undefined) return i;
+    // A bullet or a full sentence belongs to the entry above, not to a title block.
+    if (isBullet(line) || /[.;!]$/.test(line)) return undefined;
+  }
+  return undefined;
+}
+
+/** "B.S. in Computer Science, University of Texas" → split on separators and on ", Capital". */
+export function splitFields(line: string): string[] {
+  return line
+    .split(FIELD_SEPARATOR)
+    .flatMap((piece) => piece.split(/,\s+(?=\p{Lu})/u))
+    .map(trimSeparators)
+    .filter((piece) => piece !== '');
+}
+
+/** Job titles also split on "at"/"na"/"no": "Engineer at Acme" → ["Engineer", "Acme"]. */
+export function splitTitle(line: string): string[] {
+  return splitFields(line).flatMap((piece) => piece.split(/\s+(?:at|na|no)\s+(?=\p{Lu})/u));
+}

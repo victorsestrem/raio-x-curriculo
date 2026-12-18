@@ -1,0 +1,122 @@
+import type { Location, Profile } from './resume';
+import { FIELD_SEPARATOR, trimSeparators } from './text';
+
+/** Contact details found in the resume header: e-mail, phone, LinkedIn and other links, city. */
+export interface Contact {
+  readonly email?: string;
+  readonly phone?: string;
+  readonly url?: string;
+  readonly location?: Location;
+  readonly profiles: readonly Profile[];
+}
+
+const EMAIL = /[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}/u;
+
+/**
+ * Phone numbers: Brazilian "(51) 99999-1234", "+55 51 99999 1234" and American
+ * "(415) 555-0134", "+1 415-555-0134". At least 10 digits, at most 13.
+ */
+const PHONE = /(?<![\d/])(?:\+\d{1,3}[\s.-]?)?\(?\d{2,3}\)?[\s.-]?\d{3,5}[\s.-]?\d{4}(?!\d)/u;
+
+const URL_LIKE =
+  /\b(?:https?:\/\/)?(?:www\.)?[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,}(?:\/[^\s|,;]*)?/giu;
+
+/** Social networks recognized by their domain, as JSON Resume `profiles`. */
+const NETWORKS: readonly { readonly network: string; readonly host: RegExp }[] = [
+  { network: 'LinkedIn', host: /(?:^|\.)linkedin\.com$/ },
+  { network: 'GitHub', host: /(?:^|\.)github\.com$/ },
+  { network: 'GitLab', host: /(?:^|\.)gitlab\.com$/ },
+  { network: 'Behance', host: /(?:^|\.)behance\.net$/ },
+];
+
+/** Brazilian states and US states (plus DC), the regions a "City, ST" line may end with. */
+const REGIONS = new Set(
+  (
+    'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO ' +
+    'AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM ' +
+    'NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'
+  ).split(' '),
+);
+
+/** "Porto Alegre, RS", "Austin, TX": a city and a two-letter state after a comma. */
+const CITY_REGION =
+  /^([\p{Lu}][\p{L}'.]*(?:\s+(?:d[aeo]s?|[\p{Lu}][\p{L}'.]*))*)\s*[,–-]\s*([A-Z]{2})$/u;
+
+function cityRegion(piece: string): Location | undefined {
+  const match = CITY_REGION.exec(piece);
+  return match?.[1] && match[2] && REGIONS.has(match[2])
+    ? { city: match[1], region: match[2] }
+    : undefined;
+}
+
+/** Top-level domains accepted for a bare link without "https://" (so "Node.js" is not a link). */
+const BARE_LINK_TLD = /\.(?:com|net|org|io|dev|me|app|br|co|info|site|tech|page)$/i;
+
+export function findContact(lines: readonly string[]): Contact {
+  const text = lines.join('\n');
+  const email = EMAIL.exec(text)?.[0];
+  const phone = PHONE.exec(text.replace(EMAIL, ' '))?.[0].trim();
+
+  const profiles: Profile[] = [];
+  let url: string | undefined;
+  const withoutEmail = text.replace(new RegExp(EMAIL.source, 'gu'), ' ');
+  for (const [candidate] of withoutEmail.matchAll(URL_LIKE)) {
+    const href = toUrl(candidate);
+    if (!href) continue;
+    const network = NETWORKS.find(({ host }) => host.test(href.hostname));
+    if (network) {
+      const username = href.pathname.split('/').filter(Boolean).at(-1);
+      profiles.push({ network: network.network, url: href.href, ...(username && { username }) });
+    } else {
+      url ??= href.href;
+    }
+  }
+
+  const location = findLocation(lines);
+  return {
+    ...(email && { email }),
+    ...(phone && { phone }),
+    ...(url && { url }),
+    ...(location && { location }),
+    profiles,
+  };
+}
+
+/** The pieces of a header line, split on "|", "·", "•" and dashes surrounded by spaces. */
+export function headerPieces(line: string): string[] {
+  return line
+    .split(FIELD_SEPARATOR)
+    .map(trimSeparators)
+    .filter((piece) => piece !== '');
+}
+
+function findLocation(lines: readonly string[]): Location | undefined {
+  for (const line of lines) {
+    for (const piece of headerPieces(line)) {
+      const location = cityRegion(piece);
+      if (location) return location;
+    }
+  }
+  return undefined;
+}
+
+/** True when a header piece is contact data (e-mail, phone, link or "City, ST"). */
+export function isContactPiece(piece: string): boolean {
+  return (
+    EMAIL.test(piece) ||
+    PHONE.test(piece) ||
+    cityRegion(piece) !== undefined ||
+    [...piece.matchAll(URL_LIKE)].some(([candidate]) => toUrl(candidate) !== undefined)
+  );
+}
+
+function toUrl(candidate: string): URL | undefined {
+  // "Node.js" or "B.Sc" are not links: without a scheme, the domain must end in a common TLD.
+  const hasScheme = /^https?:\/\//i.test(candidate);
+  try {
+    const parsed = new URL(hasScheme ? candidate : `https://${candidate}`);
+    return hasScheme || BARE_LINK_TLD.test(parsed.hostname) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
