@@ -21,3 +21,29 @@ export function LockIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+/** Thin line icons (1.75 stroke), drawn here so nothing is loaded from outside. */
+const line = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.75,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+export function UploadIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} {...line}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M12 17v-6M9.5 13.5 12 11l2.5 2.5" />
+    </svg>
+  );
+}
+
+export function ArrowRightIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} {...line}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}

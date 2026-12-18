@@ -1,5 +1,5 @@
 import type { ResumeFormat } from '../../application/resume-formats';
-import { labelClass } from './button-styles';
+import { controlHeight, labelClass } from './button-styles';
 
 const FORMAT_LABELS: Readonly<Record<ResumeFormat, string>> = {
   BR: 'Brasil',
@@ -30,10 +30,10 @@ export function FormatPicker({ formats, defaultFormat }: FormatPickerProps) {
               />
               <label
                 htmlFor={id}
-                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-5 text-sm font-medium text-soft shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-[background-color,box-shadow,color] duration-200 ease-snappy hover:text-ink peer-checked:bg-paper peer-checked:text-ink peer-checked:shadow-[inset_0_0_0_1.5px_var(--color-ink),0_1px_2px_rgb(22_23_26/0.06)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue motion-reduce:transition-none"
+                className={`${controlHeight} inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-control border border-line-strong bg-paper px-4 text-sm font-medium text-soft transition-colors duration-150 hover:text-ink peer-checked:border-blue/35 peer-checked:bg-blue-bg peer-checked:font-semibold peer-checked:text-blue-strong peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue motion-reduce:transition-none`}
               >
                 {format}{' '}
-                <span className="font-normal text-faint">
+                <span className="font-normal text-faint [.peer:checked~label_&]:text-blue-strong">
                   {FORMAT_LABELS[format]}
                 </span>
               </label>
