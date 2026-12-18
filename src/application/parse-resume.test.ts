@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from 'vitest';
+import { RESUME_LIMITS, createParseResume, type ResumeFile } from './parse-resume';
+import { ResumeParseError, type ResumeParser } from './ports/resume-parser';
+
+const PDF_HEAD = '%PDF-1.7\n';
+const ZIP_HEAD = 'PK\u0003\u0004';
+
+function file(content: string, size?: number): ResumeFile {
+  const bytes = new TextEncoder().encode(content);
+  return {
+    size: size ?? bytes.byteLength,
+    arrayBuffer: () => Promise.resolve(bytes.buffer),
+  };
+}
+
+function parser(kind: ResumeParser['kind'], lines: readonly string[]): ResumeParser {
+  return { kind, extractText: vi.fn(() => Promise.resolve({ lines })) };
+}
+
+const resumeLines = [
+  'Marina Teles',
+  'Analista de Dados',
+  'Experiência',
+  'Analista de BI — Distribuidora Pampa | mar/2021 – atual',
+  'Formação',
+  'Estatística — Universidade Federal do Sul | 2019',
+  'Habilidades',
+  'SQL, Power BI, Excel',
+];
+
+describe('ParseResume', () => {
+  it('reads a PDF with the PDF parser and summarizes it', async () => {
+    const pdf = parser('pdf', resumeLines);
+    const docx = parser('docx', []);
+    const result = await createParseResume([pdf, docx])(file(PDF_HEAD));
+
+    expect(result).toMatchObject({
+      ok: true,
+      summary: {
+        name: 'Marina Teles',
+        workCount: 1,
+        educationCount: 1,
+        skillCount: 3,
+        unclassifiedCount: 0,
+      },
+    });
+    expect(pdf.extractText).toHaveBeenCalledWith(expect.any(ArrayBuffer), RESUME_LIMITS);
+    expect(docx.extractText).not.toHaveBeenCalled();
+  });
+
+  it('picks the parser by content, not by file name', async () => {
+    const docx = parser('docx', resumeLines);
+    const result = await createParseResume([parser('pdf', []), docx])(file(ZIP_HEAD));
+    expect(result.ok).toBe(true);
+    expect(docx.extractText).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a file over 10 MB before reading it', async () => {
+    const big = { size: RESUME_LIMITS.maxBytes + 1, arrayBuffer: vi.fn() };
+    const result = await createParseResume([parser('pdf', resumeLines)])(big);
+    expect(result).toEqual({ ok: false, error: 'too-large' });
+    expect(big.arrayBuffer).not.toHaveBeenCalled();
+  });
+
+  it('refuses a file that is neither PDF nor DOCX', async () => {
+    const result = await createParseResume([parser('pdf', resumeLines)])(file('just text'));
+    expect(result).toEqual({ ok: false, error: 'unsupported' });
+  });
+
+  it('says a PDF with almost no text is an image', async () => {
+    const result = await createParseResume([parser('pdf', ['', '  ', '1'])])(file(PDF_HEAD));
+    expect(result).toEqual({ ok: false, error: 'image-only' });
+  });
+
+  it('says an empty Word file is unreadable', async () => {
+    const result = await createParseResume([parser('docx', [])])(file(ZIP_HEAD));
+    expect(result).toEqual({ ok: false, error: 'unreadable' });
+  });
+
+  it('passes the error code of a parser failure through', async () => {
+    const failing: ResumeParser = {
+      kind: 'pdf',
+      extractText: () => Promise.reject(new ResumeParseError('too-many-pages')),
+    };
+    const result = await createParseResume([failing])(file(PDF_HEAD));
+    expect(result).toEqual({ ok: false, error: 'too-many-pages' });
+  });
+
+  it('turns an unexpected failure into "unreadable"', async () => {
+    const failing: ResumeParser = {
+      kind: 'pdf',
+      extractText: () => Promise.reject(new Error('Invalid PDF structure')),
+    };
+    const result = await createParseResume([failing])(file(PDF_HEAD));
+    expect(result).toEqual({ ok: false, error: 'unreadable' });
+  });
+});
