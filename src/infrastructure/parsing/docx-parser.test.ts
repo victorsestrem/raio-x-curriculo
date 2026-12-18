@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { docxHtmlToLines } from './docx-parser';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDocxParser, docxHtmlToLines } from './docx-parser';
+import type { DocxWorkerReply } from './docx.worker';
 
 describe('docxHtmlToLines', () => {
   it('gives one line per paragraph and heading, and marks list items as bullets', () => {
@@ -25,5 +26,56 @@ describe('docxHtmlToLines', () => {
     const html =
       '<p>P&amp;D &lt;3 &#233;quipe &#x2014; R&amp;D</p><p></p><p><img src="" /></p><p>x&unknown;</p>';
     expect(docxHtmlToLines(html)).toEqual(['P&D <3 équipe — R&D', 'x&unknown;']);
+  });
+});
+
+/** A Worker stand-in: `reply` decides what it answers, or nothing at all. */
+function fakeWorker(reply?: DocxWorkerReply) {
+  const worker = {
+    onmessage: null as ((event: MessageEvent<DocxWorkerReply>) => void) | null,
+    onerror: null as ((event: ErrorEvent) => void) | null,
+    terminate: vi.fn(),
+    postMessage: vi.fn(() => {
+      if (reply) queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent));
+    }),
+  };
+  return worker;
+}
+
+describe('createDocxParser', () => {
+  const limits = { maxPages: 10, timeoutMs: 10_000 };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('reads the reply and terminates the worker', async () => {
+    const worker = fakeWorker({ ok: true, html: '<p>Fulana de Tal</p>' });
+    const parser = createDocxParser(() => worker as unknown as Worker);
+    await expect(parser.extractText(new ArrayBuffer(8), limits)).resolves.toEqual({
+      lines: ['Fulana de Tal'],
+    });
+    expect(worker.terminate).toHaveBeenCalled();
+  });
+
+  it('says "unreadable" when mammoth fails, and terminates the worker', async () => {
+    const worker = fakeWorker({ ok: false });
+    const parser = createDocxParser(() => worker as unknown as Worker);
+    await expect(parser.extractText(new ArrayBuffer(8), limits)).rejects.toMatchObject({
+      code: 'unreadable',
+    });
+    expect(worker.terminate).toHaveBeenCalled();
+  });
+
+  it('terminates a worker that never answers when time runs out', async () => {
+    vi.useFakeTimers();
+    const worker = fakeWorker();
+    const parser = createDocxParser(() => worker as unknown as Worker);
+    const settled = expect(parser.extractText(new ArrayBuffer(8), limits)).rejects.toMatchObject({
+      code: 'timeout',
+    });
+    await vi.advanceTimersByTimeAsync(limits.timeoutMs);
+    await settled;
+    expect(worker.terminate).toHaveBeenCalled();
   });
 });
