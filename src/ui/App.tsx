@@ -21,11 +21,11 @@ export function App() {
         >
           <div>
             <h1
-              className={`max-w-[16ch] text-[clamp(36px,2.6vw_+_18px,60px)] leading-[1.04] font-semibold tracking-[-0.04em] text-balance lg:max-w-[13ch] ${shortScreen}:text-[32px]`}
+              className={`max-w-[18ch] text-[clamp(34px,1.5vw_+_22px,48px)] leading-[1.08] font-medium tracking-[-0.032em] text-balance lg:max-w-[22ch] ${shortScreen}:text-[28px]`}
             >
               Seu currículo, lido como o <span className="mark-headline">recrutador</span> lê.
             </h1>
-            <p className="mt-5 max-w-[42ch] text-base text-soft sm:text-lg">
+            <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-soft sm:text-[17px]">
               Compare com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler.
             </p>
             <EntryForm formatChoice={formatChoice} />
