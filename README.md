@@ -10,7 +10,7 @@
 > an applicant tracking system (ATS) cannot read, and get a version in the Brazilian or American
 > format. Everything runs in your browser.
 
-🚧 **Work in progress.** This is phase 1 of 9: the project skeleton and the entry screen. The
+🚧 **Work in progress.** This is phase 1 of 10: the project skeleton and the entry screen. The
 analysis itself arrives in the next phases (see [Roadmap](#roadmap)).
 
 ## What it does
@@ -95,16 +95,17 @@ commit SHA; Dependabot and CodeQL watch the supply chain.
 
 ## Roadmap
 
-| Phase | Delivers                                                     |
-| ----- | ------------------------------------------------------------ |
-| 1     | Skeleton: tooling, tests, CI, GitHub Pages, entry screen ✅  |
-| 2     | Reading: PDF and DOCX into a structured resume (JSON Resume) |
-| 3     | Match score, no AI                                           |
-| 4     | ATS readability checks                                       |
-| 5     | Word and PDF export, BR and US formats                       |
-| 6     | AI rewrite with your own key, never inventing experience     |
-| 7     | Polish: 24 screen sizes, accessibility, README with a demo   |
-| 8     | Launch                                                       |
+| Phase | Delivers                                                        |
+| ----- | --------------------------------------------------------------- |
+| 1     | Skeleton: tooling, tests, CI, GitHub Pages, entry screen ✅     |
+| 2     | Reading: PDF and DOCX into a structured resume (JSON Resume)    |
+| 3     | Match score, no AI                                              |
+| 4     | ATS readability checks                                          |
+| 5     | Word and PDF export, BR and US formats                          |
+| 6     | AI rewrite with your own key, never inventing experience        |
+| 7     | Polish: 24 screen sizes, accessibility, README with a demo      |
+| 8     | Full audit: QA, pentest, retest, 24 sizes, dependencies, review |
+| 9     | Launch, after the audit passes                                  |
 
 ## Contributing
 

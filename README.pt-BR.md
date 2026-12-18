@@ -10,7 +10,7 @@
 > (ATS) não consegue ler e receba uma versão no modelo brasileiro ou americano. Tudo roda no seu
 > navegador.
 
-🚧 **Em construção.** Esta é a fase 1 de 9: o esqueleto do projeto e a tela de entrada. A análise
+🚧 **Em construção.** Esta é a fase 1 de 10: o esqueleto do projeto e a tela de entrada. A análise
 chega nas próximas fases (veja o [plano](#plano)).
 
 ## O que faz
@@ -89,7 +89,8 @@ src/
 | 5    | Exportar Word e PDF, modelos BR e US                                 |
 | 6    | Reescrita por IA com a sua chave, sem inventar experiência           |
 | 7    | Acabamento: 24 tamanhos de tela, acessibilidade, README com demo     |
-| 8    | Lançamento                                                           |
+| 8    | Auditoria completa: QA, pentest, reteste, 24 tamanhos, dependências  |
+| 9    | Lançamento, depois da auditoria aprovada                             |
 
 ## Como contribuir
 
