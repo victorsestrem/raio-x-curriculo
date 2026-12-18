@@ -135,7 +135,8 @@ leitura de volta pelo pdf.js. Vence a que passar com menos peso.
 | 5 | Exportar Word e PDF, BR e US | arquivo gerado é relido pelo pdf.js com o mesmo texto |
 | 6 | IA: OpenRouter + 3 chaves coladas, reescrita sem inventar | e2e com provedor falso; teste "não inventa" |
 | 7 | Acabamento: 24 tamanhos, acessibilidade, README com GIF | laudos do `/ui-ux` passando |
-| 8 | Lançamento: Pages no ar + rascunho do post do LinkedIn | "sim" do Victor |
+| 8 | Auditoria completa: QA, pentest, retest, responsividade nos 24 tamanhos, vulnerabilidades e dependências, revisão do inglês do repositório por nativo, arquitetura e otimização de código (skill `slabs-qa`, laudo com retest) | laudo do `slabs-qa` com retest, sem achado aberto que bloqueie |
+| 9 | Lançamento: Pages no ar + rascunho do post do LinkedIn (depende da fase 8 aprovada) | fase 8 aprovada e "sim" do Victor |
 
 ## 9. Fora do escopo da v1
 

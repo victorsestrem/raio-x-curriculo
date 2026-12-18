@@ -1,0 +1,82 @@
+import type { ReactNode } from 'react';
+
+const hit = 'mark-blue text-ink';
+const altHit = 'mark-amber text-ink';
+
+function SheetSection({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="mt-[22px]">
+      <p className="mb-1.5 text-[11px] font-semibold tracking-[.12em] text-ink uppercase">
+        {title}
+      </p>
+      <div className="grid gap-1.5">{children}</div>
+    </div>
+  );
+}
+
+/** A made-up resume with the job's terms highlighted: shows what the result will look like. */
+export function ResumePreview() {
+  return (
+    <aside
+      id="exemplo"
+      aria-label="Exemplo de currículo inventado, com os termos da vaga marcados"
+      className="max-w-[620px] lg:sticky lg:top-8 lg:max-w-none"
+    >
+      <div className="relative overflow-hidden rounded-field bg-paper p-[clamp(24px,3vw,40px)] text-[13.5px] leading-[1.65] text-soft shadow-sheet">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-blue opacity-55 shadow-[0_0_24px_6px_rgb(0_87_217/0.18)] motion-safe:animate-sweep motion-reduce:hidden"
+        />
+        <p className="text-xl font-semibold tracking-[-0.02em] text-ink">Marina Teles</p>
+        <p className="mt-0.5 text-faint">Analista de Dados · Porto Alegre, RS</p>
+
+        <SheetSection title="Experiência">
+          <p>
+            <strong className="font-semibold text-ink">Analista de BI</strong>, Distribuidora Pampa
+            (inventada), 03/2021 a 08/2024
+          </p>
+          <p>
+            Responsável pelos relatórios de vendas no <span className={hit}>Power BI</span> para a
+            área comercial.
+          </p>
+          <p>
+            Migração de 40 tabelas do Oracle para o BigQuery usando <span className={hit}>SQL</span>
+            .
+          </p>
+          <p>
+            Controle semanal de <span className={altHit}>indicadores</span> de estoque em{' '}
+            <span className={hit}>Excel avançado</span>.
+          </p>
+        </SheetSection>
+
+        <SheetSection title="Habilidades">
+          <p>
+            <span className={altHit}>Painéis gerenciais</span>, <span className={hit}>SQL</span>,{' '}
+            <span className={altHit}>Banco Oracle</span>,{' '}
+            <span className={hit}>Inglês intermediário</span>
+          </p>
+        </SheetSection>
+
+        <SheetSection title="Formação">
+          <p>Estatística, Universidade Federal (inventada), 2020</p>
+        </SheetSection>
+      </div>
+      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-faint">
+        <span>
+          <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-blue-hl align-middle" />a vaga
+          pede, você tem
+        </span>
+        <span>
+          <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-amber-hl align-middle" />
+          tem com outro nome
+        </span>
+      </p>
+    </aside>
+  );
+}

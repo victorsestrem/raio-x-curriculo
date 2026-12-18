@@ -65,3 +65,9 @@ passagem.md
 !fixtures/**/*.docx
 playwright-report/
 test-results/
+
+# Build output of the prerender step
+dist-ssr/
+
+# Screenshots of the screen reports (docs/qa/telas/<date>-<sha>.md is versioned; its prints stay local)
+docs/qa/telas/*/

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!--
+      The resume never leaves the browser. connect-src lists only the AI providers the user
+      can turn on with their own key; nothing else may be fetched. See SECURITY.md.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://openrouter.ai https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Raio-X do Currículo · compare seu currículo com a vaga</title>
+    <meta
+      name="description"
+      content="Solte seu currículo, cole a vaga e veja a nota de aderência, o que o robô de RH não lê e uma versão no modelo brasileiro ou americano. Grátis, de código aberto e sem sair do seu navegador."
+    />
+    <meta name="theme-color" content="#F8F8F6" />
+    <link rel="canonical" href="https://victorsestrem.github.io/raio-x-curriculo/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Raio-X do Currículo" />
+    <meta
+      property="og:title"
+      content="Raio-X do Currículo · seu currículo, lido como o recrutador lê"
+    />
+    <meta
+      property="og:description"
+      content="Compare seu currículo com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler. Tudo no seu navegador."
+    />
+    <meta property="og:url" content="https://victorsestrem.github.io/raio-x-curriculo/" />
+    <meta
+      property="og:image"
+      content="https://victorsestrem.github.io/raio-x-curriculo/og-image.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

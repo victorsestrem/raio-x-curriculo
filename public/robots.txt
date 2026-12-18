@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://victorsestrem.github.io/raio-x-curriculo/sitemap.xml
