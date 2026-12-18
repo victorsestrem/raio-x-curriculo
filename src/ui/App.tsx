@@ -17,15 +17,20 @@ export function App() {
       <main>
         <section
           aria-label="Analisar currículo"
-          className={`grid items-start gap-[clamp(40px,6vw,96px)] pt-[clamp(24px,5vw,64px)] pb-[clamp(56px,8vw,112px)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] ${shortScreen}:pt-3`}
+          className={`grid items-start gap-[clamp(40px,6vw,96px)] pt-[clamp(16px,3vw,40px)] pb-[clamp(56px,7vw,96px)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] ${shortScreen}:pt-3`}
         >
           <div>
+            {/* The only pill on the page: a small status badge, as in the SLabs HQ screens. */}
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue/25 bg-blue-bg/60 px-2.5 py-1 font-mono text-[11px] leading-none font-medium tracking-[0.08em] text-blue-strong uppercase">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-blue" />
+              Grátis · privado · no seu navegador
+            </p>
             <h1
-              className={`max-w-[16ch] text-[clamp(36px,2.6vw_+_18px,60px)] leading-[1.04] font-semibold tracking-[-0.04em] text-balance lg:max-w-[13ch] ${shortScreen}:text-[32px]`}
+              className={`max-w-[24ch] text-[clamp(26px,0.9vw_+_19px,32px)] leading-[1.2] font-semibold tracking-[-0.022em] text-balance ${shortScreen}:text-[24px]`}
             >
               Seu currículo, lido como o <span className="mark-headline">recrutador</span> lê.
             </h1>
-            <p className="mt-5 max-w-[42ch] text-base text-soft sm:text-lg">
+            <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-soft sm:text-base">
               Compare com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler.
             </p>
             <EntryForm formatChoice={formatChoice} />

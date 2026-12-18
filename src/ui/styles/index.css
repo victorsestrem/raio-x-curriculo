@@ -14,12 +14,12 @@
   --color-soft: #4b4e54;
   --color-faint: #5e626a;
   --color-placeholder: #80848b;
-  --color-on-ink-muted: #c8cace;
   --color-blue: #0057d9;
   --color-blue-strong: #00459f;
   --color-blue-bg: #e7effd;
   --color-blue-tint: #fbfcff;
   --color-blue-hl: rgb(51 133 255 / 0.24);
+  --color-blue-mark: #d6e5ff;
   --color-amber: #875800;
   --color-amber-bg: #fbf1dc;
   --color-amber-hl: #f6dda4;
@@ -31,8 +31,11 @@
     sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --radius-field: 14px;
-  --shadow-sheet: 0 1px 1px rgb(22 23 26 / 0.03), 0 18px 40px -24px rgb(22 23 26 / 0.18);
+  /* "Mais sutil" (Victor, 2026-12-18): small radii, hairline borders, almost no shadow,
+     in the family of the SLabs HQ light screens. */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --shadow-card: 0 1px 2px rgb(22 23 26 / 0.04);
   --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Layout breakpoints of b-blue.css: phones up to 640px, one-column promise up to 860px,
@@ -48,10 +51,10 @@
     }
     10%,
     90% {
-      opacity: 0.55;
+      opacity: 0.9;
     }
     100% {
-      transform: translateY(520px);
+      transform: translateY(600px);
       opacity: 0;
     }
   }
@@ -99,17 +102,22 @@
 
 /* Highlighter marks, as if a recruiter had gone over the text with a marker pen. */
 @utility mark-headline {
+  /* An opaque band low on the line, like one stroke of a marker pen: a translucent band
+     looked washed out on large glyphs. The padding lets it overhang both ends evenly. */
+  margin-inline: -0.06em;
+  padding-inline: 0.06em;
+  border-radius: 0.08em;
   background: linear-gradient(
-    transparent 50%,
-    var(--color-blue-hl) 50%,
-    var(--color-blue-hl) 80%,
-    transparent 80%
+    transparent 58%,
+    var(--color-blue-mark) 58%,
+    var(--color-blue-mark) 92%,
+    transparent 92%
   );
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
 @utility mark-blue {
-  background: linear-gradient(transparent 58%, var(--color-blue-hl) 58%);
+  background: linear-gradient(transparent 58%, var(--color-blue-mark) 58%);
 }
 @utility mark-amber {
   background: linear-gradient(transparent 58%, var(--color-amber-hl) 58%);

@@ -1,11 +1,12 @@
-import { buttonClass, fieldClass } from './button-styles';
+import { buttonClass, controlHeight, fieldClass, labelClass } from './button-styles';
 
 /** Optional AI step. The key is typed here and never leaves the browser (phase 6 wires it). */
 export function AiKeyBox() {
   return (
     <div>
-      <p className="mb-2.5 flex items-baseline justify-between gap-2 text-sm font-medium">
-        Melhorar com IA <small className="text-[13px] font-normal text-faint">opcional</small>
+      <p className={`${labelClass} flex items-center gap-2`}>
+        Melhorar com IA{' '}
+        <small className="text-xs font-normal tracking-normal normal-case">opcional</small>
       </p>
       <div className="flex gap-2 max-sm:flex-col">
         <label className="visually-hidden" htmlFor="api-key">
@@ -21,13 +22,13 @@ export function AiKeyBox() {
           autoComplete="off"
           enterKeyHint="done"
           spellCheck={false}
-          className={`${fieldClass} min-h-12 min-w-0 flex-1`}
+          className={`${fieldClass} ${controlHeight} min-w-0 flex-1`}
         />
         <button type="button" className={buttonClass('ghost')}>
           Conectar
         </button>
       </div>
-      <p className="mt-2 text-[13px] text-faint">A chave fica só no seu navegador.</p>
+      <p className="mt-1.5 text-[13px] text-faint">A chave fica só no seu navegador.</p>
     </div>
   );
 }

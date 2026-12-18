@@ -1,5 +1,5 @@
 import type { ResumeFormat } from '../../application/resume-formats';
-import { labelClass } from './button-styles';
+import { controlHeight, labelClass } from './button-styles';
 
 const FORMAT_LABELS: Readonly<Record<ResumeFormat, string>> = {
   BR: 'Brasil',
@@ -19,7 +19,7 @@ export function FormatPicker({ formats, defaultFormat }: FormatPickerProps) {
         {formats.map((format) => {
           const id = `format-${format.toLowerCase()}`;
           return (
-            <div key={format} className="max-sm:flex-1">
+            <div key={format} className="flex-1">
               <input
                 type="radio"
                 name="format"
@@ -30,10 +30,10 @@ export function FormatPicker({ formats, defaultFormat }: FormatPickerProps) {
               />
               <label
                 htmlFor={id}
-                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-5 text-sm font-medium shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-colors duration-150 peer-checked:bg-ink peer-checked:text-white peer-checked:shadow-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue motion-reduce:transition-none"
+                className={`${controlHeight} inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-control border border-line-strong bg-paper px-4 text-sm font-medium text-soft transition-colors duration-150 hover:text-ink peer-checked:border-blue/35 peer-checked:bg-blue-bg peer-checked:font-semibold peer-checked:text-blue-strong peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue motion-reduce:transition-none`}
               >
                 {format}{' '}
-                <span className="font-normal text-faint [.peer:checked~label_&]:text-on-ink-muted">
+                <span className="font-normal text-faint [.peer:checked~label_&]:text-blue-strong">
                   {FORMAT_LABELS[format]}
                 </span>
               </label>

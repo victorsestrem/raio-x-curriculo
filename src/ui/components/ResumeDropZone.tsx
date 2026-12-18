@@ -1,4 +1,5 @@
 import { buttonClass, labelClass, stepClass } from './button-styles';
+import { UploadIcon } from './icons';
 
 const ACCEPTED_FILES =
   '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -10,7 +11,7 @@ const ACCEPTED_FILES =
  */
 export function ResumeDropZone() {
   return (
-    <div className={`${stepClass} gap-2.5`}>
+    <div className={stepClass}>
       <span className={labelClass} id="resume-label">
         Currículo
       </span>
@@ -25,13 +26,18 @@ export function ResumeDropZone() {
         />
         <label
           htmlFor="resume-file"
-          className="flex min-h-[88px] flex-wrap items-center gap-x-[18px] gap-y-3 rounded-field border border-dashed border-line-strong bg-paper px-[18px] py-4 transition-colors duration-150 peer-hover:border-blue peer-hover:bg-blue-tint peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue motion-reduce:transition-none"
+          className="flex min-h-[76px] flex-wrap items-center gap-x-3.5 gap-y-3 rounded-control border border-line bg-bg px-3.5 py-3 transition-[border-color,background-color] duration-150 ease-snappy peer-hover:border-blue/40 peer-hover:bg-blue-tint peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue motion-reduce:transition-none"
         >
-          <span className={buttonClass('solid')}>Escolher arquivo</span>
-          <span className="grid min-w-0 gap-0.5 text-[15px] text-soft">
-            <span>ou solte aqui</span>
-            <span className="text-[13px] text-faint">PDF ou Word (.docx)</span>
+          <span className="grid size-10 flex-none place-items-center rounded-control bg-blue-bg text-blue">
+            <UploadIcon className="size-5" />
           </span>
+          <span className="grid min-w-0 flex-1 gap-0.5 text-sm text-soft">
+            <span>ou solte aqui</span>
+            <span className="font-mono text-[11px] tracking-[0.06em] whitespace-nowrap text-faint uppercase">
+              PDF ou Word (.docx)
+            </span>
+          </span>
+          <span className={buttonClass('ghost')}>Escolher arquivo</span>
         </label>
       </div>
     </div>
