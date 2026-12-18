@@ -36,8 +36,7 @@ export const fieldClass =
   'w-full rounded-control border border-line-strong bg-paper px-3.5 py-2.5 text-base leading-normal text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-placeholder hover:border-placeholder focus:border-blue focus:shadow-[0_0_0_3px_var(--color-blue-bg)] focus:outline-none motion-reduce:transition-none';
 
 /** Field labels: small, spaced capitals in grey, as in the SLabs HQ forms. */
-export const labelClass =
-  'mb-2 block text-xs font-medium tracking-[0.08em] text-faint uppercase';
+export const labelClass = 'mb-2 block text-xs font-medium tracking-[0.08em] text-faint uppercase';
 
 /** One step of the entry form: grouped by spacing (the form's gap), no dividers or boxes. */
 export const stepClass = 'grid';

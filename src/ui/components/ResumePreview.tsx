@@ -12,9 +12,7 @@ function SheetSection({
 }) {
   return (
     <div className="mt-5">
-      <p className="mb-1.5 text-[11px] font-medium tracking-[.1em] text-faint uppercase">
-        {title}
-      </p>
+      <p className="mb-1.5 text-[11px] font-medium tracking-[.1em] text-faint uppercase">{title}</p>
       <div className="grid gap-1.5">{children}</div>
     </div>
   );
@@ -69,8 +67,8 @@ export function ResumePreview() {
         </SheetSection>
         <p className="mt-7 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line pt-4 text-[13px] text-faint">
           <span>
-            <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-blue-mark align-middle" />a vaga
-            pede, você tem
+            <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-blue-mark align-middle" />a
+            vaga pede, você tem
           </span>
           <span>
             <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-amber-hl align-middle" />

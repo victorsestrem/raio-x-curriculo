@@ -22,7 +22,10 @@ export function SiteHeader() {
         <a className={`${navLink} max-sm:hidden`} href={REPOSITORY_URL} rel="noopener">
           GitHub
         </a>
-        <a className={`${navLink} font-medium text-blue-strong hover:text-blue-strong`} href="#exemplo">
+        <a
+          className={`${navLink} font-medium text-blue-strong hover:text-blue-strong`}
+          href="#exemplo"
+        >
           Ver exemplo
           <ArrowRightIcon className="size-3.5" />
         </a>
