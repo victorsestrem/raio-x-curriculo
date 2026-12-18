@@ -1,5 +1,4 @@
 import type * as Pdfjs from 'pdfjs-dist';
-import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import {
   ResumeParseError,
   type ExtractedText,
@@ -12,6 +11,11 @@ import { runsToLines } from './pdf-lines';
 /** The part of pdf.js this adapter uses. The browser and the Node (legacy) builds both fit it. */
 export type PdfjsLib = Pick<typeof Pdfjs, 'getDocument'>;
 type PdfWorker = InstanceType<typeof Pdfjs.PDFWorker>;
+/** A text run of `getTextContent`, taken from the public API (pdf.js does not export the name). */
+type TextItem = Extract<
+  Awaited<ReturnType<Pdfjs.PDFPageProxy['getTextContent']>>['items'][number],
+  { readonly str: string }
+>;
 
 /**
  * PDF adapter. pdf.js is loaded only when a PDF arrives (it is the heaviest part of the app), and
@@ -48,8 +52,9 @@ export async function readPdf(
   const task = pdfjs.getDocument({
     data: new Uint8Array(bytes),
     ...(worker && { worker }),
-    // The file is untrusted: no fonts loaded into the page and nothing fetched (the CSP blocks
-    // fetches anyway). Text extraction needs neither. (pdf.js 6 dropped `isEvalSupported`.)
+    // The file is untrusted: no fonts loaded into the page and nothing fetched. The worker does not
+    // inherit the page's CSP meta tag; what keeps it offline is that no URL is ever passed to pdf.js.
+    // Text extraction needs neither fonts nor fetching. (pdf.js 6 has no eval option to turn off.)
     disableFontFace: true,
     useSystemFonts: false,
     useWorkerFetch: false,
