@@ -4,6 +4,8 @@ import type { ResumeParseErrorCode, ResumeSummary } from '../application/parse-r
 export const PARSE_ERROR_MESSAGES: Readonly<Record<ResumeParseErrorCode, string>> = {
   'too-large':
     'Este arquivo passa de 10 MB. Um currículo costuma ser bem menor: confira se escolheu o arquivo certo.',
+  'too-long':
+    'Este arquivo tem texto demais para um currículo (mais de 200 mil caracteres). Confira se escolheu o arquivo certo.',
   'too-many-pages':
     'Este PDF tem mais de 10 páginas. Um currículo costuma ter 1 ou 2: confira se escolheu o arquivo certo.',
   timeout:

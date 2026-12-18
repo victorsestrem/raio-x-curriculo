@@ -1,5 +1,6 @@
 import { detectDocumentKind } from '../domain/resume/document-kind';
 import type { ParsedResume } from '../domain/resume/resume';
+import { breakLongLines } from '../domain/resume/text';
 import { textToResume } from '../domain/resume/text-to-resume';
 import {
   ResumeParseError,
@@ -15,7 +16,21 @@ export const RESUME_LIMITS = {
   maxBytes: 10 * 1024 * 1024,
   maxPages: 10,
   timeoutMs: 10_000,
-} as const satisfies ParseLimits & { readonly maxBytes: number };
+  /**
+   * The text rules run on the page's main thread, after the worker. Longer lines are broken at a
+   * space before they reach them (nothing is dropped), so no rule ever sees a huge line.
+   */
+  maxLineLength: 1_000,
+  /**
+   * Ten dense pages are about 50 thousand characters. A Word file compresses so well that 10 MB
+   * can hold far more; past this, it is not a resume and reading it would freeze the page.
+   */
+  maxTextCharacters: 200_000,
+} as const satisfies ParseLimits & {
+  readonly maxBytes: number;
+  readonly maxLineLength: number;
+  readonly maxTextCharacters: number;
+};
 
 /**
  * Below this many letters and digits, a PDF has no text layer worth reading: it is a scan or an
@@ -61,11 +76,12 @@ export function createParseResume(parsers: readonly ResumeParser[]): ParseResume
       if (!parser) return failure('unsupported');
 
       const { lines } = await parser.extractText(bytes, RESUME_LIMITS);
+      if (totalLength(lines) > RESUME_LIMITS.maxTextCharacters) return failure('too-long');
       if (countTextCharacters(lines) < MIN_TEXT_CHARACTERS) {
         return failure(kind === 'pdf' ? 'image-only' : 'unreadable');
       }
 
-      const parsed = textToResume(lines);
+      const parsed = textToResume(breakLongLines(lines, RESUME_LIMITS.maxLineLength));
       return { ok: true, parsed, summary: summarize(parsed) };
     } catch (error) {
       return failure(error instanceof ResumeParseError ? error.code : 'unreadable');
@@ -75,6 +91,10 @@ export function createParseResume(parsers: readonly ResumeParser[]): ParseResume
 
 function failure(error: ResumeParseErrorCode): ParseResumeResult {
   return { ok: false, error };
+}
+
+function totalLength(lines: readonly string[]): number {
+  return lines.reduce((total, line) => total + line.length, 0);
 }
 
 function countTextCharacters(lines: readonly string[]): number {

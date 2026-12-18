@@ -72,6 +72,29 @@ describe('ParseResume', () => {
     expect(result).toEqual({ ok: false, error: 'image-only' });
   });
 
+  it('reads a 199 thousand character line in under a second', async () => {
+    const huge = `Fulana de Tal ${'palavra'.repeat(28_000)} fim`;
+    const started = performance.now();
+    const result = await createParseResume([parser('docx', [huge])])(file(ZIP_HEAD));
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(result.ok).toBe(true);
+  });
+
+  it('reads a long paragraph with spaces in under a second', async () => {
+    const huge = 'muito texto sem seção '.repeat(9_000);
+    const started = performance.now();
+    const result = await createParseResume([parser('docx', [huge])])(file(ZIP_HEAD));
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(result.ok).toBe(true);
+  });
+
+  it('refuses more text than any resume holds', async () => {
+    const result = await createParseResume([parser('docx', ['a'.repeat(1_000_000)])])(
+      file(ZIP_HEAD),
+    );
+    expect(result).toEqual({ ok: false, error: 'too-long' });
+  });
+
   it('says an empty Word file is unreadable', async () => {
     const result = await createParseResume([parser('docx', [])])(file(ZIP_HEAD));
     expect(result).toEqual({ ok: false, error: 'unreadable' });

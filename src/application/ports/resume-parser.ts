@@ -29,6 +29,8 @@ export interface ParseLimits {
 export type ResumeParseErrorCode =
   /** File is larger than the size limit. */
   | 'too-large'
+  /** The file holds more text than any resume (a Word file can pack a lot into a few KB). */
+  | 'too-long'
   /** PDF has more pages than the limit. */
   | 'too-many-pages'
   /** Reading took longer than the time limit and was stopped. */
