@@ -18,12 +18,12 @@ function parser(kind: ResumeParser['kind'], lines: readonly string[]): ResumePar
 }
 
 const resumeLines = [
-  'Marina Teles',
+  'Fulana de Tal',
   'Analista de Dados',
   'Experiência',
-  'Analista de BI — Distribuidora Pampa | mar/2021 – atual',
+  'Analista de BI — Distribuidora Exemplo (fictícia) | mar/2021 – atual',
   'Formação',
-  'Estatística — Universidade Federal do Sul | 2019',
+  'Estatística — Universidade Exemplo (fictícia) | 2019',
   'Habilidades',
   'SQL, Power BI, Excel',
 ];
@@ -37,7 +37,7 @@ describe('ParseResume', () => {
     expect(result).toMatchObject({
       ok: true,
       summary: {
-        name: 'Marina Teles',
+        name: 'Fulana de Tal',
         workCount: 1,
         educationCount: 1,
         skillCount: 3,

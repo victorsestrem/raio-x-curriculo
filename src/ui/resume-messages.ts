@@ -18,7 +18,7 @@ export const PARSE_ERROR_MESSAGES: Readonly<Record<ResumeParseErrorCode, string>
 
 const count = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
 
-/** "Lemos o currículo de Camila Duarte Rocha: 2 experiências, 1 formação e 7 habilidades." */
+/** "Lemos o currículo de Fulana de Tal: 2 experiências, 1 formação e 7 habilidades." */
 export function summaryMessage(summary: ResumeSummary): string {
   const whose = summary.name ? ` de ${summary.name}` : '';
   const parts = [

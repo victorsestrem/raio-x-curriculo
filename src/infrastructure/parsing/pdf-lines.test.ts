@@ -13,11 +13,11 @@ describe('runsToLines', () => {
   it('breaks lines on hasEOL and drops empty ones', () => {
     expect(
       runsToLines([
-        run('Marina Teles', 0, 700, 60, true),
+        run('Fulana de Tal', 0, 700, 60, true),
         run('', 0, 690, 0, true),
         run('Analista', 0, 680, 40, true),
       ]),
-    ).toEqual(['Marina Teles', 'Analista']);
+    ).toEqual(['Fulana de Tal', 'Analista']);
   });
 
   it('adds the space pdf.js left out between two runs on the same line', () => {
@@ -51,6 +51,8 @@ describe('runsToLines', () => {
   });
 
   it('works with runs that carry no position', () => {
-    expect(runsToLines([{ str: 'Ana ' }, { str: 'Souza', hasEOL: true }])).toEqual(['Ana Souza']);
+    expect(runsToLines([{ str: 'Beltrano da ' }, { str: 'Silva', hasEOL: true }])).toEqual([
+      'Beltrano da Silva',
+    ]);
   });
 });

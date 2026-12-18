@@ -2,25 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { textToResume } from './text-to-resume';
 
 const brazilian = `
-Marina Teles
+Fulana de Tal
 Analista de Dados
-Porto Alegre, RS | (51) 99876-5432 | marina.teles@exemplo.com.br
-linkedin.com/in/marina-teles-exemplo
+Porto Alegre, RS | (11) 90000-0000 | fulana.de.tal@example.com
+linkedin.com/in/fulana-de-tal-example
 
 Resumo
 Analista com 5 anos de experiência em BI e varejo.
 
 Experiência Profissional
-Analista de BI — Distribuidora Pampa | mar/2021 – atual
+Analista de BI — Distribuidora Exemplo (fictícia) | mar/2021 – atual
 • Relatórios de vendas no Power BI para a área comercial
 • Migração de 40 tabelas do Oracle para o BigQuery
 Assistente de Dados
-Loja Sul Atacado
+Loja Exemplo (fictícia)
 03/2019 a 02/2021
 • Controle semanal de estoque em Excel
 
 Formação
-Bacharelado em Estatística — Universidade Federal do Sul | 2015 – 2019
+Bacharelado em Estatística — Universidade Exemplo (fictícia) | 2015 – 2019
 
 Habilidades
 SQL, Power BI, Excel avançado, Python
@@ -35,23 +35,23 @@ Corrida e xadrez
 `;
 
 const american = `
-Jordan Avery
+John Doe
 Senior Software Engineer
-Austin, TX · +1 512-555-0147 · jordan.avery@example.com · github.com/jordan-avery-example
+Austin, TX · (555) 555-0100 · john.doe@example.com · github.com/john-doe-example
 
 PROFESSIONAL SUMMARY
 Backend engineer focused on payments and reliability.
 
 EXPERIENCE
-Senior Software Engineer at Northwind Payments
+Senior Software Engineer at Example Corp
 Mar 2021 – Present
 - Cut checkout latency by 35% by moving fraud checks off the request path
-Software Engineer, Contoso Freight
+Software Engineer, Example Logistics
 Jun 2017 – Feb 2021
 - Built the shipment tracking API used by 300 carriers
 
 EDUCATION
-B.S. in Computer Science, University of Texas at Austin
+B.S. in Computer Science, University of Example at Springfield
 2013 – 2017
 
 SKILLS
@@ -59,7 +59,7 @@ Languages: Go, TypeScript, Python
 Infrastructure: AWS, Kubernetes, PostgreSQL
 
 CERTIFICATIONS
-AWS Certified Solutions Architect — Amazon Web Services, 2022
+Example Certified Architect — Example Corp, 2022
 
 PROJECTS
 Ledger Lite — open source double-entry ledger in Go
@@ -72,17 +72,17 @@ describe('textToResume — Brazilian resume', () => {
 
   it('reads name, headline and contact', () => {
     expect(resume.basics).toEqual({
-      name: 'Marina Teles',
+      name: 'Fulana de Tal',
       label: 'Analista de Dados',
-      email: 'marina.teles@exemplo.com.br',
-      phone: '(51) 99876-5432',
+      email: 'fulana.de.tal@example.com',
+      phone: '(11) 90000-0000',
       location: { city: 'Porto Alegre', region: 'RS' },
       summary: 'Analista com 5 anos de experiência em BI e varejo.',
       profiles: [
         {
           network: 'LinkedIn',
-          username: 'marina-teles-exemplo',
-          url: 'https://linkedin.com/in/marina-teles-exemplo',
+          username: 'fulana-de-tal-example',
+          url: 'https://linkedin.com/in/fulana-de-tal-example',
         },
       ],
     });
@@ -92,7 +92,7 @@ describe('textToResume — Brazilian resume', () => {
     expect(resume.work).toEqual([
       {
         position: 'Analista de BI',
-        name: 'Distribuidora Pampa',
+        name: 'Distribuidora Exemplo (fictícia)',
         startDate: '2021-03',
         highlights: [
           'Relatórios de vendas no Power BI para a área comercial',
@@ -101,7 +101,7 @@ describe('textToResume — Brazilian resume', () => {
       },
       {
         position: 'Assistente de Dados',
-        name: 'Loja Sul Atacado',
+        name: 'Loja Exemplo (fictícia)',
         startDate: '2019-03',
         endDate: '2021-02',
         highlights: ['Controle semanal de estoque em Excel'],
@@ -112,7 +112,7 @@ describe('textToResume — Brazilian resume', () => {
   it('reads the degree', () => {
     expect(resume.education).toEqual([
       {
-        institution: 'Universidade Federal do Sul',
+        institution: 'Universidade Exemplo (fictícia)',
         area: 'Estatística',
         studyType: 'Bacharelado',
         startDate: '2015',
@@ -147,9 +147,9 @@ describe('textToResume — American resume', () => {
   const { resume } = textToResume(lines(american));
 
   it('reads name, headline and contact on one line', () => {
-    expect(resume.basics.name).toBe('Jordan Avery');
+    expect(resume.basics.name).toBe('John Doe');
     expect(resume.basics.label).toBe('Senior Software Engineer');
-    expect(resume.basics.email).toBe('jordan.avery@example.com');
+    expect(resume.basics.email).toBe('john.doe@example.com');
     expect(resume.basics.location).toEqual({ city: 'Austin', region: 'TX' });
     expect(resume.basics.profiles.map((profile) => profile.network)).toEqual(['GitHub']);
   });
@@ -165,13 +165,13 @@ describe('textToResume — American resume', () => {
     ).toEqual([
       {
         position: 'Senior Software Engineer',
-        name: 'Northwind Payments',
+        name: 'Example Corp',
         startDate: '2021-03',
         endDate: undefined,
       },
       {
         position: 'Software Engineer',
-        name: 'Contoso Freight',
+        name: 'Example Logistics',
         startDate: '2017-06',
         endDate: '2021-02',
       },
@@ -180,7 +180,7 @@ describe('textToResume — American resume', () => {
 
   it('reads the degree type and the school', () => {
     expect(resume.education[0]).toMatchObject({
-      institution: 'University of Texas at Austin',
+      institution: 'University of Example at Springfield',
       area: 'Computer Science',
       studyType: 'B.S.',
       startDate: '2013',
@@ -190,7 +190,7 @@ describe('textToResume — American resume', () => {
 
   it('reads certificates and projects', () => {
     expect(resume.certificates).toEqual([
-      { name: 'AWS Certified Solutions Architect', issuer: 'Amazon Web Services', date: '2022' },
+      { name: 'Example Certified Architect', issuer: 'Example Corp', date: '2022' },
     ]);
     expect(resume.projects).toEqual([
       { name: 'Ledger Lite', description: 'open source double-entry ledger in Go', highlights: [] },
@@ -208,11 +208,11 @@ describe('textToResume — American resume', () => {
 describe('textToResume — edge cases', () => {
   it('keeps header lines it cannot place', () => {
     const { resume, unclassified } = textToResume([
-      'Ana Souza',
+      'Beltrano da Silva',
       'Desenvolvedora',
       'Disponível para viagens e mudança de cidade',
     ]);
-    expect(resume.basics.name).toBe('Ana Souza');
+    expect(resume.basics.name).toBe('Beltrano da Silva');
     expect(unclassified).toEqual([{ lines: ['Disponível para viagens e mudança de cidade'] }]);
   });
 

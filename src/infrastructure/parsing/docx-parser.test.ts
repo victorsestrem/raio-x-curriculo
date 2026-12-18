@@ -4,10 +4,10 @@ import { docxHtmlToLines } from './docx-parser';
 describe('docxHtmlToLines', () => {
   it('gives one line per paragraph and heading, and marks list items as bullets', () => {
     const html =
-      '<h1>Marina Teles</h1><p>Analista de <strong>Dados</strong></p>' +
+      '<h1>Fulana de Tal</h1><p>Analista de <strong>Dados</strong></p>' +
       '<h2>Experiência</h2><ul><li>Relatórios no Power BI</li><li>Migração para o BigQuery</li></ul>';
     expect(docxHtmlToLines(html)).toEqual([
-      'Marina Teles',
+      'Fulana de Tal',
       'Analista de Dados',
       'Experiência',
       '• Relatórios no Power BI',

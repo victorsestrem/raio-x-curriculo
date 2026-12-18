@@ -6,16 +6,16 @@ import { FIELD_SEPARATOR, isBullet, stripBullet, trimSeparators } from './text';
  *
  * An entry starts with one or two title lines and a date range, in any of these layouts:
  *
- *   Analista de BI — Distribuidora Pampa | 03/2021 – 08/2024
+ *   Analista de BI — Distribuidora Exemplo (fictícia) | 03/2021 – 08/2024
  *
  *   Analista de BI
- *   Distribuidora Pampa
+ *   Distribuidora Exemplo (fictícia)
  *   mar/2021 – atual
  *
  * The lines after it are bullets (highlights) or prose (summary) until the next title and date.
  */
 export interface RawEntry {
-  /** Title pieces with the dates cut out: ["Analista de BI", "Distribuidora Pampa"]. */
+  /** Title pieces with the dates cut out: ["Analista de BI", "Distribuidora Exemplo (fictícia)"]. */
   readonly titles: readonly string[];
   readonly dates?: DateRange;
   readonly highlights: readonly string[];
@@ -96,7 +96,7 @@ function nextDateLine(
   return undefined;
 }
 
-/** "B.S. in Computer Science, University of Texas" → split on separators and on ", Capital". */
+/** "B.S. in Computer Science, University of Example" → split on separators and on ", Capital". */
 export function splitFields(line: string): string[] {
   return line
     .split(FIELD_SEPARATOR)

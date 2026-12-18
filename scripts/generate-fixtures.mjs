@@ -1,5 +1,7 @@
 // Generates the fictional resumes in fixtures/ used by the integration and end-to-end tests.
-// Every name, company, school, phone and e-mail is invented; there is no CPF or other ID number.
+// Every name is a placeholder that is obviously fake (Fulana de Tal, Jane Doe), e-mails use the
+// reserved example.com domain, phones are dummy numbers and companies are marked as fictitious.
+// There is no CPF or other ID number.
 //
 //   node scripts/generate-fixtures.mjs
 //
@@ -23,11 +25,11 @@ import {
 const outDir = fileURLToPath(new URL('../fixtures/', import.meta.url));
 
 /** A Brazilian resume, written in Portuguese. */
-const camila = {
-  name: 'Camila Duarte Rocha',
+const fulana = {
+  name: 'Fulana de Tal',
   label: 'Analista de Dados',
-  contact: ['Curitiba, PR', '(41) 98765-4321', 'camila.rocha@exemplo.com.br'],
-  links: ['linkedin.com/in/camila-rocha-exemplo'],
+  contact: ['Curitiba, PR', '(11) 90000-0000', 'fulana.de.tal@example.com'],
+  links: ['linkedin.com/in/fulana-de-tal-example'],
   headings: {
     summary: 'Resumo',
     work: 'Experiência Profissional',
@@ -38,7 +40,7 @@ const camila = {
   summary: 'Analista de dados com 6 anos em varejo e logística, foco em painéis e SQL.',
   work: [
     {
-      title: 'Analista de Dados Pleno — Mercado Araucária',
+      title: 'Analista de Dados Pleno — Mercado Exemplo (fictícia)',
       dates: 'mar/2021 – atual',
       bullets: [
         'Painéis de vendas no Power BI usados por 30 gerentes de loja',
@@ -46,14 +48,14 @@ const camila = {
       ],
     },
     {
-      title: 'Assistente de BI — Transportes Serra Azul',
+      title: 'Assistente de BI — Transportadora Exemplo (fictícia)',
       dates: '02/2018 a 02/2021',
       bullets: ['Relatórios de entregas em Excel e Looker Studio'],
     },
   ],
   education: [
     {
-      title: 'Bacharelado em Estatística — Universidade Estadual do Planalto',
+      title: 'Bacharelado em Estatística — Universidade Estadual Exemplo (fictícia)',
       dates: '2014 – 2017',
     },
   ],
@@ -62,11 +64,11 @@ const camila = {
 };
 
 /** An American resume, written in English. */
-const jordan = {
-  name: 'Jordan Avery',
+const jane = {
+  name: 'Jane Doe',
   label: 'Senior Software Engineer',
-  contact: ['Austin, TX', '+1 512-555-0147', 'jordan.avery@example.com'],
-  links: ['github.com/jordan-avery-example'],
+  contact: ['Austin, TX', '(555) 555-0100', 'jane.doe@example.com'],
+  links: ['github.com/jane-doe-example'],
   headings: {
     summary: 'Summary',
     work: 'Experience',
@@ -77,7 +79,7 @@ const jordan = {
   summary: 'Backend engineer with 8 years in payments, focused on reliability and latency.',
   work: [
     {
-      title: 'Senior Software Engineer at Northwind Payments',
+      title: 'Senior Software Engineer at Example Corp',
       dates: 'Mar 2021 – Present',
       bullets: [
         'Cut checkout latency by 35% by moving fraud checks off the request path',
@@ -85,22 +87,22 @@ const jordan = {
       ],
     },
     {
-      title: 'Software Engineer at Contoso Freight',
+      title: 'Software Engineer at Example Logistics',
       dates: 'Jun 2016 – Feb 2021',
       bullets: ['Built the shipment tracking API used by 300 carriers'],
     },
   ],
-  education: [{ title: 'B.S. in Computer Science, University of Lakeshore', dates: '2012 – 2016' }],
+  education: [{ title: 'B.S. in Computer Science, University of Example', dates: '2012 – 2016' }],
   skills: ['Languages: Go, TypeScript, Python', 'Infrastructure: AWS, Kubernetes, PostgreSQL'],
   languages: ['English (Native)', 'Spanish (Conversational)'],
 };
 
 /** A second Brazilian resume, for the two-column Word file. */
-const rafael = {
-  name: 'Rafael Moreira Lins',
+const beltrano = {
+  name: 'Beltrano da Silva',
   label: 'Desenvolvedor Front-end',
-  contact: ['Recife, PE', '(81) 99123-4567', 'rafael.lins@exemplo.com.br'],
-  links: ['github.com/rafael-lins-exemplo'],
+  contact: ['Recife, PE', '(11) 90000-0000', 'beltrano.silva@example.com'],
+  links: ['github.com/beltrano-silva-example'],
   headings: {
     summary: 'Perfil',
     work: 'Experiência',
@@ -111,19 +113,19 @@ const rafael = {
   summary: 'Desenvolvedor front-end com 4 anos em React e acessibilidade.',
   work: [
     {
-      title: 'Desenvolvedor Front-end — Agência Maré Digital',
+      title: 'Desenvolvedor Front-end — Agência Exemplo (fictícia)',
       dates: '05/2022 – atual',
       bullets: ['Site de 40 páginas com nota 98 de acessibilidade no Lighthouse'],
     },
     {
-      title: 'Estagiário de Desenvolvimento — Cooperativa Boa Vista',
+      title: 'Estagiário de Desenvolvimento — Cooperativa Exemplo (fictícia)',
       dates: '01/2021 a 04/2022',
       bullets: ['Componentes React para o portal do cooperado'],
     },
   ],
   education: [
     {
-      title: 'Tecnólogo em Análise e Desenvolvimento de Sistemas — Faculdade do Capibaribe',
+      title: 'Tecnólogo em Análise e Desenvolvimento de Sistemas — Faculdade Exemplo (fictícia)',
       dates: '2019 – 2021',
     },
   ],
@@ -199,13 +201,13 @@ async function writePdfs() {
       await writeFile(`${outDir}${file}`, bytes);
     };
 
-    await pdf(oneColumnHtml(camila), 'br-one-column.pdf');
-    await pdf(twoColumnHtml(jordan), 'us-two-column.pdf');
+    await pdf(oneColumnHtml(fulana), 'br-one-column.pdf');
+    await pdf(twoColumnHtml(jane), 'us-two-column.pdf');
 
     // Image-only: a screenshot of the resume placed in a PDF, like a scan. There is no text layer.
     await page.setViewportSize({ width: 794, height: 1123 });
     await page.setContent(
-      oneColumnHtml(jordan).replace('</style>', 'body { padding: 48px; }</style>'),
+      oneColumnHtml(jane).replace('</style>', 'body { padding: 48px; }</style>'),
     );
     const image = (await page.screenshot({ fullPage: true })).toString('base64');
     await pdf(
@@ -249,8 +251,8 @@ async function docx(children, file) {
 
 async function writeDocx() {
   for (const [person, file] of [
-    [camila, 'br-one-column.docx'],
-    [jordan, 'us-one-column.docx'],
+    [fulana, 'br-one-column.docx'],
+    [jane, 'us-one-column.docx'],
   ]) {
     const b = docxBlocks(person);
     await docx(
@@ -260,7 +262,7 @@ async function writeDocx() {
   }
 
   // Two columns made with a borderless table, the way Word templates usually do it.
-  const b = docxBlocks(rafael);
+  const b = docxBlocks(beltrano);
   const cell = (children, size) =>
     new TableCell({ children, width: { size, type: WidthType.PERCENTAGE } });
   const columns = new Table({

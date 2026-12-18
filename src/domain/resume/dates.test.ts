@@ -40,8 +40,8 @@ describe('findDateRange', () => {
   });
 
   it('cuts the dates out and keeps the rest of the line', () => {
-    expect(findDateRange('Analista de BI — Pampa | mar/2021 – atual')?.rest).toBe(
-      'Analista de BI — Pampa |',
+    expect(findDateRange('Analista de BI — Exemplo (fictícia) | mar/2021 – atual')?.rest).toBe(
+      'Analista de BI — Exemplo (fictícia) |',
     );
   });
 

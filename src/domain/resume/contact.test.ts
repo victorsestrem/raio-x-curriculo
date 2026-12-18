@@ -4,19 +4,19 @@ import { findContact, isContactPiece } from './contact';
 describe('findContact', () => {
   it('reads a Brazilian header', () => {
     const contact = findContact([
-      'Marina Teles',
-      'Porto Alegre, RS | (51) 99876-5432 | marina.teles@exemplo.com.br',
-      'linkedin.com/in/marina-teles-exemplo',
+      'Fulana de Tal',
+      'Porto Alegre, RS | (11) 90000-0000 | fulana.de.tal@example.com',
+      'linkedin.com/in/fulana-de-tal-example',
     ]);
     expect(contact).toEqual({
-      email: 'marina.teles@exemplo.com.br',
-      phone: '(51) 99876-5432',
+      email: 'fulana.de.tal@example.com',
+      phone: '(11) 90000-0000',
       location: { city: 'Porto Alegre', region: 'RS' },
       profiles: [
         {
           network: 'LinkedIn',
-          username: 'marina-teles-exemplo',
-          url: 'https://linkedin.com/in/marina-teles-exemplo',
+          username: 'fulana-de-tal-example',
+          url: 'https://linkedin.com/in/fulana-de-tal-example',
         },
       ],
     });
@@ -24,18 +24,18 @@ describe('findContact', () => {
 
   it('reads an American header with a personal site and GitHub', () => {
     const contact = findContact([
-      'Jordan Avery · Austin, TX · +1 512-555-0147',
-      'jordan.avery@example.com · https://jordanavery.dev · github.com/jordan-avery-example',
+      'John Doe · Austin, TX · (555) 555-0100',
+      'john.doe@example.com · https://example.com/john-doe · github.com/john-doe-example',
     ]);
-    expect(contact.email).toBe('jordan.avery@example.com');
-    expect(contact.phone).toBe('+1 512-555-0147');
+    expect(contact.email).toBe('john.doe@example.com');
+    expect(contact.phone).toBe('(555) 555-0100');
     expect(contact.location).toEqual({ city: 'Austin', region: 'TX' });
-    expect(contact.url).toBe('https://jordanavery.dev/');
+    expect(contact.url).toBe('https://example.com/john-doe');
     expect(contact.profiles).toEqual([
       {
         network: 'GitHub',
-        username: 'jordan-avery-example',
-        url: 'https://github.com/jordan-avery-example',
+        username: 'john-doe-example',
+        url: 'https://github.com/john-doe-example',
       },
     ]);
   });
@@ -47,12 +47,14 @@ describe('findContact', () => {
 });
 
 describe('isContactPiece', () => {
-  it.each([['ana@exemplo.com'], ['(11) 3456-7890'], ['São Paulo, SP'], ['https://ana.dev']])(
-    'sees %j as contact data',
-    (piece) => {
-      expect(isContactPiece(piece)).toBe(true);
-    },
-  );
+  it.each([
+    ['fulana@example.com'],
+    ['(11) 90000-0000'],
+    ['São Paulo, SP'],
+    ['https://example.com'],
+  ])('sees %j as contact data', (piece) => {
+    expect(isContactPiece(piece)).toBe(true);
+  });
 
   it('sees a job title as not contact data', () => {
     expect(isContactPiece('Analista de Dados')).toBe(false);

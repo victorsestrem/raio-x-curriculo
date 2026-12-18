@@ -34,7 +34,7 @@ test.describe('reading a resume', () => {
     await page.getByLabel(/Escolher arquivo/).setInputFiles(fixture('br-one-column.pdf'));
 
     const status = page.getByRole('status');
-    await expect(status).toContainText('Lemos o currículo de Camila Duarte Rocha');
+    await expect(status).toContainText('Lemos o currículo de Fulana de Tal');
     await expect(status).toContainText('2 experiências');
     await expect(status).toContainText('1 formação');
     expect(errors, 'no CSP violation or page error').toEqual([]);
@@ -49,7 +49,7 @@ test.describe('reading a resume', () => {
     await page.getByLabel(/Escolher arquivo/).setInputFiles(fixture('us-one-column.docx'));
 
     const status = page.getByRole('status');
-    await expect(status).toContainText('Lemos o currículo de Jordan Avery');
+    await expect(status).toContainText('Lemos o currículo de Jane Doe');
     await expect(status).toContainText('2 experiências');
     expect(errors, 'no CSP violation or page error').toEqual([]);
     expect(outside, 'no request leaves the browser').toEqual([]);

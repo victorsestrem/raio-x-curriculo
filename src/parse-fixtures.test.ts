@@ -47,16 +47,16 @@ describe('fixtures — Brazilian resume, one column', () => {
   it.each(['br-one-column.pdf', 'br-one-column.docx'])('reads %s', async (name) => {
     const resume = parsed(await parseFixture(name));
     expect(resume.basics).toMatchObject({
-      name: 'Camila Duarte Rocha',
+      name: 'Fulana de Tal',
       label: 'Analista de Dados',
-      email: 'camila.rocha@exemplo.com.br',
-      phone: '(41) 98765-4321',
+      email: 'fulana.de.tal@example.com',
+      phone: '(11) 90000-0000',
       location: { city: 'Curitiba', region: 'PR' },
     });
     expect(resume.work).toEqual([
       expect.objectContaining({
         position: 'Analista de Dados Pleno',
-        name: 'Mercado Araucária',
+        name: 'Mercado Exemplo (fictícia)',
         startDate: '2021-03',
         highlights: [
           'Painéis de vendas no Power BI usados por 30 gerentes de loja',
@@ -65,14 +65,14 @@ describe('fixtures — Brazilian resume, one column', () => {
       }),
       expect.objectContaining({
         position: 'Assistente de BI',
-        name: 'Transportes Serra Azul',
+        name: 'Transportadora Exemplo (fictícia)',
         startDate: '2018-02',
         endDate: '2021-02',
       }),
     ]);
     expect(resume.education).toEqual([
       {
-        institution: 'Universidade Estadual do Planalto',
+        institution: 'Universidade Estadual Exemplo (fictícia)',
         area: 'Estatística',
         studyType: 'Bacharelado',
         startDate: '2014',
@@ -86,14 +86,14 @@ describe('fixtures — Brazilian resume, one column', () => {
 describe('fixtures — American resume', () => {
   it.each(['us-two-column.pdf', 'us-one-column.docx'])('reads %s', async (name) => {
     const resume = parsed(await parseFixture(name));
-    expect(resume.basics.name).toBe('Jordan Avery');
+    expect(resume.basics.name).toBe('Jane Doe');
     expect(resume.basics.profiles.map((profile) => profile.network)).toEqual(['GitHub']);
     expect(resume.work.map((job) => [job.position, job.name, job.startDate, job.endDate])).toEqual([
-      ['Senior Software Engineer', 'Northwind Payments', '2021-03', undefined],
-      ['Software Engineer', 'Contoso Freight', '2016-06', '2021-02'],
+      ['Senior Software Engineer', 'Example Corp', '2021-03', undefined],
+      ['Software Engineer', 'Example Logistics', '2016-06', '2021-02'],
     ]);
     expect(resume.education[0]).toMatchObject({
-      institution: 'University of Lakeshore',
+      institution: 'University of Example',
       area: 'Computer Science',
     });
     expect(resume.skills.flatMap((skill) => skill.keywords)).toContain('Kubernetes');
@@ -103,13 +103,13 @@ describe('fixtures — American resume', () => {
 describe('fixtures — Brazilian resume in a two-column Word table', () => {
   it('reads br-two-column.docx', async () => {
     const resume = parsed(await parseFixture('br-two-column.docx'));
-    expect(resume.basics.name).toBe('Rafael Moreira Lins');
+    expect(resume.basics.name).toBe('Beltrano da Silva');
     expect(resume.work.map((job) => job.name)).toEqual([
-      'Agência Maré Digital',
-      'Cooperativa Boa Vista',
+      'Agência Exemplo (fictícia)',
+      'Cooperativa Exemplo (fictícia)',
     ]);
     expect(resume.education[0]).toMatchObject({
-      institution: 'Faculdade do Capibaribe',
+      institution: 'Faculdade Exemplo (fictícia)',
       studyType: 'Tecnólogo',
       area: 'Análise e Desenvolvimento de Sistemas',
     });

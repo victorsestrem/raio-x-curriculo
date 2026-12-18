@@ -4,21 +4,21 @@ import { groupEntries, splitFields, splitTitle } from './entries';
 describe('groupEntries', () => {
   it('reads title, company and dates from one line', () => {
     const entries = groupEntries([
-      'Analista de BI — Distribuidora Pampa | 03/2021 – 08/2024',
+      'Analista de BI — Distribuidora Exemplo (fictícia) | 03/2021 – 08/2024',
       '• Relatórios de vendas no Power BI',
       '• Migração de 40 tabelas para o BigQuery',
-      'Assistente de Dados — Loja Sul | 2019 – 2021',
+      'Assistente de Dados — Loja Exemplo (fictícia) | 2019 – 2021',
       '- Planilhas de estoque',
     ]);
     expect(entries).toEqual([
       {
-        titles: ['Analista de BI', 'Distribuidora Pampa'],
+        titles: ['Analista de BI', 'Distribuidora Exemplo (fictícia)'],
         dates: { startDate: '2021-03', endDate: '2024-08', current: false },
         highlights: ['Relatórios de vendas no Power BI', 'Migração de 40 tabelas para o BigQuery'],
         prose: [],
       },
       {
-        titles: ['Assistente de Dados', 'Loja Sul'],
+        titles: ['Assistente de Dados', 'Loja Exemplo (fictícia)'],
         dates: { startDate: '2019', endDate: '2021', current: false },
         highlights: ['Planilhas de estoque'],
         prose: [],
@@ -29,16 +29,16 @@ describe('groupEntries', () => {
   it('reads title and company on their own lines above the dates', () => {
     const entries = groupEntries([
       'Senior Data Analyst',
-      'Northwind Outfitters',
+      'Example Outfitters',
       'Mar 2021 – Present',
       'Owned the weekly revenue dashboard used by 40 managers.',
       'Data Analyst',
-      'Contoso Freight',
+      'Example Logistics',
       'Jun 2018 – Feb 2021',
     ]);
     expect(entries.map((entry) => entry.titles)).toEqual([
-      ['Senior Data Analyst', 'Northwind Outfitters'],
-      ['Data Analyst', 'Contoso Freight'],
+      ['Senior Data Analyst', 'Example Outfitters'],
+      ['Data Analyst', 'Example Logistics'],
     ]);
     expect(entries[0]?.prose).toEqual(['Owned the weekly revenue dashboard used by 40 managers.']);
     expect(entries[0]?.dates?.current).toBe(true);
@@ -46,7 +46,7 @@ describe('groupEntries', () => {
 
   it('does not open an entry for a sentence that mentions a year', () => {
     const entries = groupEntries([
-      'Analista — Pampa | 2020 – atual',
+      'Analista — Exemplo (fictícia) | 2020 – atual',
       'Reduzi o custo de frete em 12% em 2022.',
     ]);
     expect(entries).toHaveLength(1);
@@ -54,26 +54,29 @@ describe('groupEntries', () => {
   });
 
   it('keeps undated text as an entry instead of dropping it', () => {
-    expect(groupEntries(['Universidade Federal do Sul'])).toEqual([
-      { titles: ['Universidade Federal do Sul'], highlights: [], prose: [] },
+    expect(groupEntries(['Universidade Exemplo (fictícia)'])).toEqual([
+      { titles: ['Universidade Exemplo (fictícia)'], highlights: [], prose: [] },
     ]);
   });
 });
 
 describe('splitTitle', () => {
   it.each([
-    ['Analista de BI, Distribuidora Pampa', ['Analista de BI', 'Distribuidora Pampa']],
-    ['Software Engineer at Acme Corp', ['Software Engineer', 'Acme Corp']],
-    ['Product Designer | Globex', ['Product Designer', 'Globex']],
-    ['Gerente na Loja Sul', ['Gerente', 'Loja Sul']],
+    [
+      'Analista de BI, Distribuidora Exemplo (fictícia)',
+      ['Analista de BI', 'Distribuidora Exemplo (fictícia)'],
+    ],
+    ['Software Engineer at Example Corp', ['Software Engineer', 'Example Corp']],
+    ['Product Designer | Example Studio', ['Product Designer', 'Example Studio']],
+    ['Gerente na Loja Exemplo (fictícia)', ['Gerente', 'Loja Exemplo (fictícia)']],
   ])('splits %j', (line, expected) => {
     expect(splitTitle(line)).toEqual(expected);
   });
 
   it('leaves "at" inside a school name when only splitting fields', () => {
-    expect(splitFields('B.S. in Computer Science, University of Texas at Austin')).toEqual([
+    expect(splitFields('B.S. in Computer Science, University of Example at Springfield')).toEqual([
       'B.S. in Computer Science',
-      'University of Texas at Austin',
+      'University of Example at Springfield',
     ]);
   });
 });

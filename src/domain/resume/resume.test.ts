@@ -5,26 +5,28 @@ describe('resumeSchema', () => {
   it('accepts a complete resume in JSON Resume shape', () => {
     const resume = {
       basics: {
-        name: 'Marina Teles',
+        name: 'Fulana de Tal',
         label: 'Analista de Dados',
-        email: 'marina@exemplo.com.br',
-        phone: '(51) 99876-5432',
+        email: 'fulana@example.com',
+        phone: '(11) 90000-0000',
         location: { city: 'Porto Alegre', region: 'RS', countryCode: 'BR' },
-        profiles: [{ network: 'LinkedIn', url: 'https://linkedin.com/in/marina' }],
+        profiles: [{ network: 'LinkedIn', url: 'https://linkedin.com/in/fulana-de-tal-example' }],
       },
       work: [
         {
-          name: 'Distribuidora Pampa',
+          name: 'Distribuidora Exemplo (fictícia)',
           position: 'Analista de BI',
           startDate: '2021-03',
           highlights: ['Relatórios no Power BI'],
         },
       ],
-      education: [{ institution: 'Universidade Federal', area: 'Estatística', endDate: '2020' }],
+      education: [
+        { institution: 'Universidade Exemplo (fictícia)', area: 'Estatística', endDate: '2020' },
+      ],
       skills: [{ name: 'SQL', keywords: [] }],
       languages: [{ language: 'Inglês', fluency: 'Intermediário' }],
       projects: [{ name: 'Painel de estoque', highlights: [] }],
-      certificates: [{ name: 'Power BI Data Analyst', issuer: 'Microsoft', date: '2023-05' }],
+      certificates: [{ name: 'Power BI Data Analyst', issuer: 'Example Corp', date: '2023-05' }],
     };
     expect(resumeSchema.parse(resume)).toEqual(resume);
   });

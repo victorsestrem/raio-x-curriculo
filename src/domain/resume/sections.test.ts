@@ -35,7 +35,7 @@ describe('headingKind', () => {
 describe('splitSections', () => {
   it('keeps the lines above the first heading as the header and skips blank lines', () => {
     const { header, sections } = splitSections([
-      'Marina Teles',
+      'Fulana de Tal',
       '',
       'Analista de Dados',
       'Experiência',
@@ -43,7 +43,7 @@ describe('splitSections', () => {
       'Habilidades:',
       'SQL, Power BI',
     ]);
-    expect(header).toEqual(['Marina Teles', 'Analista de Dados']);
+    expect(header).toEqual(['Fulana de Tal', 'Analista de Dados']);
     expect(sections).toEqual([
       { kind: 'work', heading: 'Experiência', lines: ['Analista de BI'] },
       { kind: 'skills', heading: 'Habilidades', lines: ['SQL, Power BI'] },

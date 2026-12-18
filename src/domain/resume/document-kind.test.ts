@@ -17,7 +17,7 @@ describe('detectDocumentKind', () => {
   });
 
   it.each([
-    ['plain text', bytes('Marina Teles, Analista de Dados')],
+    ['plain text', bytes('Fulana de Tal, Analista de Dados')],
     ['an empty file', new Uint8Array()],
     ['a PNG image', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a])],
     ['%PDF too far into the file', bytes(`${' '.repeat(2000)}%PDF-1.4`)],
