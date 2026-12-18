@@ -19,7 +19,7 @@ export function FormatPicker({ formats, defaultFormat }: FormatPickerProps) {
         {formats.map((format) => {
           const id = `format-${format.toLowerCase()}`;
           return (
-            <div key={format} className="max-sm:flex-1">
+            <div key={format} className="flex-1">
               <input
                 type="radio"
                 name="format"

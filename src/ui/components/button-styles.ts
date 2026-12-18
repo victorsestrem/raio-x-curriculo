@@ -3,8 +3,8 @@ const base =
 
 const variants = {
   solid: 'bg-ink text-white hover:bg-ink-hover',
-  // The one accent of the page, with a faint blue halo.
-  blue: 'bg-blue font-semibold text-white shadow-[0_1px_2px_rgb(0_69_159/0.25),0_0_0_3px_rgb(0_87_217/0.08)] hover:bg-blue-strong',
+  // The one accent of the page, with a soft blue shadow below.
+  blue: 'bg-blue font-semibold text-white shadow-[0_1px_2px_rgb(0_69_159/0.25),0_6px_16px_-8px_rgb(0_87_217/0.45)] hover:bg-blue-strong',
   // Secondary actions: paper with a hairline, never a fill that competes with the accent.
   ghost:
     'border border-line-strong bg-paper text-ink shadow-[0_1px_1px_rgb(22_23_26/0.03)] hover:border-placeholder hover:bg-bg',
@@ -33,7 +33,7 @@ export function buttonClass(variant: ButtonVariant, size: 'md' | 'lg' = 'md'): s
  * Height is set by the caller (`controlHeight` for inputs, taller for the textarea).
  */
 export const fieldClass =
-  'w-full rounded-control border border-line-strong bg-paper px-3.5 py-2.5 text-base leading-normal text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-placeholder hover:border-placeholder focus:border-blue focus:shadow-[0_0_0_3px_var(--color-blue-bg)] focus:outline-none motion-reduce:transition-none';
+  'w-full rounded-control border border-line-strong bg-paper px-3.5 py-2 text-base leading-normal text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-placeholder hover:border-placeholder focus:border-blue focus:shadow-[0_0_0_3px_var(--color-blue-bg)] focus:outline-none motion-reduce:transition-none';
 
 /** Field labels: small, spaced capitals in grey, as in the SLabs HQ forms. */
 export const labelClass = 'mb-2 block text-xs font-medium tracking-[0.08em] text-faint uppercase';

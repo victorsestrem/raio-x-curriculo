@@ -6,9 +6,7 @@ export function AiKeyBox() {
     <div>
       <p className={`${labelClass} flex items-center gap-2`}>
         Melhorar com IA{' '}
-        <small className="rounded-[4px] bg-ink/5 px-1.5 py-px text-[11px] font-normal tracking-normal normal-case">
-          opcional
-        </small>
+        <small className="text-xs font-normal tracking-normal normal-case">opcional</small>
       </p>
       <div className="flex gap-2 max-sm:flex-col">
         <label className="visually-hidden" htmlFor="api-key">

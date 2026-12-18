@@ -33,7 +33,7 @@ export function ResumeDropZone() {
           </span>
           <span className="grid min-w-0 flex-1 gap-0.5 text-sm text-soft">
             <span>ou solte aqui</span>
-            <span className="font-mono text-[11px] tracking-[0.06em] text-faint uppercase">
+            <span className="font-mono text-[11px] tracking-[0.06em] whitespace-nowrap text-faint uppercase">
               PDF ou Word (.docx)
             </span>
           </span>

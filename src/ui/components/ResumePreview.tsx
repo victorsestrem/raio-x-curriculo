@@ -24,7 +24,7 @@ export function ResumePreview() {
     <aside
       id="exemplo"
       aria-label="Exemplo de currículo inventado, com os termos da vaga marcados"
-      className="max-w-[620px] lg:sticky lg:top-8 lg:max-w-none"
+      className="lg:sticky lg:top-8"
     >
       {/* The text paints above the scanning beam, so the beam never cuts through words. */}
       <div className="relative overflow-hidden rounded-card border border-line bg-paper p-[clamp(20px,2.4vw,32px)] text-[13.5px] leading-[1.65] text-soft shadow-card [&>:not([aria-hidden])]:relative">
