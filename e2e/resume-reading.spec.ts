@@ -59,5 +59,12 @@ test.describe('reading a resume', () => {
     await page.goto('./');
     await page.getByLabel(/Escolher arquivo/).setInputFiles(fixture('us-image-only.pdf'));
     await expect(page.getByRole('status')).toContainText('parece uma imagem');
+
+    // The input is cleared after each read, so the same file can be chosen again.
+    await expect(page.locator('#resume-file')).toHaveValue('');
+    await page.getByLabel(/Escolher arquivo/).setInputFiles(fixture('br-one-column.pdf'));
+    await expect(page.getByRole('status')).toContainText('Fulana de Tal');
+    await page.getByLabel(/Escolher arquivo/).setInputFiles(fixture('us-image-only.pdf'));
+    await expect(page.getByRole('status')).toContainText('parece uma imagem');
   });
 });

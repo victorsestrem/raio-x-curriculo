@@ -29,7 +29,11 @@ export function ResumeDropZone({ parseResume }: ResumeDropZoneProps) {
   const latestRead = useRef(0);
 
   async function handleChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    // Cleared at once, so choosing the same file again (after fixing it, or after an error) still
+    // fires a change event. The File object is already in hand.
+    input.value = '';
     if (!file || !parseResume) return;
 
     const read = ++latestRead.current;
