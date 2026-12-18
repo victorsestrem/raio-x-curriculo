@@ -27,7 +27,7 @@ export function ResumeDropZone() {
           htmlFor="resume-file"
           className="flex min-h-[88px] flex-wrap items-center gap-x-[18px] gap-y-3 rounded-field border border-dashed border-line-strong bg-paper px-[18px] py-4 transition-colors duration-150 peer-hover:border-blue peer-hover:bg-blue-tint peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue motion-reduce:transition-none"
         >
-          <span className={buttonClass('solid')}>Escolher arquivo</span>
+          <span className={buttonClass('ghost')}>Escolher arquivo</span>
           <span className="grid min-w-0 gap-0.5 text-[15px] text-soft">
             <span>ou solte aqui</span>
             <span className="text-[13px] text-faint">PDF ou Word (.docx)</span>

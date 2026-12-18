@@ -4,8 +4,9 @@ import { buttonClass, fieldClass } from './button-styles';
 export function AiKeyBox() {
   return (
     <div>
-      <p className="mb-2.5 flex items-baseline justify-between gap-2 text-sm font-medium">
-        Melhorar com IA <small className="text-[13px] font-normal text-faint">opcional</small>
+      <p className="mb-2.5 flex items-center gap-2 text-sm font-medium">
+        Melhorar com IA{' '}
+        <small className="rounded-full bg-ink/5 px-2 py-px text-xs font-normal text-faint">opcional</small>
       </p>
       <div className="flex gap-2 max-sm:flex-col">
         <label className="visually-hidden" htmlFor="api-key">

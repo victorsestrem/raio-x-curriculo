@@ -1,10 +1,13 @@
 const base =
-  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full leading-none font-medium no-underline transition-[transform,background-color] duration-150 ease-snappy active:scale-[.98] motion-reduce:transition-none';
+  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full leading-none font-medium no-underline transition-[scale,translate,background-color,box-shadow] duration-200 ease-snappy active:scale-[.98] motion-reduce:transition-none';
 
 const variants = {
   solid: 'bg-ink text-white hover:bg-ink-hover',
-  blue: 'bg-blue text-white hover:bg-blue-strong',
-  ghost: 'bg-transparent text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-paper',
+  // The one accent of the page: a little coloured depth, lifted on hover.
+  blue: 'bg-blue text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(0_69_159/0.3),0_12px_24px_-12px_rgb(0_87_217/0.55)] hover:-translate-y-px hover:bg-blue-strong',
+  // Secondary actions: paper with a hairline, never a fill that competes with the accent.
+  ghost:
+    'bg-paper text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong),0_1px_2px_rgb(22_23_26/0.05)] hover:shadow-[inset_0_0_0_1px_var(--color-faint),0_1px_2px_rgb(22_23_26/0.06)]',
 } as const;
 
 const sizes = {
