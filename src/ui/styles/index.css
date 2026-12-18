@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens of the approved "B blue" layout (design/b-blue/b-blue.css).
+ * Tailwind's default palette is switched off: only these colors exist in the project.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-bg: #f4f4f2;
+  --color-paper: #ffffff;
+  --color-ink: #17181a;
+  --color-ink-hover: #2b2d31;
+  --color-soft: #4a4d52;
+  --color-faint: #5f636a;
+  --color-on-ink-muted: #c9cacd;
+  --color-blue: #0057d9;
+  --color-blue-strong: #00459f;
+  --color-blue-bg: #dee9fc;
+  --color-blue-tint: #f8faff;
+  --color-blue-hl: rgb(51 133 255 / 0.26);
+  --color-amber: #8a5a00;
+  --color-amber-bg: #fbefd5;
+  --color-amber-hl: #f9de9c;
+  --color-gray-bg: #ebebe8;
+  --color-line: #dcdcd8;
+  --color-line-soft: #e7e7e3;
+
+  --font-sans:
+    'Geist', 'Satoshi', 'Avenir Next', 'Segoe UI Variable Display', 'Segoe UI', system-ui,
+    sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-card: 16px;
+  --radius-field: 10px;
+  --shadow-card: 0 1px 2px rgb(23 24 26 / 0.05), 0 12px 32px -12px rgb(23 24 26 / 0.14);
+  --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The layout switches to two columns above 1080px (see b-blue.css). */
+  --breakpoint-split: 67.5625rem;
+
+  --animate-sweep: sweep 4.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  @keyframes sweep {
+    from {
+      transform: translateY(-80px);
+    }
+    to {
+      transform: translateY(560px);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  a {
+    color: var(--color-blue-strong);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Hidden from sight, still read by screen readers. Same technique as the approved layout
+ * (opacity instead of clipping), so the text is never reported as cut off.
+ */
+@utility visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Highlighter marks, as if a recruiter had gone over the text with a marker pen. */
+@utility mark-blue {
+  background: linear-gradient(transparent 58%, var(--color-blue-hl) 58%);
+}
+@utility mark-amber {
+  background: linear-gradient(transparent 55%, var(--color-amber-hl) 55%);
+}
