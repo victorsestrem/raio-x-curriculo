@@ -166,6 +166,11 @@ const HEADINGS: Readonly<Record<SectionKind, readonly string[]>> = {
     'nice-to-have',
     'nice to haves',
     'preferred qualifications',
+    'preferred skills',
+    'desired skills',
+    'desired qualifications',
+    'nice to have skills',
+    'nice-to-have skills',
     'preferred',
     'bonus points',
     'bonus',
@@ -222,18 +227,24 @@ const HEADING_KIND = new Map<string, SectionKind>(
 /** Headings are short; longer lines are never compared, which keeps the check cheap. */
 const MAX_HEADING_LENGTH = 60;
 
-/** "## Requisitos:" or "DIFERENCIAIS" → its section kind; anything else → undefined. */
+/**
+ * "## Requisitos:" or "DIFERENCIAIS" → its section kind; anything else → undefined. A short line
+ * that ends with a colon and says it is a plus ("Habilidades desejadas:") also opens a
+ * nice-to-have section, so headings outside the list still work.
+ */
 export function headingKind(line: string): SectionKind | undefined {
   if (line.length > MAX_HEADING_LENGTH) return undefined;
   const key = fold(stripBullet(line))
     .replace(/^[#*\s]+/u, '')
     .replace(/[\s:*.–—-]+$/u, '');
-  return HEADING_KIND.get(key);
+  const known = HEADING_KIND.get(key);
+  if (known) return known;
+  return /:[\s*]*$/u.test(line) && NICE_MARKER.test(key) ? 'nice' : undefined;
 }
 
 /** Words that make one line a plus even inside "Requisitos": "Inglês será um diferencial". */
 const NICE_MARKER =
-  /\b(?:diferencia|desejave|nao obrigatori|preferencialmente|nice to have|a plus|preferred|preferably|bonus)/u;
+  /\b(?:diferencia|desejave|desejad|nao obrigatori|preferencialmente|nice to have|a plus|preferred|preferably|desired|bonus)/u;
 
 function hasNiceMarker(line: string): boolean {
   return NICE_MARKER.test(fold(line));

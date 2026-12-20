@@ -146,6 +146,18 @@ describe('headingKind', () => {
     expect(headingKind("What you'll do")).toBe('neutral');
   });
 
+  it('recognizes "Preferred Skills", "Desired Skills" and other plus headings', () => {
+    expect(headingKind('Preferred Skills')).toBe('nice');
+    expect(headingKind('Desired Skills:')).toBe('nice');
+    expect(headingKind('Nice to have skills')).toBe('nice');
+    expect(headingKind('Habilidades desejadas:')).toBe('nice');
+    expect(headingKind('Desejável conhecimento em Python')).toBeUndefined();
+    expect(summary('Requirements:\nSQL\nDesired Skills:\nPython')).toEqual([
+      'SQL:required',
+      'Python:nice',
+    ]);
+  });
+
   it('ignores ordinary lines and long lines', () => {
     expect(headingKind('Requisitos da vaga incluem SQL')).toBeUndefined();
     expect(headingKind(`Requisitos${' '.repeat(80)}`)).toBeUndefined();
