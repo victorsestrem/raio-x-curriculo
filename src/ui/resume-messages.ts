@@ -39,3 +39,9 @@ export function unclassifiedMessage(summary: ResumeSummary): string | undefined 
     ? '1 trecho ficou guardado sem seção; ele entra na análise.'
     : `${String(n)} trechos ficaram guardados sem seção; eles entram na análise.`;
 }
+
+/** "Este PDF tem mais de 10 páginas. Um currículo…" → the first sentence and the rest. */
+export function splitFirstSentence(message: string): readonly [string, string] {
+  const end = message.search(/\.\s/u);
+  return end === -1 ? [message, ''] : [message.slice(0, end + 1), message.slice(end + 2)];
+}
