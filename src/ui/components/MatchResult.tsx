@@ -10,8 +10,11 @@ import { labelClass } from './button-styles';
 
 const cardClass = 'rounded-card border border-line bg-paper shadow-card';
 
-/** The result of "Ver meu raio-x": score, the three lists and the highlighted resume. */
-export function MatchResult({ report }: { readonly report: MatchReport }) {
+/**
+ * The result of "Ver meu raio-x": the score and the three lists. It sits under the form; the
+ * highlighted resume (`HighlightedResume`) takes the place of the example card beside it.
+ */
+export function MatchSummary({ report }: { readonly report: MatchReport }) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   // A new result takes the focus, so keyboard and screen reader users land on it.
@@ -22,25 +25,22 @@ export function MatchResult({ report }: { readonly report: MatchReport }) {
   return (
     <section
       aria-labelledby="match-title"
-      className="grid scroll-mt-6 items-start gap-[clamp(24px,4vw,48px)] pb-[clamp(56px,7vw,96px)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)]"
+      className={`${cardClass} mt-[clamp(20px,2vw,24px)] grid scroll-mt-6 gap-6 p-[clamp(18px,2.2vw,28px)]`}
     >
-      <div className={`${cardClass} grid gap-6 p-[clamp(18px,2.2vw,28px)]`}>
-        <div>
-          <h2
-            id="match-title"
-            ref={heading}
-            tabIndex={-1}
-            className={`${labelClass} mb-3 focus:outline-none`}
-          >
-            Nota de aderência à vaga
-          </h2>
-          <ScoreBlock score={report.score} />
-        </div>
-        <TermList title="Tem" status="have" terms={report.terms} />
-        <TermList title="Tem com outro nome" status="synonym" terms={report.terms} />
-        <TermList title="Falta" status="missing" terms={report.terms} />
+      <div>
+        <h2
+          id="match-title"
+          ref={heading}
+          tabIndex={-1}
+          className={`${labelClass} mb-3 focus:outline-none`}
+        >
+          Nota de aderência à vaga
+        </h2>
+        <ScoreBlock score={report.score} />
       </div>
-      <HighlightedResume lines={report.resume} />
+      <TermList title="Tem" status="have" terms={report.terms} />
+      <TermList title="Tem com outro nome" status="synonym" terms={report.terms} />
+      <TermList title="Falta" status="missing" terms={report.terms} />
     </section>
   );
 }
@@ -137,10 +137,12 @@ function MarkedText({ line }: { readonly line: HighlightedLine }) {
   return <>{parts}</>;
 }
 
-/** The user's own resume, as read, with the job's terms marked like the example on the page. */
-function HighlightedResume({ lines }: { readonly lines: readonly HighlightedLine[] }) {
+/** The user's own resume, as read, with the job's terms marked like the example it replaces. */
+export function HighlightedResume({ lines }: { readonly lines: readonly HighlightedLine[] }) {
   return (
     <aside
+      // Same anchor as the example it replaces, so the header's "Ver exemplo" still lands here.
+      id="exemplo"
       aria-label="Seu currículo, com os termos da vaga marcados"
       className={`${cardClass} p-[clamp(20px,2.4vw,32px)] text-[13.5px] leading-[1.65] text-soft lg:sticky lg:top-8`}
     >

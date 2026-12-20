@@ -4,7 +4,7 @@ import type { ParseResume } from '../application/parse-resume';
 import { getResumeFormatChoice } from '../application/resume-formats';
 import { EntryForm } from './components/EntryForm';
 import { FeatureList } from './components/FeatureList';
-import { MatchResult } from './components/MatchResult';
+import { HighlightedResume, MatchSummary } from './components/MatchResult';
 import { ResumePreview } from './components/ResumePreview';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
@@ -44,10 +44,11 @@ export function App({ parseResume }: AppProps) {
               Compare com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler.
             </p>
             <EntryForm formatChoice={formatChoice} parseResume={parseResume} onReport={setReport} />
+            {report && <MatchSummary report={report} />}
           </div>
-          <ResumePreview hideOnSmallScreens={report !== undefined} />
+          {/* With a result, the user's own resume takes the example's place: never two resumes. */}
+          {report ? <HighlightedResume lines={report.resume} /> : <ResumePreview />}
         </section>
-        {report && <MatchResult report={report} />}
         <FeatureList />
       </main>
       <SiteFooter />
