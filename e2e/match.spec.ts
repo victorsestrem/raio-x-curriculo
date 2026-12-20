@@ -39,7 +39,10 @@ test.describe('matching a resume to a job', () => {
     // Required: role, SQL, Power BI (have) + dashboards (other name, half) + Tableau (missing) = 7
     // of 10; nice to have: Python and Spanish (have) = 2 of 2. 9 of 12 → 75.
     await expect(page.getByTestId('match-score')).toHaveText('75/100');
-    await expect(page.getByRole('heading', { name: /Nota de aderência/ })).toBeFocused();
+    // The focused title carries the score for screen readers.
+    await expect(
+      page.getByRole('heading', { name: 'Nota de aderência à vaga: 75 de 100' }),
+    ).toBeFocused();
 
     const list = (name: RegExp) => result.getByRole('list', { name });
     await expect(list(/^Tem ·/)).toContainText('Power BI');

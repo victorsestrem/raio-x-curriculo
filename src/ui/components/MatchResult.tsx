@@ -35,6 +35,8 @@ export function MatchSummary({ report }: { readonly report: MatchReport }) {
           className={`${labelClass} mb-3 focus:outline-none`}
         >
           Nota de aderência à vaga
+          {/* Read with the title when the result takes the focus: "… à vaga: 75 de 100". */}
+          <span className="sr-only">: {report.score} de 100</span>
         </h2>
         <ScoreBlock score={report.score} />
       </div>
@@ -48,7 +50,8 @@ export function MatchSummary({ report }: { readonly report: MatchReport }) {
 function ScoreBlock({ score }: { readonly score: number }) {
   return (
     <div>
-      <p className="flex items-baseline gap-1.5" data-testid="match-score">
+      {/* The title already says the score to screen readers; this is the visual version. */}
+      <p aria-hidden="true" className="flex items-baseline gap-1.5" data-testid="match-score">
         <span className="text-[clamp(44px,3vw_+_28px,56px)] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums">
           {score}
         </span>
