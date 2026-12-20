@@ -18,10 +18,13 @@ export interface Token {
 /**
  * A token starts with a letter or digit and goes on through letters, digits, `+` and `#`
  * ("C++", "C#"). A dot stays only between two letters or digits ("Node.js", "ASP.NET"), so the
- * full stop at the end of a sentence is never part of a word. Each character is looked at once:
- * the alternatives cannot both match, so there is no backtracking on long input.
+ * full stop at the end of a sentence is never part of a word. A dot may also start a word when
+ * it follows a space or the start of the line and comes before a letter (".NET"), never after
+ * other punctuation ("etc...Python" stays "Python"). Each character is looked at once: the
+ * alternatives cannot both match, so there is no backtracking on long input.
  */
-const TOKEN = /[\p{L}\p{N}](?:[\p{L}\p{N}+#]|\.(?=[\p{L}\p{N}]))*/gu;
+const TOKEN =
+  /(?:(?<![^\s(/,;:])\.(?=\p{L}))?[\p{L}\p{N}](?:[\p{L}\p{N}+#]|\.(?=[\p{L}\p{N}]))*/gu;
 
 export function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
@@ -67,9 +70,10 @@ export function phraseKey(tokens: readonly Pick<Token, 'key'>[]): string {
 }
 
 /**
- * The same phrase with no spaces and no dots: "Power BI" → "powerbi", "Node.js" → "nodejs".
- * Used so a resume that writes a name glued together still meets the spaced form.
+ * The same phrase with no spaces and no inner dots: "Power BI" → "powerbi", "Node.js" →
+ * "nodejs". Used so a resume that writes a name glued together still meets the spaced form.
+ * A leading dot stays (".net" is not the word "net").
  */
 export function compactKey(tokens: readonly Pick<Token, 'key'>[]): string {
-  return tokens.map((token) => token.key.replaceAll('.', '')).join('');
+  return tokens.map((token) => token.key.replace(/(?!^)\./gu, '')).join('');
 }

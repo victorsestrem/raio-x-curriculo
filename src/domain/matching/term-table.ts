@@ -88,7 +88,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
   group('tool', 'vue|vue.js|vuejs'),
   group('tool', 'next.js|nextjs'),
   group('tool', 'c#|csharp'),
-  group('tool', 'dotnet|.net core|.net framework|asp.net'),
+  group('tool', '.net|dotnet|.net core|.net framework|asp.net'),
   group('tool', 'c++|cpp'),
   group('tool', 'golang'),
   group('tool', 'kotlin'),

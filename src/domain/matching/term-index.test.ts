@@ -26,6 +26,11 @@ describe('findTerms', () => {
     expect(hit).toMatchObject({ raw: 'Power BI', start: 14, end: 22 });
   });
 
+  it('reads ".NET" as the platform and never the plain word "net"', () => {
+    expect(ids('APIs em .NET Core e .NET')).toEqual(['.net', '.net']);
+    expect(ids('net revenue')).toEqual([]);
+  });
+
   it('does not glue ordinary words into a term', () => {
     // "no de" must not become "node"; "go" alone is not Golang.
     expect(ids('Trabalho no de setor; go to market')).toEqual([]);

@@ -13,6 +13,19 @@ describe('tokenize', () => {
     expect(second).toMatchObject({ raw: 'BI', start: 8, end: 10, key: 'bi' });
   });
 
+  it('keeps a leading dot before a letter, as in ".NET", but not after a sentence', () => {
+    expect(tokenize('Experiência em .NET e C#. Também').map((t) => t.raw)).toEqual([
+      'Experiência',
+      'em',
+      '.NET',
+      'e',
+      'C#',
+      'Também',
+    ]);
+    expect(compactKey(tokenize('.NET'))).toBe('.net');
+    expect(tokenize('etc...Python').map((t) => t.raw)).toEqual(['etc', 'Python']);
+  });
+
   it('splits on hyphens and slashes, so "Power-BI" and "CI/CD" become words', () => {
     expect(tokenize('Power-BI CI/CD').map((t) => t.key)).toEqual(['power', 'bi', 'ci', 'cd']);
   });
