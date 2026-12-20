@@ -73,7 +73,7 @@ export function extractJobTerms(text: string, options: ExtractOptions = {}): Job
       add(terms, hit.group.id, hit.group, hit.name, hit.raw, importance);
     }
   }
-  return { ok: true, terms: [...terms.values()].map(freeze) };
+  return { ok: true, terms: [...terms.values()].map(toJobTerm) };
 }
 
 interface MutableTerm {
@@ -102,7 +102,7 @@ function add(
   terms.set(id, { id, label, group, importance, names: new Set([name]) });
 }
 
-function freeze(term: MutableTerm): JobTerm {
+function toJobTerm(term: MutableTerm): JobTerm {
   return {
     id: term.id,
     label: term.label,

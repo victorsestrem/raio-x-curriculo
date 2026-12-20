@@ -62,7 +62,8 @@ the page down.
   A test rejects a spelling that belongs to two groups.
 - Very short or ambiguous words ("R", "C", "Go", "sem", "word") are left out on purpose, so the
   score never counts an ordinary word as a skill. The price is that a job asking for "R" alone is
-  not scored on it.
+  not scored on it. Short names that are safe only when written as names ("React", "Swift", "ML",
+  "IA", "PO") are kept but must appear exactly like that, case included.
 - Weights are a judgment call, kept as two named constants (`IMPORTANCE_WEIGHT`, `STATUS_CREDIT` in
   `score.ts`) so a later change is one line and one ADR update.
 - The ATS check (phase 4) and the AI rewrite (phase 6) can reuse the same terms and occurrences.

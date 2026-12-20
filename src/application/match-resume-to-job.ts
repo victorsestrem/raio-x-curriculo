@@ -6,10 +6,9 @@ import {
 import { matchTerms, type TermStatus } from '../domain/matching/match';
 import { resumeToLines, type ResumeSection } from '../domain/matching/resume-lines';
 import { computeScore } from '../domain/matching/score';
-import type { TermCategory } from '../domain/matching/term-table';
 import type { ParsedResume } from '../domain/resume/resume';
 
-export type { ResumeSection, TermCategory, TermImportance, TermStatus };
+export type { ResumeSection, TermImportance, TermStatus };
 
 export const JOB_LIMITS = { maxCharacters: JOB_TEXT_MAX_CHARACTERS } as const;
 
@@ -20,7 +19,6 @@ export type MatchErrorCode = 'job-empty' | 'job-too-long' | 'no-terms';
 export interface TermResult {
   readonly id: string;
   readonly label: string;
-  readonly category: TermCategory;
   readonly importance: TermImportance;
   readonly status: TermStatus;
   /** For `synonym`: the name the resume used instead. */
@@ -86,7 +84,6 @@ export const matchResumeToJob: MatchResumeToJob = (parsed, jobText) => {
       terms: matches.map(({ term, status, resumeLabel }) => ({
         id: term.id,
         label: term.label,
-        category: term.category,
         importance: term.importance,
         status,
         ...(resumeLabel !== undefined && { resumeLabel }),
