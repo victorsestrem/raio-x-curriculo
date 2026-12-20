@@ -27,7 +27,9 @@ export function EntryForm({ formatChoice, parseResume, onReport }: EntryFormProp
 
   function handleResumeChange(next: ParsedResume | 'reading' | undefined) {
     setResume(next);
-    // A result for the previous resume would be stale.
+    // A note about the previous state ("choose your resume first") and a result for the previous
+    // resume would both be stale.
+    setProblem(undefined);
     onReport?.(undefined);
   }
 

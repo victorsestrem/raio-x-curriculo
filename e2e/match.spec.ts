@@ -65,6 +65,8 @@ test.describe('matching a resume to a job', () => {
 
     await page.getByLabel(/Escolher arquivo/).setInputFiles(fixture('br-one-column.pdf'));
     await expect(page.getByRole('status')).toContainText('Fulana de Tal');
+    // Choosing the resume clears the note that asked for it.
+    await expect(alert).toHaveCount(0);
     await button.click();
     await expect(alert).toContainText('Cole o texto da vaga');
 
