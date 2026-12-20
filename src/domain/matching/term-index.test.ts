@@ -31,6 +31,18 @@ describe('findTerms', () => {
     expect(ids('net revenue')).toEqual([]);
   });
 
+  it('matches short ambiguous names only when written exactly', () => {
+    expect(ids('React e Swift, com IA e ML; PO do time')).toEqual([
+      'React',
+      'Swift',
+      'inteligência artificial',
+      'machine learning',
+      'product manager',
+    ]);
+    expect(ids('react quickly; a swift reply; ele ia; po de café; ml de água')).toEqual([]);
+    expect(ids('ReactJS e react.js')).toEqual(['React', 'React']);
+  });
+
   it('does not glue ordinary words into a term', () => {
     // "no de" must not become "node"; "go" alone is not Golang.
     expect(ids('Trabalho no de setor; go to market')).toEqual([]);

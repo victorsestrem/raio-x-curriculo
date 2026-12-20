@@ -8,9 +8,14 @@ export interface NameRef {
   readonly name: number;
 }
 
+/** A name, plus the exact text required when its spelling starts with `=` (see term-table.ts). */
+interface IndexEntry extends NameRef {
+  readonly exact?: string;
+}
+
 /** A lookup from every spelling's key to its name, built once per comparison. */
 export interface TermIndex {
-  readonly byKey: ReadonlyMap<string, NameRef>;
+  readonly byKey: ReadonlyMap<string, IndexEntry>;
   /** The longest spelling, in tokens: how far ahead the scan ever looks. */
   readonly maxTokens: number;
 }
@@ -32,7 +37,7 @@ export interface FoundTerm {
  * the shipped table has none (a unit test checks it).
  */
 export function buildIndex(groups: readonly TermGroup[]): TermIndex {
-  const byKey = new Map<string, NameRef>();
+  const byKey = new Map<string, IndexEntry>();
   let maxTokens = 1;
   for (const group of groups) {
     group.names.forEach((spellings, name) => {
@@ -40,8 +45,11 @@ export function buildIndex(groups: readonly TermGroup[]): TermIndex {
         const tokens = tokenize(spelling);
         if (tokens.length === 0) continue;
         maxTokens = Math.max(maxTokens, tokens.length);
+        const entry: IndexEntry = spelling.startsWith('=')
+          ? { group, name, exact: tokens.map((token) => token.raw).join(' ') }
+          : { group, name };
         for (const key of new Set([phraseKey(tokens), compactKey(tokens)])) {
-          if (!byKey.has(key)) byKey.set(key, { group, name });
+          if (!byKey.has(key)) byKey.set(key, entry);
         }
       }
     });
@@ -98,8 +106,12 @@ function longestAt(
   const longest = Math.min(index.maxTokens, tokens.length - position);
   for (let length = longest; length >= 1; length--) {
     const window = tokens.slice(position, position + length);
-    const ref = index.byKey.get(phraseKey(window));
-    if (ref) return { ref, length };
+    const entry = index.byKey.get(phraseKey(window));
+    if (!entry) continue;
+    if (entry.exact !== undefined && window.map((token) => token.raw).join(' ') !== entry.exact) {
+      continue;
+    }
+    return { ref: { group: entry.group, name: entry.name }, length };
   }
   return undefined;
 }

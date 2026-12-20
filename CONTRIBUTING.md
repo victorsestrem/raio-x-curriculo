@@ -75,7 +75,9 @@ It is the easiest place to help, and it needs no other code.
 - **Write each spelling once, the natural way.** Case, accents, plurals, hyphens and glued forms
   ("Power BI" / "powerbi") are normalized for you.
 - **Leave out ambiguous words.** A spelling that is also an everyday word ("R", "Go", "sem", "word")
-  would count as a skill in any job ad.
+  would count as a skill in any job ad. When a short word is only safe as a name, start it with
+  `=` and it must then appear exactly like that, case included: `=React` matches "React" but not
+  "react quickly", `=IA` matches "IA" but not "ele ia".
 - **A spelling belongs to one group only.** `npm test` fails and names the clash otherwise.
 - Add a line to `term-index.test.ts` or `match.test.ts` when the new group has a tricky spelling,
   and use made-up job text only.

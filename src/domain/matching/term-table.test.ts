@@ -40,5 +40,10 @@ describe('TERM_GROUPS', () => {
   it('leaves out words too ambiguous to recognize alone', () => {
     const keys = new Set(TERM_GROUPS.flatMap((group) => group.names.flat()).map((s) => s.trim()));
     for (const word of ['r', 'c', 'go', 'sem', 'word', 'lean']) expect(keys.has(word)).toBe(false);
+    // Short words that are also ordinary words only appear as exact names ("=React").
+    for (const word of ['react', 'ml', 'po', 'ia', 'ai', 'swift']) {
+      expect([...keys].some((key) => key.toLowerCase() === word)).toBe(false);
+      expect([...keys].some((key) => key.toLowerCase() === `=${word}`)).toBe(true);
+    }
   });
 });

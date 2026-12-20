@@ -16,7 +16,9 @@
  * CONTRIBUTING.md, "Adding a term or a synonym".
  *
  * Words too ambiguous to recognize alone are left out on purpose: "R", "C" and "Go" (the
- * programming languages) would match ordinary words in any job description.
+ * programming languages) would match ordinary words in any job description. Short words that are
+ * only safe when written as a name start with `=`, and must then appear exactly like that, case
+ * included: `=React` matches "React" but not "react quickly"; `=IA` matches "IA" but not "ele ia".
  */
 
 export type TermCategory = 'skill' | 'tool' | 'certification' | 'language' | 'role' | 'other';
@@ -31,7 +33,7 @@ export interface TermGroup {
 
 function group(category: TermCategory, ...names: string[]): TermGroup {
   const spellings = names.map((name) => name.split('|').map((spelling) => spelling.trim()));
-  return { id: spellings[0]?.[0] ?? '', category, names: spellings };
+  return { id: (spellings[0]?.[0] ?? '').replace(/^=/u, ''), category, names: spellings };
 }
 
 export const TERM_GROUPS: readonly TermGroup[] = [
@@ -69,8 +71,8 @@ export const TERM_GROUPS: readonly TermGroup[] = [
   ),
   group('skill', 'kpis|kpi', 'indicadores|indicadores de desempenho', 'métricas|metrics'),
   group('skill', 'estatística|statistics'),
-  group('skill', 'machine learning|aprendizado de máquina|ml'),
-  group('skill', 'inteligência artificial|ia|ai|artificial intelligence'),
+  group('skill', 'machine learning|aprendizado de máquina|=ML'),
+  group('skill', 'inteligência artificial|=IA|=AI|artificial intelligence'),
   group('skill', 'análise de dados|data analysis', 'data analytics|analytics'),
   group('skill', 'visualização de dados|data visualization'),
   group('tool', 'pandas'),
@@ -82,7 +84,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
   group('tool', 'javascript|js', 'ecmascript'),
   group('tool', 'typescript|ts'),
   group('tool', 'node.js|nodejs|node'),
-  group('tool', 'react|react.js|reactjs'),
+  group('tool', '=React|react.js|reactjs'),
   group('tool', 'react native'),
   group('tool', 'angular|angularjs'),
   group('tool', 'vue|vue.js|vuejs'),
@@ -92,7 +94,7 @@ export const TERM_GROUPS: readonly TermGroup[] = [
   group('tool', 'c++|cpp'),
   group('tool', 'golang'),
   group('tool', 'kotlin'),
-  group('tool', 'swift'),
+  group('tool', '=Swift'),
   group('tool', 'php'),
   group('tool', 'laravel'),
   group('tool', 'ruby|ruby on rails|rails'),
@@ -255,5 +257,5 @@ export const TERM_GROUPS: readonly TermGroup[] = [
   ),
   group('role', 'analista financeiro|analista financeira|financial analyst'),
   group('role', 'gerente de projetos|project manager'),
-  group('role', 'product manager|gerente de produto', 'product owner|po'),
+  group('role', 'product manager|gerente de produto', 'product owner|=PO'),
 ];
