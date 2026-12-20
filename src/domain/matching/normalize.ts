@@ -23,8 +23,7 @@ export interface Token {
  * other punctuation ("etc...Python" stays "Python"). Each character is looked at once: the
  * alternatives cannot both match, so there is no backtracking on long input.
  */
-const TOKEN =
-  /(?:(?<![^\s(/,;:])\.(?=\p{L}))?[\p{L}\p{N}](?:[\p{L}\p{N}+#]|\.(?=[\p{L}\p{N}]))*/gu;
+const TOKEN = /(?:(?<![^\s(/,;:])\.(?=\p{L}))?[\p{L}\p{N}](?:[\p{L}\p{N}+#]|\.(?=[\p{L}\p{N}]))*/gu;
 
 export function tokenize(text: string): Token[] {
   const tokens: Token[] = [];

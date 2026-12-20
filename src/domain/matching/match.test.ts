@@ -25,7 +25,7 @@ describe('matchTerms', () => {
     ['Requisitos: Excel', 'Excel avançado'],
     ['Requisitos: SQL', 'Escrevo consultas SQL'],
     ['Requisitos: Oracle', 'Banco de dados Oracle'],
-  ])('counts the job\'s own word inside a longer name as have: %s × %s', (job, resume) => {
+  ])("counts the job's own word inside a longer name as have: %s × %s", (job, resume) => {
     const [match] = matchTerms(jobTerms(job), [resume]);
     expect(match?.status).toBe('have');
     expect(match?.occurrences.map((o) => o.status)).toEqual(['have']);

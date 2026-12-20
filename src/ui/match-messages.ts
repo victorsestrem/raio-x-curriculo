@@ -16,8 +16,7 @@ export const MATCH_ERROR_MESSAGES: Readonly<
     'Escolha seu currículo primeiro. Ele é lido aqui mesmo, no seu navegador, e não vai para lugar nenhum.',
   reading: 'Espere a leitura do currículo terminar. Leva só alguns segundos.',
   'job-empty': 'Cole o texto da vaga. Sem ele não temos com o que comparar o seu currículo.',
-  'job-too-long':
-    `O texto da vaga passa de ${JOB_LIMIT_TEXT} caracteres. Cole só a descrição da vaga: requisitos, tarefas e diferenciais.`,
+  'job-too-long': `O texto da vaga passa de ${JOB_LIMIT_TEXT} caracteres. Cole só a descrição da vaga: requisitos, tarefas e diferenciais.`,
   'no-terms':
     'Não achamos requisitos conhecidos neste texto. Confira se colou a descrição completa, com requisitos e diferenciais.',
 };

@@ -86,10 +86,7 @@ function spellingKeys(term: JobTerm): readonly SpellingKeys[] {
  * "Excel"; the job's own word is right there, so it counts in full. Hits are a few words long,
  * so this costs a handful of comparisons per hit.
  */
-function containsAny(
-  hit: FoundTerm,
-  spellings: readonly SpellingKeys[],
-): boolean {
+function containsAny(hit: FoundTerm, spellings: readonly SpellingKeys[]): boolean {
   const tokens = tokenize(hit.raw);
   return spellings.some(({ phrase, compact, length }) => {
     for (let start = 0; start + length <= tokens.length; start++) {
