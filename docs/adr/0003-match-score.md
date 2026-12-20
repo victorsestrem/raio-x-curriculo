@@ -30,9 +30,11 @@ the page down.
    heading) are **required**; lines under "Diferenciais"/"Nice to have", or lines that say
    "diferencial", "desejável", "a plus", are **nice to have**; "Benefícios"/"About us" are skipped.
    A term asked for in both places counts as required.
-4. **Each term gets one status.** **have** — the resume uses a name the job used; **have under
-   another name** — the resume uses another name of the same group; **missing** — neither. Every
-   occurrence keeps its line and character range, so the screen can highlight it.
+4. **Each term gets one status.** **have** — the resume uses a name the job used, alone or inside a
+   longer name of the group (the job asks for "Excel", the resume says "Excel avançado"; "SQL"
+   inside "consultas SQL"); **have under another name** — the resume uses another name of the same
+   group ("planilhas" for "Excel"); **missing** — neither. Every occurrence keeps its line and
+   character range, so the screen can highlight it.
 5. **The score:**
 
    ```

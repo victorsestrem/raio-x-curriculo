@@ -21,6 +21,21 @@ describe('matchTerms', () => {
     expect(match?.occurrences).toEqual([{ line: 0, start: 12, end: 21, status: 'synonym' }]);
   });
 
+  it.each([
+    ['Requisitos: Excel', 'Excel avançado'],
+    ['Requisitos: SQL', 'Escrevo consultas SQL'],
+    ['Requisitos: Oracle', 'Banco de dados Oracle'],
+  ])('counts the job\'s own word inside a longer name as have: %s × %s', (job, resume) => {
+    const [match] = matchTerms(jobTerms(job), [resume]);
+    expect(match?.status).toBe('have');
+    expect(match?.occurrences.map((o) => o.status)).toEqual(['have']);
+  });
+
+  it('keeps a longer name the resume lacks as another name: Excel avançado × Excel', () => {
+    const [match] = matchTerms(jobTerms('Excel avançado'), ['Excel']);
+    expect(match).toMatchObject({ status: 'synonym', resumeLabel: 'Excel' });
+  });
+
   it('crosses languages through the table: "dashboards" and "painéis"', () => {
     const [match] = matchTerms(jobTerms('Dashboards'), ['Painéis gerenciais de estoque']);
     expect(match).toMatchObject({ status: 'synonym', resumeLabel: 'Painéis gerenciais' });
