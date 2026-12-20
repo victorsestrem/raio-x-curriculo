@@ -82,6 +82,11 @@ describe('extractJobTerms', () => {
     expect(labels).toEqual(['SAP', 'HANA', 'ITIL', 'Svelte.js']);
   });
 
+  it('does not take Portuguese words in capitals or seniority words for acronyms', () => {
+    expect(terms('Vaga JR ou PL: MUITO bom, ÓTIMO ambiente, NÃO exige MUITO. MUST have SQL.')
+      .map((term) => term.label)).toEqual(['SQL']);
+  });
+
   it('does not guess acronyms in a line written in capitals', () => {
     expect(terms('VAGA PARA TIME DE DADOS EM SP')).toEqual([]);
   });

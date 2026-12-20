@@ -248,11 +248,11 @@ const NOT_TERMS = new Set(
     // Portuguese and English short words, when a heading or phrase is in capitals
     'A AS AO AOS DA DAS DE DO DOS E EM NA NAS NO NOS O OS OU UM UMA COM SEM POR PARA QUE SE SUA',
     'SEU VOCE AND OR THE FOR TO OF IN ON AT WITH YOU OUR WE IS ARE BE AN BY IT IF NOT ALL NEW OK',
-    'I II III IV',
+    'I II III IV MUST ONLY',
     // Brazilian job-ad words: contract, benefits, documents, places
     'CLT PJ VR VA VT PLR PPR RH TI PCD CNH CEP CPF CNPJ RG LTDA SA ME EPP MEI EAD BR SP RJ MG PR',
     'SC RS BA DF PE CE GO PA AM ES MT MS PB RN AL PI MA RO AC AP RR LGBT LGBTQ LGBTQI EUA CEO CTO',
-    'CFO COO',
+    'CFO COO JR SR PL VAGA',
     // American job-ad words
     'US USA UK EU NY NYC CA TX HR PTO EEO EOE DEI LLC INC CO FAQ ASAP HQ ET PT PST EST PM USD BRL',
     'YOE',
@@ -261,8 +261,11 @@ const NOT_TERMS = new Set(
     .split(' '),
 );
 
-/** An acronym: 2 to 5 capitals or digits, starting with a capital ("SAP", "ITIL", "S3"). */
-const ACRONYM = /^\p{Lu}[\p{Lu}\d]{1,4}$/u;
+/**
+ * An acronym: 2 to 5 ASCII capitals or digits, starting with a capital ("SAP", "ITIL", "S3").
+ * ASCII only, so a Portuguese word in capitals ("NÃO", "ÓTIMO") is never taken for one.
+ */
+const ACRONYM = /^[A-Z][A-Z0-9]{1,4}$/;
 
 /** A technology written with symbols: "C#", "F#", "Svelte.js". */
 const TECH_NAME = /^\p{L}[\p{L}\d]*(?:[+#]+|\.js)$/iu;
