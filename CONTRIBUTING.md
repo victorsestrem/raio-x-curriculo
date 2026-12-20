@@ -57,6 +57,29 @@ Found a bug? Write the failing test first, then the fix.
 - **Language:** code, comments, commits and docs in English; screen copy in Portuguese.
 - **Style:** Prettier and [`.editorconfig`](.editorconfig) decide formatting; run `npm run format`.
 
+## Adding a term or a synonym
+
+The match score only knows the terms listed in
+[`src/domain/matching/term-table.ts`](src/domain/matching/term-table.ts) (why: [ADR 0003](docs/adr/0003-match-score.md)).
+It is the easiest place to help, and it needs no other code.
+
+- **One line is one group**: things a recruiter would accept for one another. Each argument after
+  the category is one **name**; `|` separates spellings of the same name.
+
+  ```ts
+  group('tool', 'excel avançado', 'excel', 'planilhas|planilha eletrônica|spreadsheets'),
+  ```
+
+  A resume with the same name the job used counts in full; another name of the group counts half.
+
+- **Write each spelling once, the natural way.** Case, accents, plurals, hyphens and glued forms
+  ("Power BI" / "powerbi") are normalized for you.
+- **Leave out ambiguous words.** A spelling that is also an everyday word ("R", "Go", "sem", "word")
+  would count as a skill in any job ad.
+- **A spelling belongs to one group only.** `npm test` fails and names the clash otherwise.
+- Add a line to `term-index.test.ts` or `match.test.ts` when the new group has a tricky spelling,
+  and use made-up job text only.
+
 ## Commits and pull requests
 
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat(matching): …`, `fix(ats): …`,
