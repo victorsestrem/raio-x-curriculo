@@ -137,16 +137,20 @@ function MarkedText({ line }: { readonly line: HighlightedLine }) {
   return <>{parts}</>;
 }
 
-/** The user's own resume, as read, with the job's terms marked like the example it replaces. */
+/**
+ * The user's own resume, as read, with the job's terms marked like the example it replaces.
+ * Not sticky: a real resume is often taller than the screen, and its end must stay reachable.
+ */
 export function HighlightedResume({ lines }: { readonly lines: readonly HighlightedLine[] }) {
   return (
     <aside
       // Same anchor as the example it replaces, so the header's "Ver exemplo" still lands here.
       id="exemplo"
       aria-label="Seu currículo, com os termos da vaga marcados"
-      className={`${cardClass} p-[clamp(20px,2.4vw,32px)] text-[13.5px] leading-[1.65] text-soft lg:sticky lg:top-8`}
+      className={`${cardClass} p-[clamp(20px,2.4vw,32px)] text-[13.5px] leading-[1.65] text-soft`}
     >
-      <div className="max-h-[min(70vh,720px)] overflow-y-auto pr-1" tabIndex={0}>
+      {/* The whole resume, never a box with its own scroll: nothing is hidden below a fold. */}
+      <div>
         {lines.map((line, index) => {
           const previous = lines[index - 1];
           const startsSection = line.section !== 'basics' && previous?.section !== line.section;
