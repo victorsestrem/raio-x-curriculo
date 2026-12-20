@@ -35,8 +35,8 @@ export function MatchSummary({ report }: { readonly report: MatchReport }) {
           className={`${labelClass} mb-3 focus:outline-none`}
         >
           Nota de aderência à vaga
-          {/* Read with the title when the result takes the focus: "… à vaga: 75 de 100". */}
-          <span className="sr-only">: {report.score} de 100</span>
+          {/* Read with the title when the result takes the focus: "… à vaga (75 de 100)". */}
+          <span className="sr-only"> ({report.score} de 100)</span>
         </h2>
         <ScoreBlock score={report.score} />
       </div>

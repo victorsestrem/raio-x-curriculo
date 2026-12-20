@@ -41,7 +41,7 @@ test.describe('matching a resume to a job', () => {
     await expect(page.getByTestId('match-score')).toHaveText('75/100');
     // The focused title carries the score for screen readers.
     await expect(
-      page.getByRole('heading', { name: 'Nota de aderência à vaga: 75 de 100' }),
+      page.getByRole('heading', { name: /^Nota de aderência à vaga\s*\(75 de 100\)$/ }),
     ).toBeFocused();
 
     const list = (name: RegExp) => result.getByRole('list', { name });
