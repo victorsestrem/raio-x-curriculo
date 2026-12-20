@@ -18,13 +18,17 @@ function SheetSection({
   );
 }
 
-/** A made-up resume with the job's terms highlighted: shows what the result will look like. */
-export function ResumePreview() {
+/**
+ * A made-up resume with the job's terms highlighted: shows what the result will look like.
+ * Once the real result is on screen, small screens drop it: there it would sit between the form
+ * and the result, and read as a second resume.
+ */
+export function ResumePreview({ hideOnSmallScreens = false }: { readonly hideOnSmallScreens?: boolean }) {
   return (
     <aside
       id="exemplo"
       aria-label="Exemplo de currículo inventado, com os termos da vaga marcados"
-      className="lg:sticky lg:top-8"
+      className={`lg:sticky lg:top-8 ${hideOnSmallScreens ? 'max-lg:hidden' : ''}`}
     >
       {/* The text paints above the scanning beam, so the beam never cuts through words. */}
       <div className="relative overflow-hidden rounded-card border border-line bg-paper p-[clamp(20px,2.4vw,32px)] text-[13.5px] leading-[1.65] text-soft shadow-card [&>:not([aria-hidden])]:relative">

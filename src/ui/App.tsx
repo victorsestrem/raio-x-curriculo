@@ -45,7 +45,7 @@ export function App({ parseResume }: AppProps) {
             </p>
             <EntryForm formatChoice={formatChoice} parseResume={parseResume} onReport={setReport} />
           </div>
-          <ResumePreview />
+          <ResumePreview hideOnSmallScreens={report !== undefined} />
         </section>
         {report && <MatchResult report={report} />}
         <FeatureList />
