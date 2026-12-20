@@ -23,7 +23,11 @@ function SheetSection({
  * Once the real result is on screen, small screens drop it: there it would sit between the form
  * and the result, and read as a second resume.
  */
-export function ResumePreview({ hideOnSmallScreens = false }: { readonly hideOnSmallScreens?: boolean }) {
+export function ResumePreview({
+  hideOnSmallScreens = false,
+}: {
+  readonly hideOnSmallScreens?: boolean;
+}) {
   return (
     <aside
       id="exemplo"
