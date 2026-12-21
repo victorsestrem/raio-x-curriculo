@@ -94,8 +94,34 @@ export function findEmailAndPhone(text: string): {
 const EVERY_PHONE = new RegExp(PHONE.source, 'giu');
 
 /**
- * The text with every e-mail, phone number and link cut out, wherever they are written: what may
- * be sent to an AI provider. Text with none of them comes back unchanged.
+ * An address: a labeled one ("Endereço: …", "CEP: …") or a street name ("Rua Exemplo, 100") up to
+ * the next separator, and a CEP written "00000-000". "Rua" must be followed by a name or a number,
+ * so "trabalho de rua" stays.
+ */
+const ADDRESS =
+  /(?<![\p{L}\d])(?:(?:endere[cç]o|address)\s*:|(?:cep|zip(?: code)?)\s*:?\s*(?=\d))[^|·•;\n]{0,120}|(?<!\d)\d{5}-\d{3}(?!\d)/giu;
+/** Case matters here: with the `i` flag, `\p{Lu}` would also take a lowercase letter. */
+const STREET =
+  /(?<![\p{L}\d])(?:[Rr]ua|[Aa]venida|[Aa]v\.|[Aa]lameda|[Tt]ravessa|[Rr]odovia|[Ss]treet|[Aa]venue)\s+(?=[\p{Lu}\d])[^|·•;\n]{0,120}/gu;
+
+/** "Porto Alegre, RS" anywhere in a text, when the two letters are a state. */
+const EVERY_CITY_REGION =
+  /(?<![\p{L}\d])[\p{Lu}][\p{L}'.]*(?:\s+(?:d[aeo]s?|[\p{Lu}][\p{L}'.]*)){0,4}\s*,\s*([A-Z]{2})(?![\p{L}\d])/gu;
+
+/**
+ * A link written without "https://": with "www.", a path, or a lowercase domain. "ASP.NET" also
+ * ends in a common domain, but nobody types a link with the domain ending in capitals.
+ */
+function isLink(candidate: string): boolean {
+  if (!toUrl(candidate)) return false;
+  if (/^(?:https?:\/\/|www\.)/i.test(candidate) || candidate.includes('/')) return true;
+  return !/\p{Lu}/u.test(candidate.split('.').at(-1) ?? '');
+}
+
+/**
+ * The text with every e-mail, phone number, link, address and "City, ST" cut out, wherever they are
+ * written: what may be sent to an AI provider. Text with none of them comes back unchanged. A
+ * company followed by its state ("Mercado Exemplo, SP") goes too: a price paid on purpose.
  */
 export function removeContactDetails(text: string): string {
   let found = false;
@@ -105,10 +131,10 @@ export function removeContactDetails(text: string): string {
   };
   const rest = findEmailAndPhone(text)
     .rest.replace(EVERY_PHONE, cut)
-    // "ASP.NET" ends in a common domain too: a link typed without "https://" is written in lowercase.
-    .replace(URL_LIKE, (match) =>
-      toUrl(match) && (/^https?:\/\//i.test(match) || !/\p{Lu}/u.test(match)) ? cut() : match,
-    );
+    .replace(URL_LIKE, (match) => (isLink(match) ? cut() : match))
+    .replace(ADDRESS, cut)
+    .replace(STREET, cut)
+    .replace(EVERY_CITY_REGION, (match, region: string) => (REGIONS.has(region) ? cut() : match));
   return found || rest !== text ? rest.replace(/[ \t]{2,}/g, ' ').trim() : text;
 }
 

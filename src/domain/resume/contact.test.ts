@@ -82,8 +82,17 @@ describe('removeContactDetails', () => {
     ).toBe('Fale comigo: , ou · ·');
   });
 
+  it('cuts addresses, a city with its state and links written with capitals', () => {
+    expect(
+      removeContactDetails(
+        'Endereço: Rua Exemplo, 100, apto 2 | CEP 90000-000 · Mora em Porto Alegre, RS · Fulana.com.br',
+      ),
+    ).toBe('| · Mora em ·');
+  });
+
   it('leaves a line with no contact details alone, names of tools included', () => {
-    const line = 'Migrei 12 serviços para Node.js e ASP.NET em 2021-2023, com 35% menos custo';
+    const line =
+      'Migrei 12 serviços para Node.js e ASP.NET em 2021-2023, com 35% menos custo, no trabalho de rua com 10000 clientes';
     expect(removeContactDetails(line)).toBe(line);
   });
 });
