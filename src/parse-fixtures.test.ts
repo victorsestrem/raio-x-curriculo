@@ -139,6 +139,7 @@ describe('fixtures — what an ATS may read wrong', () => {
 
   it.each([
     ['us-right-dates.pdf', []],
+    ['us-bullet-list.pdf', []],
     ['us-one-column.docx', []],
     ['br-one-column.pdf', ['mixed-dates']],
     ['br-one-column.docx', ['mixed-dates']],

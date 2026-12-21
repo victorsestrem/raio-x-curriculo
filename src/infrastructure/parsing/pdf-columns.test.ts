@@ -58,6 +58,59 @@ describe('hasTwoColumns', () => {
     expect(hasTwoColumns(lines)).toBe(false);
   });
 
+  /** One column of list items that wrap, with the marker `gap` points before the text. */
+  const list = (marker: (item: number) => string, gap: number, size = SIZE) =>
+    Array.from({ length: 12 }, (_, item) => {
+      const [y, textLeft] = [700 - item * size * 2.4, 54 + size * 0.5 + gap];
+      const at = (str: string, x: number, top: number, width = str.length * size * 0.47) => ({
+        ...run(str, x, top),
+        transform: [size, 0, 0, size, x, top],
+        width,
+        height: size,
+      });
+      return [
+        at(marker(item), 54, y, size * 0.5),
+        at('Painéis que cortaram pela metade o tempo do relatório', textLeft, y, 300),
+        at(`com a equipe ${'x'.repeat((item % 4) * 6)}`, textLeft, y - size * 1.2),
+      ];
+    });
+
+  it.each([14, 16, 18, 24])('does not take markers %i pt before the text for a column', (gap) => {
+    for (const size of [9, 10]) {
+      expect(hasTwoColumns(list(() => '•', gap, size).flat())).toBe(false);
+      expect(hasTwoColumns(list((item) => `${String(item + 1)}.`, gap, size).flat())).toBe(false);
+      expect(hasTwoColumns(list(() => 'o', gap, size).flat())).toBe(false);
+    }
+  });
+
+  it('does not take markers for a column when they are drawn after the text', () => {
+    const items = list(() => '•', 18, 9);
+    const markers = items.flatMap(([marker]) => marker ?? []);
+    expect(hasTwoColumns([...items.flatMap(([, ...text]) => text), ...markers])).toBe(false);
+  });
+
+  it('does not take labels beside values that wrap for a column', () => {
+    const rows = Array.from({ length: 8 }, (_, i) => [
+      run('Ferramentas', 40, 700 - i * 24),
+      run('SQL, Power BI, Excel avançado e BigQuery', 160, 700 - i * 24),
+      run(`e também ${'y'.repeat(i * 2)}`, 160, 688 - i * 24),
+    ]).flat();
+    expect(hasTwoColumns(rows)).toBe(false);
+  });
+
+  it('still finds a narrow sidebar of short words, beside a list with markers', () => {
+    const sidebar = ['SQL', 'Excel', 'AWS', 'R e SAS', 'CSS', 'Git', 'SAP'].map((skill, i) =>
+      run(skill, 20, 700 - i * 14),
+    );
+    const main = list(() => '•', 18)
+      .flat()
+      .map((item) => ({
+        ...item,
+        transform: item.transform.map((value, i) => (i === 4 ? value + 120 : value)),
+      }));
+    expect(hasTwoColumns([...sidebar, ...main])).toBe(true);
+  });
+
   it('does not report a short note on the side', () => {
     expect(hasTwoColumns([...block(40, 700, 20), ...block(400, 700, 3)])).toBe(false);
   });
@@ -72,10 +125,16 @@ describe('hasTwoColumns', () => {
     expect(hasTwoColumns([...block(40, 700, 12), ...sideways])).toBe(false);
   });
 
-  it.each([20_000, 200_000])('takes under a second on a page with %i runs', (length) => {
-    const many = Array.from({ length }, (_, i) => run('x', (i * 37) % 600, (i * 91) % 800));
+  it('takes under a second on the busiest page it measures', () => {
     const started = performance.now();
-    hasTwoColumns(many);
+    expect(hasTwoColumns(scattered(20_000))).toBeTypeOf('boolean');
     expect(performance.now() - started).toBeLessThan(1_000);
   });
+
+  it('says it did not measure a page busier than that', () => {
+    expect(hasTwoColumns(scattered(20_001))).toBeUndefined();
+  });
 });
+
+const scattered = (length: number) =>
+  Array.from({ length }, (_, i) => run('x', (i * 37) % 600, (i * 91) % 800));

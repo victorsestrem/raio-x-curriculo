@@ -6,13 +6,19 @@
 //   node scripts/generate-fixtures.mjs
 //
 // PDFs are printed by Playwright's Chromium from HTML (the same way many people export a resume);
-// .docx files are built with the `docx` package. Both are devDependencies.
-import { mkdir, writeFile } from 'node:fs/promises';
+// .docx files are built with the `docx` package. Both are devDependencies. One PDF is exported by
+// LibreOffice (`soffice`), as a word processor does it; without it, the committed file is kept.
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, copyFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { chromium } from '@playwright/test';
 import {
   Document,
   HeadingLevel,
+  LevelFormat,
   Packer,
   Paragraph,
   Table,
@@ -304,7 +310,73 @@ async function writeDocx() {
   await docx([...b.header, columns], 'br-two-column.docx');
 }
 
+/**
+ * One column of wrapped list items in 9 pt, exported by a word processor. It draws each "•" on its
+ * own, well before the text: the markers must not be taken for a column.
+ */
+async function writeBulletListPdf() {
+  const text = (value) => new Paragraph({ text: value });
+  const bullet = (value) =>
+    new Paragraph({ text: value, numbering: { reference: 'bullets', level: 0 } });
+  const endings = ['in Austin', 'in six regions', 'with the finance team', 'every single week'];
+  const bullets = Array.from({ length: 9 }, (_, index) =>
+    bullet(
+      'Cut the time of the monthly report by half for all of the stores and all of the offices ' +
+        `of the company, working ${endings[index % endings.length]}`,
+    ),
+  );
+  const doc = new Document({
+    creator: 'raio-x-curriculo fixtures',
+    styles: { default: { document: { run: { font: 'Arial', size: 18 } } } },
+    numbering: {
+      config: [
+        {
+          reference: 'bullets',
+          levels: [
+            {
+              level: 0,
+              format: LevelFormat.BULLET,
+              text: '•',
+              style: { paragraph: { indent: { left: 720, hanging: 360 } } },
+            },
+          ],
+        },
+      ],
+    },
+    sections: [
+      {
+        children: [
+          text(jane.name),
+          text(jane.label),
+          text(jane.contact.join(' | ')),
+          text(jane.headings.work),
+          text(jane.work[0].title),
+          text(jane.work[0].dates),
+          ...bullets,
+        ],
+      },
+    ],
+  });
+
+  const folder = await mkdtemp(join(tmpdir(), 'fixtures-'));
+  try {
+    await writeFile(join(folder, 'us-bullet-list.docx'), await Packer.toBuffer(doc));
+    const profile = `-env:UserInstallation=file://${join(folder, 'profile')}`;
+    await promisify(execFile)('soffice', [
+      ...[profile, '--headless', '--convert-to', 'pdf', '--outdir', folder],
+      join(folder, 'us-bullet-list.docx'),
+    ]);
+    await copyFile(join(folder, 'us-bullet-list.pdf'), `${outDir}us-bullet-list.pdf`);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    console.warn('generate-fixtures: no LibreOffice (soffice), us-bullet-list.pdf was not rebuilt');
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
 await mkdir(outDir, { recursive: true });
 await writePdfs();
 await writeDocx();
-console.log(`generate-fixtures: 7 fictional resumes written to ${outDir}`);
+await writeBulletListPdf();
+console.log(`generate-fixtures: fictional resumes written to ${outDir}`);

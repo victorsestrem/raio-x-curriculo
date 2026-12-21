@@ -22,8 +22,8 @@ export interface PdfLayout {
 export interface PdfPageSignals {
   /** Letters and digits in the page's text layer. */
   readonly characters: number;
-  /** Two blocks of text sit side by side. */
-  readonly twoColumns: boolean;
+  /** Two blocks of text sit side by side. Absent when the page has too much on it to measure. */
+  readonly twoColumns?: boolean;
   /** The page draws an image. Absent when there was no time to look. */
   readonly hasImage?: boolean;
 }

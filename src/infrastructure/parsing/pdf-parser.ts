@@ -109,7 +109,11 @@ async function readPages(
     const runs = items.filter((item): item is TextItem => 'str' in item);
     const pageLines = runsToLines(runs);
     for (const line of pageLines) lines.push(line);
-    pages.push({ characters: countTextCharacters(pageLines), twoColumns: hasTwoColumns(runs) });
+    const twoColumns = hasTwoColumns(runs);
+    pages.push({
+      characters: countTextCharacters(pageLines),
+      ...(twoColumns !== undefined && { twoColumns }),
+    });
     page.cleanup();
   }
 

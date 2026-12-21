@@ -8,24 +8,32 @@ import { fontHeight, type PdfTextRun } from './pdf-lines';
  *
  *   Analista de BI                     mar/2021 – atual   ← on the line of the title it follows
  *   Languages    English, Portuguese                      ← same: a label and its value
+ *   •    Painéis de vendas no Power BI                    ← a list marker drawn on its own
  *
  * The column has to be tall enough to be sure; a couple of short lines on the side are not reported.
+ * Gives `undefined`, not a guess, for a page with too many runs to measure.
  */
-export function hasTwoColumns(runs: readonly PdfTextRun[]): boolean {
-  if (runs.length > MAX_RUNS) return false;
+export function hasTwoColumns(runs: readonly PdfTextRun[]): boolean | undefined {
+  if (runs.length > MAX_RUNS) return undefined;
   const segments = toSegments(runs);
   return leftEdges(segments).some((edge) => isRightColumn(edge, segments));
 }
 
 /** A stretch of a line with no wide gap in it. */
 interface Segment {
+  text: string;
   readonly left: number;
   right: number;
   readonly y: number;
   readonly height: number;
   /** Comes right after another segment of the same line, as a date after a job title does. */
   readonly continuesLine: boolean;
+  /** Another segment of the same line comes right after it, as a value after a label does. */
+  isContinued: boolean;
 }
+
+/** "•", "–", "1.", "10.", "a)", or any lone character: Word draws some bullets as letters. */
+const LIST_MARKER = /^(?:.|[^\p{L}\p{N}]{1,3}|\(?(?:\d{1,3}|\p{L})[.)])$/u;
 
 /** In font heights: a gap this wide is no longer a space between words. */
 const WIDE_GAP = 1.5;
@@ -55,8 +63,11 @@ function toSegments(runs: readonly PdfTextRun[]): Segment[] {
     const sameLine = last !== undefined && Math.abs(last.y - y) <= height / 2;
     if (sameLine && left >= last.left && left - last.right <= height * WIDE_GAP) {
       last.right = Math.max(last.right, right);
+      last.text += run.str;
     } else {
-      segments.push({ left, right, y, height, continuesLine: sameLine && left > last.left });
+      const continuesLine = sameLine && left > last.left;
+      if (continuesLine) last.isContinued = true;
+      segments.push({ text: run.str, left, right, y, height, continuesLine, isContinued: false });
     }
   }
   return segments;
@@ -87,7 +98,10 @@ function isRightColumn(edge: readonly Segment[], segments: readonly Segment[]): 
     bottom = Math.min(bottom, line.y - line.height);
   }
   const level = segments.filter((line) => line.y <= top && line.y >= bottom);
-  const beside = level.filter((line) => line.right < left);
+  // Markers and labels belong to the text after them; only lines of their own make a column.
+  const beside = level.filter(
+    (line) => line.right < left && !line.isContinued && !LIST_MARKER.test(line.text.trim()),
+  );
   const crossing = level.filter((line) => line.left < left && line.right > left + ALIGNMENT);
   return stackedLines(beside) >= MIN_COLUMN_LINES && crossing.length <= level.length * MAX_CROSSING;
 }
