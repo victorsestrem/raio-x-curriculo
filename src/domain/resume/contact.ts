@@ -15,6 +15,7 @@ export interface Contact {
  * stays linear on a long line with no "@" in it.
  */
 const EMAIL = /[\p{L}\d._%+-]{1,64}@[\p{L}\d.-]{1,253}\.[\p{L}]{2,24}/u;
+const EVERY_EMAIL = new RegExp(EMAIL.source, 'gu');
 
 /**
  * Phone numbers: Brazilian "(51) 99999-1234", "+55 51 99999 1234" and American
@@ -57,28 +58,34 @@ function cityRegion(piece: string): Location | undefined {
 /** Top-level domains accepted for a bare link without "https://" (so "Node.js" is not a link). */
 const BARE_LINK_TLD = /\.(?:com|net|org|io|dev|me|app|br|co|info|site|tech|page)$/i;
 
-export function findEmail(text: string): string | undefined {
-  // Most lines have no "@"; asking first spares the pattern a walk over the whole text.
-  return text.includes('@') ? EMAIL.exec(text)?.[0] : undefined;
-}
-
-/** The e-mail is cut out first: its digits ("ana.11900000000@…") are not a phone number. */
-export function findPhone(text: string): string | undefined {
-  return PHONE.exec(withoutEmails(text))?.[0].trim();
-}
-
-function withoutEmails(text: string): string {
-  return text.includes('@') ? text.replace(new RegExp(EMAIL.source, 'gu'), ' ') : text;
+/**
+ * The first e-mail and phone number of a text. E-mails are cut out in one walk over the text, and
+ * the phone is looked for in the rest: the digits of "ana.11900000000@…" are not a phone number.
+ */
+export function findEmailAndPhone(text: string): {
+  readonly email: string | undefined;
+  readonly phone: string | undefined;
+  /** The text with every e-mail cut out. */
+  readonly rest: string;
+} {
+  let email: string | undefined;
+  // Most texts have no "@" left to find; asking first spares the walk.
+  const rest = text.includes('@')
+    ? text.replace(EVERY_EMAIL, (match) => {
+        email ??= match;
+        return ' ';
+      })
+    : text;
+  return { email, phone: PHONE.exec(rest)?.[0].trim(), rest };
 }
 
 export function findContact(lines: readonly string[]): Contact {
   const text = lines.join('\n');
-  const email = findEmail(text);
-  const phone = findPhone(text);
+  const { email, phone, rest } = findEmailAndPhone(text);
 
   const profiles: Profile[] = [];
   let url: string | undefined;
-  for (const [candidate] of withoutEmails(text).matchAll(URL_LIKE)) {
+  for (const [candidate] of rest.matchAll(URL_LIKE)) {
     const href = toUrl(candidate);
     if (!href) continue;
     const network = NETWORKS.find(({ host }) => host.test(href.hostname));

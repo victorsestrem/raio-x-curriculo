@@ -1,6 +1,6 @@
 import type { ReadDocument } from './document';
 import type { Finding } from './finding';
-import { findEmail, findPhone } from '../resume/contact';
+import { findEmailAndPhone } from '../resume/contact';
 import { findDates, findDateRange, type WrittenDates } from '../resume/dates';
 import { splitSections, type Section } from '../resume/sections';
 import { hasReadableText, isBullet } from '../resume/text';
@@ -125,9 +125,7 @@ export function checkContact({ lines }: ReadDocument): Finding {
   const check = 'contact';
   if (!hasReadableText(lines)) return { check, status: 'not-applicable', code: 'no-text' };
 
-  const text = lines.join('\n');
-  const email = findEmail(text);
-  const phone = findPhone(text);
+  const { email, phone } = findEmailAndPhone(lines.join('\n'));
   const quotes = [email, phone].flatMap((value) => value?.slice(0, MAX_QUOTE_LENGTH) ?? []);
   if (email && phone) return { check, status: 'ok', code: 'contact-found', quotes };
   if (email) return { check, status: 'warning', code: 'no-phone', quotes };
