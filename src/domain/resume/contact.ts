@@ -91,6 +91,27 @@ export function findEmailAndPhone(text: string): {
   return { email, phone: PHONE.exec(rest)?.[0].trim(), rest };
 }
 
+const EVERY_PHONE = new RegExp(PHONE.source, 'giu');
+
+/**
+ * The text with every e-mail, phone number and link cut out, wherever they are written: what may
+ * be sent to an AI provider. Text with none of them comes back unchanged.
+ */
+export function removeContactDetails(text: string): string {
+  let found = false;
+  const cut = () => {
+    found = true;
+    return ' ';
+  };
+  const rest = findEmailAndPhone(text)
+    .rest.replace(EVERY_PHONE, cut)
+    // "ASP.NET" ends in a common domain too: a link typed without "https://" is written in lowercase.
+    .replace(URL_LIKE, (match) =>
+      toUrl(match) && (/^https?:\/\//i.test(match) || !/\p{Lu}/u.test(match)) ? cut() : match,
+    );
+  return found || rest !== text ? rest.replace(/[ \t]{2,}/g, ' ').trim() : text;
+}
+
 export function findContact(lines: readonly string[]): Contact {
   const text = lines.join('\n');
   const { email, phone, rest } = findEmailAndPhone(text);
