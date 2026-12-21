@@ -6,7 +6,9 @@ import {
   createOpenRouterConnector,
   createPkcePair,
   exchangeCode,
+  readCallback,
   signInUrl,
+  waitForCallback,
   type SignInEnvironment,
 } from './openrouter-sign-in';
 
@@ -55,11 +57,11 @@ describe('PKCE', () => {
     expect(one.challenge).toBe(await challengeFor(one.verifier));
   });
 
-  it('builds the sign-in address with the callback, the challenge and the state', () => {
+  it('builds the sign-in address, with the state inside the callback address too', () => {
     const url = new URL(signInUrl('https://example.test/app/', 'challenge', 'state-1'));
     expect(url.origin + url.pathname).toBe('https://openrouter.ai/auth');
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      callback_url: 'https://example.test/app/',
+      callback_url: 'https://example.test/app/?s=state-1',
       code_challenge: 'challenge',
       code_challenge_method: 'S256',
       state: 'state-1',
@@ -117,7 +119,8 @@ describe('createOpenRouterConnector', () => {
             }
           : null,
       waitForCode: (state: string) => {
-        expect(new URL(visited[0] ?? '').searchParams.get('state')).toBe(state);
+        const back = new URL(new URL(visited[0] ?? '').searchParams.get('callback_url') ?? '');
+        expect(back.searchParams.get('s')).toBe(state);
         return code();
       },
     };
@@ -207,5 +210,46 @@ describe('createOpenRouterProvider', () => {
     const waiting = createOpenRouterProvider('k', slow).complete(REQUEST, stopped.signal);
     stopped.abort();
     await expect(waiting).rejects.toMatchObject({ code: 'cancelled' });
+  });
+});
+
+describe('the way back from OpenRouter', () => {
+  it('reads the code, and the state from the callback address, even if OpenRouter sends none', () => {
+    expect(readCallback('?s=state-1&code=code-1')).toEqual({ state: 'state-1', code: 'code-1' });
+    expect(readCallback('?code=code-1&state=state-1')).toEqual({
+      state: 'state-1',
+      code: 'code-1',
+    });
+    expect(readCallback('?s=state-1?code=code-1')).toEqual({ state: 'state-1', code: 'code-1' });
+    expect(readCallback('?s=state-1')).toBeUndefined();
+    expect(readCallback('?code=code-1')).toBeUndefined();
+    expect(readCallback('')).toBeUndefined();
+  });
+
+  it('takes only the code of this sign-in from the channel', async () => {
+    const name = 'test-sign-in';
+    const waiting = waitForCallback('state-1', new AbortController().signal, name);
+    const post = new BroadcastChannel(name);
+    for (const message of [
+      null,
+      { code: 'no-state' },
+      { state: 'other', code: 'other-tab' },
+      { state: 'state-1', code: 42 },
+      { state: 'state-1', code: 'code-1' },
+    ]) {
+      post.postMessage(message);
+    }
+    expect(await waiting).toBe('code-1');
+    post.close();
+  });
+
+  it('stops waiting when the sign-in is cancelled', async () => {
+    const stopped = new AbortController();
+    const waiting = waitForCallback('state-1', stopped.signal, 'test-cancel');
+    stopped.abort(new Error('cancelled'));
+    await expect(waiting).rejects.toThrow('cancelled');
+    const early = new AbortController();
+    early.abort(new Error('already'));
+    await expect(waitForCallback('state-1', early.signal, 'test-early')).rejects.toThrow('already');
   });
 });

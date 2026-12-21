@@ -11,6 +11,7 @@ import { createOpenRouterProvider, OPENROUTER_API } from './openrouter-provider'
 
 const AUTH_URL = 'https://openrouter.ai/auth';
 const CHANNEL = 'raio-x-openrouter-sign-in';
+const STATE_PARAM = 's';
 /** OpenRouter's codes expire 10 minutes after they are issued. */
 const SIGN_IN_TIMEOUT_MS = 10 * 60_000;
 
@@ -42,10 +43,16 @@ export async function challengeFor(verifier: string, crypto: Crypto = globalThis
   return base64Url(new Uint8Array(digest));
 }
 
+/**
+ * The `state` rides inside the callback address (`?s=…`), because OpenRouter's guide only promises
+ * to send `code` back; when it also returns `state`, that one is read too.
+ */
 export function signInUrl(callbackUrl: string, challenge: string, state: string): string {
+  const back = new URL(callbackUrl);
+  back.searchParams.set(STATE_PARAM, state);
   const url = new URL(AUTH_URL);
   url.search = new URLSearchParams({
-    callback_url: callbackUrl,
+    callback_url: back.href,
     code_challenge: challenge,
     code_challenge_method: 'S256',
     state,
@@ -102,10 +109,10 @@ export function createOpenRouterConnector(environment: SignInEnvironment): LlmCo
       // Before any `await`, or the browser no longer sees a click and blocks the window.
       const window = environment.open();
       if (!window) throw new LlmError('popup-blocked');
-      const crypto = environment.crypto ?? globalThis.crypto;
-      const timeout = AbortSignal.timeout(SIGN_IN_TIMEOUT_MS);
-      const waiting = signal ? AbortSignal.any([signal, timeout]) : timeout;
       try {
+        const crypto = environment.crypto ?? globalThis.crypto;
+        const timeout = AbortSignal.timeout(SIGN_IN_TIMEOUT_MS);
+        const waiting = signal ? AbortSignal.any([signal, timeout]) : timeout;
         const { verifier, challenge } = await createPkcePair(crypto);
         const state = randomText(crypto, 16);
         window.navigate(signInUrl(environment.callbackUrl, challenge, state));
@@ -142,26 +149,48 @@ export function browserSignInEnvironment(callbackUrl: string): SignInEnvironment
         },
       };
     },
-    waitForCode: (state, signal) =>
-      new Promise((resolve, reject) => {
-        const channel = new BroadcastChannel(CHANNEL);
-        const stop = () => {
-          channel.close();
-          signal.removeEventListener('abort', abort);
-        };
-        const abort = () => {
-          stop();
-          reject(signal.reason as Error);
-        };
-        channel.onmessage = ({ data }: MessageEvent<Partial<CallbackMessage>>) => {
-          // Another sign-in, from another tab, is not this one.
-          if (data.state !== state || typeof data.code !== 'string') return;
-          stop();
-          resolve(data.code);
-        };
-        signal.addEventListener('abort', abort);
-      }),
+    waitForCode: (state, signal) => waitForCallback(state, signal),
   };
+}
+
+/** Waits on the channel for the code of this sign-in; anything else posted there is ignored. */
+export function waitForCallback(
+  state: string,
+  signal: AbortSignal,
+  channelName = CHANNEL,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const channel = new BroadcastChannel(channelName);
+    const stop = () => {
+      channel.close();
+      signal.removeEventListener('abort', abort);
+    };
+    const abort = () => {
+      stop();
+      reject(signal.reason as Error);
+    };
+    channel.onmessage = ({ data }: MessageEvent<Partial<CallbackMessage> | null>) => {
+      // Another sign-in, from another tab, or something else entirely, is not this one.
+      if (data?.state !== state || typeof data.code !== 'string') return;
+      stop();
+      resolve(data.code);
+    };
+    if (signal.aborted) abort();
+    else signal.addEventListener('abort', abort);
+  });
+}
+
+/**
+ * The code and the state in the address OpenRouter sent the window back to. OpenRouter adds `code`
+ * to the callback address; if it appends it with a second "?" (`?s=abc?code=xyz`), it is still read.
+ */
+export function readCallback(search: string): CallbackMessage | undefined {
+  const query = new URLSearchParams(search);
+  let state = query.get(STATE_PARAM) ?? query.get('state');
+  let code = query.get('code');
+  const glued = state?.split('?code=');
+  if (glued?.length === 2) [state, code] = glued;
+  return state && code ? { state, code } : undefined;
 }
 
 /**
@@ -169,12 +198,10 @@ export function browserSignInEnvironment(callbackUrl: string): SignInEnvironment
  * code to the page that asked for it, takes it out of the address and closes. True when it did.
  */
 export function relayOpenRouterCallback(): boolean {
-  const query = new URLSearchParams(window.location.search);
-  const code = query.get('code');
-  const state = query.get('state');
-  if (!code || !state) return false;
+  const callback = readCallback(window.location.search);
+  if (!callback) return false;
   const channel = new BroadcastChannel(CHANNEL);
-  channel.postMessage({ state, code } satisfies CallbackMessage);
+  channel.postMessage(callback);
   channel.close();
   window.history.replaceState(null, '', window.location.pathname);
   window.close();

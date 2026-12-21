@@ -42,11 +42,9 @@ async function fakeOpenRouter(context: BrowserContext) {
     if (request.method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: CORS });
     } else if (url.pathname === '/auth') {
+      // Only the code comes back, as OpenRouter's guide promises: the page must not need `state`.
       const back = new URL(url.searchParams.get('callback_url') ?? '');
-      back.search = new URLSearchParams({
-        code: 'test-code',
-        state: url.searchParams.get('state') ?? '',
-      }).toString();
+      back.searchParams.set('code', 'test-code');
       await route.fulfill({ status: 302, headers: { location: back.href } });
     } else if (url.pathname === '/api/v1/auth/keys') {
       expect(request.postDataJSON()).toMatchObject({ code: 'test-code' });
