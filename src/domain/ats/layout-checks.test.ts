@@ -27,6 +27,13 @@ describe('checkColumns', () => {
     });
   });
 
+  it('says it did not measure a page with too much on it', () => {
+    expect(checkColumns(pdf([page, { characters: 900, hasImage: false }]))).toMatchObject({
+      status: 'not-applicable',
+      code: 'columns-not-measured',
+    });
+  });
+
   it('reports columns made with a Word table', () => {
     expect(checkColumns(docx({ tableCount: 1, columnTableCount: 1 }))).toMatchObject({
       status: 'problem',
@@ -73,6 +80,15 @@ describe('checkImages', () => {
     expect(checkImages(pdf([page, scan]))).toMatchObject({
       status: 'problem',
       code: 'image-page',
+      count: 1,
+    });
+  });
+
+  it('only warns about a page with a few words and a logo', () => {
+    const lastPage = { characters: 18, twoColumns: false, hasImage: true };
+    expect(checkImages(pdf([page, lastPage]))).toMatchObject({
+      status: 'warning',
+      code: 'sparse-image-page',
       count: 1,
     });
   });

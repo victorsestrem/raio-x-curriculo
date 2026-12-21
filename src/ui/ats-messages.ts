@@ -38,6 +38,10 @@ const FINDING_TEXT: Readonly<Record<FindingCode, FindingText>> = {
     found: (n) => `${pages(n)} só com imagem: o que está ali pode não ser lido.`,
     fix: 'Digite esse conteúdo como texto no documento e salve em PDF de novo.',
   },
+  'sparse-image-page': {
+    found: (n) => `${pages(n)} com imagem e quase nenhum texto.`,
+    fix: 'Se houver algo escrito na imagem, passe para texto; se for só um enfeite, tire.',
+  },
   'textless-page': {
     found: (n) => `${pages(n)} sem texto que dê para ler.`,
     fix: 'Se a página estiver em branco, apague; se tiver letras, refaça com texto digitado.',
@@ -47,7 +51,7 @@ const FINDING_TEXT: Readonly<Record<FindingCode, FindingText>> = {
       `Há imagem no arquivo (${String(n)}). O que estiver escrito nela pode não ser lido.`,
     fix: 'Se for foto ou enfeite, tire; se tiver algo escrito, passe para texto.',
   },
-  'no-image': { found: 'Nenhuma imagem no arquivo.' },
+  'no-image': { found: 'Não achamos imagem no arquivo.' },
   'images-not-measured': { found: 'O arquivo é pesado e não deu tempo de procurar imagens.' },
 
   'two-column-pages': {
@@ -58,16 +62,17 @@ const FINDING_TEXT: Readonly<Record<FindingCode, FindingText>> = {
     found: 'Duas colunas montadas com tabela: o robô pode misturar um lado com o outro.',
     fix: 'Tire a tabela e ponha uma seção embaixo da outra, em uma coluna só.',
   },
-  'one-column': { found: 'O texto está em uma coluna.' },
+  'one-column': { found: 'Não achamos duas colunas.' },
   'columns-not-visible': {
     found: 'No Word, só vemos colunas feitas com tabela. Para conferir as outras, envie em PDF.',
   },
+  'columns-not-measured': { found: 'Há texto demais em uma página para procurar colunas.' },
 
   'has-table': {
     found: (n) => `${count(n, 'tabela', 'tabelas')} no arquivo: o texto pode sair fora de ordem.`,
     fix: 'Troque a tabela por linhas de texto ou por uma lista simples.',
   },
-  'no-table': { found: 'Nenhuma tabela no arquivo.' },
+  'no-table': { found: 'Nenhuma tabela no corpo do texto.' },
   'tables-not-visible': {
     found: 'Em PDF não dá para saber o que é tabela. Para conferir, envie em Word.',
   },
@@ -118,7 +123,7 @@ const FINDING_TEXT: Readonly<Record<FindingCode, FindingText>> = {
     found: 'Há emprego só com o ano, sem o mês.',
     fix: 'Ponha mês e ano, como 03/2021 a 08/2024.',
   },
-  'dates-consistent': { found: 'As datas seguem o mesmo jeito de escrever.' },
+  'dates-consistent': { found: 'As datas que achamos seguem o mesmo jeito de escrever.' },
   'no-dated-section': {
     found: 'Sem uma seção de Experiência ou Formação, não há datas para conferir.',
   },
@@ -166,8 +171,8 @@ export function atsLead({ toFix }: AtsReport): string {
 }
 
 /** Said right under the file picker, because on a phone the card is a scroll away. */
-export function atsNote({ toFix }: AtsReport): string | undefined {
-  if (toFix.length === 0) return undefined;
+export function atsNote({ toFix }: AtsReport): string {
+  if (toFix.length === 0) return 'Não achamos nada a consertar para o robô de RH.';
   return toFix.length === 1
     ? 'O robô de RH pode ler errado 1 ponto: veja no cartão abaixo.'
     : `O robô de RH pode ler errado ${String(toFix.length)} pontos: veja no cartão abaixo.`;

@@ -12,9 +12,10 @@ export function checkColumns({ lines, layout }: ReadDocument): Finding {
       : { check, status: 'not-applicable', code: 'columns-not-visible' };
   }
   if (!hasReadableText(lines)) return { check, status: 'not-applicable', code: 'no-text' };
-  const count = layout.pages.filter((page) => page.twoColumns).length;
-  return count > 0
-    ? { check, status: 'problem', code: 'two-column-pages', count }
+  const count = layout.pages.filter((page) => page.twoColumns === true).length;
+  if (count > 0) return { check, status: 'problem', code: 'two-column-pages', count };
+  return layout.pages.some((page) => page.twoColumns === undefined)
+    ? { check, status: 'not-applicable', code: 'columns-not-measured' }
     : { check, status: 'ok', code: 'one-column' };
 }
 
@@ -43,8 +44,13 @@ export function checkImages({ lines, layout }: ReadDocument): Finding {
     return { check, status: 'problem', code: 'image-only-file', count: pages.length };
   }
   const textless = pages.filter((page) => page.characters < MIN_TEXT_CHARACTERS);
-  const imagePages = textless.filter((page) => page.hasImage === true).length;
-  if (imagePages > 0) return { check, status: 'problem', code: 'image-page', count: imagePages };
+  const imagePages = textless.filter((page) => page.hasImage === true);
+  const wordless = imagePages.filter((page) => page.characters === 0).length;
+  if (wordless > 0) return { check, status: 'problem', code: 'image-page', count: wordless };
+  // A few words and a picture: the end of a resume with a logo, or a scan with a page number.
+  if (imagePages.length > 0) {
+    return { check, status: 'warning', code: 'sparse-image-page', count: imagePages.length };
+  }
   const withImage = pages.filter((page) => page.hasImage === true).length;
   if (withImage > 0) return { check, status: 'warning', code: 'has-image', count: withImage };
   // No image, or no time to look for one: a blank page, or letters drawn as shapes.
