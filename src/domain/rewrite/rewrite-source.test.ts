@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { resumeSchema, type ParsedResume } from '../resume/resume';
+import { applyRewrite, buildRewriteSource, itemsById, sourceTexts } from './rewrite-source';
+
+/** A made-up resume with every kind of contact and personal data, in every place it can be. */
+const parsed: ParsedResume = {
+  resume: resumeSchema.parse({
+    basics: {
+      name: 'Fulana Maria de Tal',
+      label: 'Analista de Dados | fulana@example.com',
+      email: 'fulana@example.com',
+      phone: '(11) 90000-0000',
+      url: 'https://fulana.dev',
+      summary: 'Fulana de Tal, analista de BI. Contato: (11) 98888-7777 ou fulana.tal@example.com.',
+      location: { city: 'Porto Alegre', region: 'RS' },
+      profiles: [{ network: 'LinkedIn', url: 'https://linkedin.com/in/fulana-example' }],
+    },
+    work: [
+      {
+        position: 'Analista de BI',
+        name: 'Mercado Exemplo (fictícia)',
+        location: 'Porto Alegre, RS',
+        startDate: '2021-03',
+        highlights: [
+          'Criei painéis de vendas no Power BI para 12 lojas',
+          'Portfólio em github.com/fulana-example',
+        ],
+      },
+    ],
+    education: [{ degree: 'Bacharelado em Administração', institution: 'Universidade Exemplo' }],
+    skills: [{ name: 'Ferramentas', keywords: ['SQL', 'Power BI'] }],
+  }),
+  unclassified: [
+    {
+      heading: 'Dados pessoais',
+      lines: ['CPF: 123.456.789-09 · RG 12.345.678-9', 'Brasileira, solteira, 35 anos'],
+    },
+  ],
+};
+
+const CONTACT = [
+  'Fulana',
+  'Maria',
+  'Tal',
+  'example.com',
+  'fulana.dev',
+  '90000',
+  '98888',
+  'linkedin',
+  'github',
+  'Porto Alegre',
+  '123.456',
+  '12.345',
+  'solteira',
+  '35 anos',
+];
+
+describe('buildRewriteSource', () => {
+  const source = buildRewriteSource(parsed);
+
+  it('sends no contact or personal data, from any field of the resume', () => {
+    const sent = JSON.stringify(source);
+    for (const piece of CONTACT) expect(sent).not.toContain(piece);
+  });
+
+  it('keeps the facts the AI needs: titles, companies, dates, bullets, skills', () => {
+    expect(source.headline).toBe('Analista de Dados |');
+    expect(source.summary).toEqual({ id: 'summary', text: 'de , analista de BI. Contato: ou .' });
+    expect(source.experiences).toEqual([
+      {
+        title: 'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
+        bullets: [
+          { id: 'w0.0', text: 'Criei painéis de vendas no Power BI para 12 lojas' },
+          { id: 'w0.1', text: 'Portfólio em' },
+        ],
+      },
+    ]);
+    expect(source.context).toContain('Ferramentas: SQL, Power BI');
+    expect(source.context).toContain('Bacharelado em Administração · Universidade Exemplo');
+    expect(source.context).toContain('Brasileira');
+  });
+
+  it('lists every text and every rewritable sentence', () => {
+    expect(sourceTexts(source)).toContain('Criei painéis de vendas no Power BI para 12 lojas');
+    expect([...itemsById(source).keys()]).toEqual(['summary', 'w0.0', 'w0.1']);
+  });
+});
+
+describe('applyRewrite', () => {
+  it('puts the accepted sentences in place and keeps everything else', () => {
+    const edited = applyRewrite(
+      parsed,
+      new Map([
+        ['summary', 'Analista de BI com painéis de vendas.'],
+        ['w0.0', 'Criei painéis de vendas no Power BI, usados por 12 lojas'],
+      ]),
+    );
+    expect(edited.resume.basics.summary).toBe('Analista de BI com painéis de vendas.');
+    expect(edited.resume.basics.email).toBe('fulana@example.com');
+    expect(edited.resume.work[0]?.highlights).toEqual([
+      'Criei painéis de vendas no Power BI, usados por 12 lojas',
+      'Portfólio em github.com/fulana-example',
+    ]);
+    expect(edited.unclassified).toBe(parsed.unclassified);
+  });
+
+  it('returns the same resume when nothing was accepted', () => {
+    expect(applyRewrite(parsed, new Map())).toBe(parsed);
+  });
+});
