@@ -57,15 +57,28 @@ function cityRegion(piece: string): Location | undefined {
 /** Top-level domains accepted for a bare link without "https://" (so "Node.js" is not a link). */
 const BARE_LINK_TLD = /\.(?:com|net|org|io|dev|me|app|br|co|info|site|tech|page)$/i;
 
+export function findEmail(text: string): string | undefined {
+  // Most lines have no "@"; asking first spares the pattern a walk over the whole text.
+  return text.includes('@') ? EMAIL.exec(text)?.[0] : undefined;
+}
+
+/** The e-mail is cut out first: its digits ("ana.11900000000@…") are not a phone number. */
+export function findPhone(text: string): string | undefined {
+  return PHONE.exec(withoutEmails(text))?.[0].trim();
+}
+
+function withoutEmails(text: string): string {
+  return text.includes('@') ? text.replace(new RegExp(EMAIL.source, 'gu'), ' ') : text;
+}
+
 export function findContact(lines: readonly string[]): Contact {
   const text = lines.join('\n');
-  const email = EMAIL.exec(text)?.[0];
-  const phone = PHONE.exec(text.replace(EMAIL, ' '))?.[0].trim();
+  const email = findEmail(text);
+  const phone = findPhone(text);
 
   const profiles: Profile[] = [];
   let url: string | undefined;
-  const withoutEmail = text.replace(new RegExp(EMAIL.source, 'gu'), ' ');
-  for (const [candidate] of withoutEmail.matchAll(URL_LIKE)) {
+  for (const [candidate] of withoutEmails(text).matchAll(URL_LIKE)) {
     const href = toUrl(candidate);
     if (!href) continue;
     const network = NETWORKS.find(({ host }) => host.test(href.hostname));

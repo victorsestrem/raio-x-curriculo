@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findDateRange, parseDate } from './dates';
+import { findDateRange, parseDate, findDates } from './dates';
 
 describe('parseDate', () => {
   it.each([
@@ -58,5 +58,20 @@ describe('findDateRange', () => {
     ['R$ 12/20'],
   ])('finds no date in %j', (line) => {
     expect(findDateRange(line)).toBeUndefined();
+  });
+});
+
+describe('findDates', () => {
+  it.each([
+    ['Analista | 03/2021 a 08/2024', '03/2021 a 08/2024', ['numeric', 'numeric']],
+    ['março de 2019 até 2020', 'março de 2019 até 2020', ['named', 'year']],
+    ['Mar 2021 – Present', 'Mar 2021 – Present', ['named']],
+    ['Estatística, 2017', '2017', ['year']],
+  ])('tells how the dates of "%s" are written', (line, text, styles) => {
+    expect(findDates(line)).toEqual({ text, styles });
+  });
+
+  it('finds nothing in a line without dates', () => {
+    expect(findDates('Analista de BI')).toBeUndefined();
   });
 });

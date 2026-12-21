@@ -131,6 +131,30 @@ export function findDateRange(line: string): DateRangeMatch | undefined {
   return { range, rest };
 }
 
+/** How a date is written: "03/2021", "mar/2021" or "2021". */
+export type DateStyle = 'numeric' | 'named' | 'year';
+
+export interface WrittenDates {
+  /** The date or range as written in the line. */
+  readonly text: string;
+  /** One per date: a range has two, unless it ends in "atual" or "Present". */
+  readonly styles: readonly DateStyle[];
+}
+
+/** The first date or range of a line with the way it is written, for checking consistency. */
+export function findDates(line: string): WrittenDates | undefined {
+  const match = RANGE.exec(foldKeepingLength(line));
+  if (!match) return undefined;
+  const styles = match
+    .slice(1)
+    .flatMap((token): DateStyle[] =>
+      token === undefined || !/\d$/.test(token)
+        ? []
+        : [/^\d{4}$/.test(token) ? 'year' : /^\d/.test(token) ? 'numeric' : 'named'],
+    );
+  return { text: line.slice(match.index, match.index + match[0].length).trim(), styles };
+}
+
 /** Like `fold`, but maps each original character to exactly one character, so indexes line up. */
 function foldKeepingLength(value: string): string {
   return value
