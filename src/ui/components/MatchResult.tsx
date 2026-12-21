@@ -141,15 +141,24 @@ function MarkedText({ line }: { readonly line: HighlightedLine }) {
 }
 
 /**
- * The user's own resume, as read, with the job's terms marked like the example it replaces.
+ * The user's own resume, as read, in the place of the example. With a job to compare (`compared`),
+ * its terms are marked and the legend explains the colors; before that, it is plain text.
  * Not sticky: a real resume is often taller than the screen, and its end must stay reachable.
  */
-export function HighlightedResume({ lines }: { readonly lines: readonly HighlightedLine[] }) {
+export function HighlightedResume({
+  lines,
+  compared,
+}: {
+  readonly lines: readonly HighlightedLine[];
+  readonly compared: boolean;
+}) {
   return (
     <aside
       // Same anchor as the example it replaces, so the header's "Ver exemplo" still lands here.
       id="exemplo"
-      aria-label="Seu currículo, com os termos da vaga marcados"
+      aria-label={
+        compared ? 'Seu currículo, com os termos da vaga marcados' : 'Seu currículo, como foi lido'
+      }
       className={`${cardClass} p-[clamp(20px,2.4vw,32px)] text-[13.5px] leading-[1.65] text-soft`}
     >
       {/* The whole resume, never a box with its own scroll: nothing is hidden below a fold. */}
@@ -176,16 +185,18 @@ export function HighlightedResume({ lines }: { readonly lines: readonly Highligh
           );
         })}
       </div>
-      <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line pt-4 text-[13px] text-faint">
-        <span>
-          <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-blue-mark align-middle" />a
-          vaga pede, você tem
-        </span>
-        <span>
-          <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-amber-hl align-middle" />
-          tem com outro nome
-        </span>
-      </p>
+      {compared && (
+        <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line pt-4 text-[13px] text-faint">
+          <span>
+            <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-blue-mark align-middle" />a
+            vaga pede, você tem
+          </span>
+          <span>
+            <i className="mr-2 inline-block h-1.5 w-4 rounded-[2px] bg-amber-hl align-middle" />
+            tem com outro nome
+          </span>
+        </p>
+      )}
     </aside>
   );
 }

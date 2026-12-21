@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDocxParser, docxHtmlToLines } from './docx-parser';
+import { createDocxParser, docxHtmlToLayout, docxHtmlToLines } from './docx-parser';
 import type { DocxWorkerReply } from './docx.worker';
 
 describe('docxHtmlToLines', () => {
@@ -29,6 +29,36 @@ describe('docxHtmlToLines', () => {
   });
 });
 
+describe('docxHtmlToLayout', () => {
+  const cell = (lines: number) => `<td>${'<p>texto</p>'.repeat(lines)}</td>`;
+
+  it('finds nothing in plain text, even when the text mentions tags', () => {
+    expect(docxHtmlToLayout('<p>Uso de &lt;table&gt; e &lt;img&gt;</p>')).toEqual({
+      kind: 'docx',
+      tableCount: 0,
+      columnTableCount: 0,
+      imageCount: 0,
+    });
+  });
+
+  it('tells a table used as columns from a table of data', () => {
+    const data = `<table><tr>${cell(1)}${cell(1)}</tr><tr>${cell(1)}${cell(4)}</tr></table>`;
+    const columns = `<table><tr>${cell(5)}${cell(3)}</tr></table>`;
+    expect(docxHtmlToLayout(data)).toMatchObject({ tableCount: 1, columnTableCount: 0 });
+    expect(docxHtmlToLayout(data + columns)).toMatchObject({ tableCount: 2, columnTableCount: 1 });
+  });
+
+  it('counts a table inside a table on its own', () => {
+    const inner = `<table><tr>${cell(3)}${cell(3)}</tr></table>`;
+    const outer = `<table><tr><td>${inner}</td>${cell(1)}</tr></table>`;
+    expect(docxHtmlToLayout(outer)).toMatchObject({ tableCount: 2, columnTableCount: 1 });
+  });
+
+  it('counts images', () => {
+    expect(docxHtmlToLayout('<p><img src="" /></p><p>Fulana</p>').imageCount).toBe(1);
+  });
+});
+
 /** A Worker stand-in: `reply` decides what it answers, or nothing at all. */
 function fakeWorker(reply?: DocxWorkerReply) {
   const worker = {
@@ -54,6 +84,7 @@ describe('createDocxParser', () => {
     const parser = createDocxParser(() => worker as unknown as Worker);
     await expect(parser.extractText(new ArrayBuffer(8), limits)).resolves.toEqual({
       lines: ['Fulana de Tal'],
+      layout: { kind: 'docx', tableCount: 0, columnTableCount: 0, imageCount: 0 },
     });
     expect(worker.terminate).toHaveBeenCalled();
   });

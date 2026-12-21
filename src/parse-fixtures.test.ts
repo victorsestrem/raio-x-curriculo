@@ -6,12 +6,14 @@
  * It sits next to main.tsx because, like the composition root, it wires adapters to a use case.
  */
 import { readFile } from 'node:fs/promises';
+import { Document, ImageRun, Packer, Paragraph } from 'docx';
 import mammoth from 'mammoth';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it } from 'vitest';
+import { checkAtsReadability } from './application/check-ats-readability';
 import { createParseResume, type ParseResumeResult } from './application/parse-resume';
 import type { ResumeParser } from './application/ports/resume-parser';
-import { docxHtmlToLines } from './infrastructure/parsing/docx-parser';
+import { readDocxHtml } from './infrastructure/parsing/docx-parser';
 import { readPdf } from './infrastructure/parsing/pdf-parser';
 
 const nodePdfParser: ResumeParser = {
@@ -23,14 +25,17 @@ const nodeDocxParser: ResumeParser = {
   kind: 'docx',
   extractText: async (bytes) => {
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
-    return { lines: docxHtmlToLines(value) };
+    return readDocxHtml(value);
   },
 };
 
 const parseResume = createParseResume([nodePdfParser, nodeDocxParser]);
 
 async function parseFixture(name: string): Promise<ParseResumeResult> {
-  const bytes = await readFile(new URL(`../fixtures/${name}`, import.meta.url));
+  return parseBytes(await readFile(new URL(`../fixtures/${name}`, import.meta.url)));
+}
+
+function parseBytes(bytes: Uint8Array<ArrayBuffer>): Promise<ParseResumeResult> {
   return parseResume({
     size: bytes.byteLength,
     arrayBuffer: () =>
@@ -119,6 +124,50 @@ describe('fixtures — Brazilian resume in a two-column Word table', () => {
 
 describe('fixtures — PDF made of an image', () => {
   it('refuses us-image-only.pdf as an image', async () => {
-    expect(await parseFixture('us-image-only.pdf')).toEqual({ ok: false, error: 'image-only' });
+    expect(await parseFixture('us-image-only.pdf')).toMatchObject({
+      ok: false,
+      error: 'image-only',
+    });
+  });
+});
+
+describe('fixtures — what an ATS may read wrong', () => {
+  const codesToFix = (result: ParseResumeResult) => {
+    if (!('document' in result)) throw new Error(`the file was not read: "${result.error}"`);
+    return checkAtsReadability(result.document).toFix.map((finding) => finding.code);
+  };
+
+  it.each([
+    ['us-right-dates.pdf', []],
+    ['us-bullet-list.pdf', []],
+    ['us-one-column.docx', []],
+    ['br-one-column.pdf', ['mixed-dates']],
+    ['br-one-column.docx', ['mixed-dates']],
+    ['us-two-column.pdf', ['two-column-pages']],
+    ['br-two-column.docx', ['column-table', 'has-table']],
+    ['us-image-only.pdf', ['image-only-file']],
+  ])('%s → %j', async (name, codes) => {
+    expect(codesToFix(await parseFixture(name))).toEqual(codes);
+  });
+
+  it('sees the image of us-image-only.pdf', async () => {
+    const result = await parseFixture('us-image-only.pdf');
+    expect('document' in result && result.document.layout).toMatchObject({
+      pages: [{ characters: 0, hasImage: true }],
+    });
+  });
+
+  it('sees a photo in a Word file', async () => {
+    const pixel =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const photo = new ImageRun({
+      type: 'png',
+      data: Buffer.from(pixel, 'base64'),
+      transformation: { width: 90, height: 120 },
+    });
+    const text = 'Beltrano da Silva, desenvolvedor front-end em Recife, com foto no topo da página';
+    const children = [new Paragraph({ children: [photo] }), new Paragraph({ text })];
+    const file = await Packer.toBuffer(new Document({ sections: [{ children }] }));
+    expect(codesToFix(await parseBytes(new Uint8Array(file)))).toContain('has-image');
   });
 });

@@ -6,13 +6,19 @@
 //   node scripts/generate-fixtures.mjs
 //
 // PDFs are printed by Playwright's Chromium from HTML (the same way many people export a resume);
-// .docx files are built with the `docx` package. Both are devDependencies.
-import { mkdir, writeFile } from 'node:fs/promises';
+// .docx files are built with the `docx` package. Both are devDependencies. One PDF is exported by
+// LibreOffice (`soffice`), as a word processor does it; without it, the committed file is kept.
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, copyFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { chromium } from '@playwright/test';
 import {
   Document,
   HeadingLevel,
+  LevelFormat,
   Packer,
   Paragraph,
   Table,
@@ -179,6 +185,29 @@ function twoColumnHtml(person) {
   );
 }
 
+/**
+ * One column with the dates at the right margin, on the line of the job title: the layout that must
+ * not be taken for two columns. The certificates put seven of those dates one under the other.
+ */
+function rightDatesHtml(person) {
+  const row = (title, dates) =>
+    `<p class="entry row"><span>${escape(title)}</span><span>${escape(dates)}</span></p>`;
+  const entry = (item) =>
+    row(item.title, item.dates) +
+    `<ul>${(item.bullets ?? []).map((b) => `<li>• ${escape(b)}</li>`).join('')}</ul>`;
+  const h = person.headings;
+  const s = sections(person);
+  const certificates = [2024, 2023, 2022, 2021, 2020, 2019, 2018]
+    .map((year, index) => row(`Example Certificate ${index + 1}`, `Mar ${year}`))
+    .join('');
+  return (
+    `<html><head><style>${css} .row { display: flex; justify-content: space-between; margin-top: 2px; }</style></head>` +
+    `<body>${header(person)}${s.summary}<h2>${h.work}</h2>${person.work.map(entry).join('')}` +
+    `<h2>${h.education}</h2>${person.education.map(entry).join('')}` +
+    `<h2>Certifications</h2>${certificates}${s.skills}${s.languages}</body></html>`
+  );
+}
+
 async function launch() {
   try {
     return await chromium.launch();
@@ -203,6 +232,7 @@ async function writePdfs() {
 
     await pdf(oneColumnHtml(fulana), 'br-one-column.pdf');
     await pdf(twoColumnHtml(jane), 'us-two-column.pdf');
+    await pdf(rightDatesHtml(jane), 'us-right-dates.pdf');
 
     // Image-only: a screenshot of the resume placed in a PDF, like a scan. There is no text layer.
     await page.setViewportSize({ width: 794, height: 1123 });
@@ -280,7 +310,73 @@ async function writeDocx() {
   await docx([...b.header, columns], 'br-two-column.docx');
 }
 
+/**
+ * One column of wrapped list items in 9 pt, exported by a word processor. It draws each "•" on its
+ * own, well before the text: the markers must not be taken for a column.
+ */
+async function writeBulletListPdf() {
+  const text = (value) => new Paragraph({ text: value });
+  const bullet = (value) =>
+    new Paragraph({ text: value, numbering: { reference: 'bullets', level: 0 } });
+  const endings = ['in Austin', 'in six regions', 'with the finance team', 'every single week'];
+  const bullets = Array.from({ length: 9 }, (_, index) =>
+    bullet(
+      'Cut the time of the monthly report by half for all of the stores and all of the offices ' +
+        `of the company, working ${endings[index % endings.length]}`,
+    ),
+  );
+  const doc = new Document({
+    creator: 'raio-x-curriculo fixtures',
+    styles: { default: { document: { run: { font: 'Arial', size: 18 } } } },
+    numbering: {
+      config: [
+        {
+          reference: 'bullets',
+          levels: [
+            {
+              level: 0,
+              format: LevelFormat.BULLET,
+              text: '•',
+              style: { paragraph: { indent: { left: 720, hanging: 360 } } },
+            },
+          ],
+        },
+      ],
+    },
+    sections: [
+      {
+        children: [
+          text(jane.name),
+          text(jane.label),
+          text(jane.contact.join(' | ')),
+          text(jane.headings.work),
+          text(jane.work[0].title),
+          text(jane.work[0].dates),
+          ...bullets,
+        ],
+      },
+    ],
+  });
+
+  const folder = await mkdtemp(join(tmpdir(), 'fixtures-'));
+  try {
+    await writeFile(join(folder, 'us-bullet-list.docx'), await Packer.toBuffer(doc));
+    const profile = `-env:UserInstallation=file://${join(folder, 'profile')}`;
+    await promisify(execFile)('soffice', [
+      ...[profile, '--headless', '--convert-to', 'pdf', '--outdir', folder],
+      join(folder, 'us-bullet-list.docx'),
+    ]);
+    await copyFile(join(folder, 'us-bullet-list.pdf'), `${outDir}us-bullet-list.pdf`);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    console.warn('generate-fixtures: no LibreOffice (soffice), us-bullet-list.pdf was not rebuilt');
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
 await mkdir(outDir, { recursive: true });
 await writePdfs();
 await writeDocx();
-console.log(`generate-fixtures: 6 fictional resumes written to ${outDir}`);
+await writeBulletListPdf();
+console.log(`generate-fixtures: fictional resumes written to ${outDir}`);

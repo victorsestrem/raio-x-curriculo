@@ -5,6 +5,20 @@ export function fold(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Below this many letters and digits there is no text worth reading: the document (or the page) is
+ * a scan or an image, and an applicant tracking system cannot read it either.
+ */
+export const MIN_TEXT_CHARACTERS = 40;
+
+export function countTextCharacters(lines: readonly string[]): number {
+  return lines.reduce((total, line) => total + line.replace(/[^\p{L}\p{N}]/gu, '').length, 0);
+}
+
+export function hasReadableText(lines: readonly string[]): boolean {
+  return countTextCharacters(lines) >= MIN_TEXT_CHARACTERS;
+}
+
 /** Bullet markers resumes use at the start of a line. */
 const BULLET = /^\s*[•●▪◦‣∙·*–—-]\s+/u;
 

@@ -10,8 +10,8 @@
 > (ATS) não consegue ler e receba uma versão no modelo brasileiro ou americano. Tudo roda no seu
 > navegador.
 
-🚧 **Em construção.** Esta é a fase 1 de 10: o esqueleto do projeto e a tela de entrada. A análise
-chega nas próximas fases (veja o [plano](#plano)).
+🚧 **Em construção.** A leitura do currículo, a nota de aderência e a leitura pelo robô de RH já
+funcionam. A reescrita com IA e o download vêm a seguir (veja o [plano](#plano)).
 
 ## O que faz
 

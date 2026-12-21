@@ -1,7 +1,7 @@
-import type { ResumeParseErrorCode, ResumeSummary } from '../application/parse-resume';
+import type { ResumeReadError, ResumeSummary } from '../application/parse-resume';
 
 /** What the user reads when a resume cannot be read, one message per error code. */
-export const PARSE_ERROR_MESSAGES: Readonly<Record<ResumeParseErrorCode, string>> = {
+export const PARSE_ERROR_MESSAGES: Readonly<Record<ResumeReadError, string>> = {
   'too-large':
     'Este arquivo passa de 10 MB. Um currículo costuma ser bem menor: confira se escolheu o arquivo certo.',
   'too-long':
@@ -13,12 +13,13 @@ export const PARSE_ERROR_MESSAGES: Readonly<Record<ResumeParseErrorCode, string>
   unsupported:
     'Este arquivo não é PDF nem Word (.docx). Salve o currículo num desses formatos e tente de novo.',
   'image-only':
-    'Este PDF parece uma imagem: não tem texto para ler, e o robô de RH também não lê. No Word ou no Google Docs, use “Salvar como PDF”.',
+    'Este PDF parece uma imagem. Não tem texto para comparar com a vaga; veja abaixo como consertar.',
   unreadable:
     'Não conseguimos ler este arquivo. Ele pode estar danificado, vazio ou protegido por senha.',
 };
 
-const count = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
+export const count = (n: number, one: string, many: string) =>
+  `${String(n)} ${n === 1 ? one : many}`;
 
 /** "Lemos o currículo de Fulana de Tal: 2 experiências, 1 formação e 7 habilidades." */
 export function summaryMessage(summary: ResumeSummary): string {

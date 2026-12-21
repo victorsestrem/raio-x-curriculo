@@ -1,6 +1,7 @@
+import type { ReadDocument } from '../domain/ats/document';
 import { detectDocumentKind } from '../domain/resume/document-kind';
 import type { ParsedResume } from '../domain/resume/resume';
-import { breakLongLines } from '../domain/resume/text';
+import { breakLongLines, hasReadableText } from '../domain/resume/text';
 import { textToResume } from '../domain/resume/text-to-resume';
 import {
   ResumeParseError,
@@ -9,7 +10,7 @@ import {
   type ResumeParser,
 } from './ports/resume-parser';
 
-export type { ParsedResume, ResumeParseErrorCode };
+export type { ParsedResume, ReadDocument };
 
 /** What the app accepts. A resume is one or two pages; these leave plenty of room. */
 export const RESUME_LIMITS = {
@@ -32,20 +33,25 @@ export const RESUME_LIMITS = {
   readonly maxTextCharacters: number;
 };
 
-/**
- * Below this many letters and digits, a PDF has no text layer worth reading: it is a scan or an
- * image saved as PDF, and an applicant tracking system cannot read it either.
- */
-const MIN_TEXT_CHARACTERS = 40;
-
 /** The slice of a browser `File` the use case needs, so tests can pass a plain object. */
 export interface ResumeFile {
   readonly size: number;
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
+/** Every reason a resume is not shown: the file did not open, or it opened and has no text. */
+export type ResumeReadError = ResumeParseErrorCode | 'image-only';
+
 export type ParseResumeResult =
-  | { readonly ok: true; readonly parsed: ParsedResume; readonly summary: ResumeSummary }
+  | {
+      readonly ok: true;
+      readonly parsed: ParsedResume;
+      readonly summary: ResumeSummary;
+      /** The text and layout behind `parsed`, for the ATS check. */
+      readonly document: ReadDocument;
+    }
+  /** A PDF made of images opened fine; the ATS check explains what is wrong with it. */
+  | { readonly ok: false; readonly error: 'image-only'; readonly document: ReadDocument }
   | { readonly ok: false; readonly error: ResumeParseErrorCode };
 
 /** The short "here is what we read" shown right after the upload. */
@@ -79,14 +85,20 @@ export function createParseResume(
       const parser = parsers.find((candidate) => candidate.kind === kind);
       if (!parser) return failure('unsupported');
 
-      const { lines } = await parser.extractText(bytes, RESUME_LIMITS);
-      if (totalLength(lines) > RESUME_LIMITS.maxTextCharacters) return failure('too-long');
-      if (countTextCharacters(lines) < MIN_TEXT_CHARACTERS) {
-        return failure(kind === 'pdf' ? 'image-only' : 'unreadable');
+      const read = await parser.extractText(bytes, RESUME_LIMITS);
+      if (totalLength(read.lines) > RESUME_LIMITS.maxTextCharacters) return failure('too-long');
+      const document: ReadDocument = {
+        lines: breakLongLines(read.lines, RESUME_LIMITS.maxLineLength),
+        layout: read.layout,
+      };
+      if (!hasReadableText(document.lines)) {
+        return kind === 'pdf'
+          ? { ok: false, error: 'image-only', document }
+          : failure('unreadable');
       }
 
-      const parsed = textToResume(breakLongLines(lines, RESUME_LIMITS.maxLineLength));
-      return { ok: true, parsed, summary: summarize(parsed) };
+      const parsed = textToResume(document.lines);
+      return { ok: true, parsed, summary: summarize(parsed), document };
     } catch (error) {
       if (error instanceof ResumeParseError) return failure(error.code);
       onUnexpectedError(error);
@@ -101,10 +113,6 @@ function failure(error: ResumeParseErrorCode): ParseResumeResult {
 
 function totalLength(lines: readonly string[]): number {
   return lines.reduce((total, line) => total + line.length, 0);
-}
-
-function countTextCharacters(lines: readonly string[]): number {
-  return lines.join('').replace(/[^\p{L}\p{N}]/gu, '').length;
 }
 
 export function summarize({ resume, unclassified }: ParsedResume): ResumeSummary {

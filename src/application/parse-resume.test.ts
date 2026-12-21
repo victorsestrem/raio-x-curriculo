@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RESUME_LIMITS, createParseResume, type ResumeFile } from './parse-resume';
+import type { ReadDocument } from '../domain/ats/document';
 import { ResumeParseError, type ResumeParser } from './ports/resume-parser';
 
 const PDF_HEAD = '%PDF-1.7\n';
@@ -13,8 +14,13 @@ function file(content: string, size?: number): ResumeFile {
   };
 }
 
+const LAYOUT: Readonly<Record<ResumeParser['kind'], ReadDocument['layout']>> = {
+  pdf: { kind: 'pdf', pages: [{ characters: 1, twoColumns: false, hasImage: true }] },
+  docx: { kind: 'docx', tableCount: 0, columnTableCount: 0, imageCount: 0 },
+};
+
 function parser(kind: ResumeParser['kind'], lines: readonly string[]): ResumeParser {
-  return { kind, extractText: vi.fn(() => Promise.resolve({ lines })) };
+  return { kind, extractText: vi.fn(() => Promise.resolve({ lines, layout: LAYOUT[kind] })) };
 }
 
 const resumeLines = [
@@ -43,6 +49,7 @@ describe('ParseResume', () => {
         skillCount: 3,
         unclassifiedCount: 0,
       },
+      document: { lines: resumeLines, layout: LAYOUT.pdf },
     });
     expect(pdf.extractText).toHaveBeenCalledWith(expect.any(ArrayBuffer), RESUME_LIMITS);
     expect(docx.extractText).not.toHaveBeenCalled();
@@ -67,9 +74,13 @@ describe('ParseResume', () => {
     expect(result).toEqual({ ok: false, error: 'unsupported' });
   });
 
-  it('says a PDF with almost no text is an image', async () => {
+  it('says a PDF with almost no text is an image, and hands over what was read', async () => {
     const result = await createParseResume([parser('pdf', ['', '  ', '1'])])(file(PDF_HEAD));
-    expect(result).toEqual({ ok: false, error: 'image-only' });
+    expect(result).toEqual({
+      ok: false,
+      error: 'image-only',
+      document: { lines: ['', '  ', '1'], layout: LAYOUT.pdf },
+    });
   });
 
   it('reads a 199 thousand character line in under a second', async () => {

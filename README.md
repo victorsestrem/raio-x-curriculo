@@ -10,8 +10,8 @@
 > an applicant tracking system (ATS) cannot read, and get a version in the Brazilian or American
 > format. Everything runs in your browser.
 
-🚧 **Work in progress.** This is phase 1 of 10: the project skeleton and the entry screen. The
-analysis itself arrives in the next phases (see [Roadmap](#roadmap)).
+🚧 **Work in progress.** Reading the resume, the match score and the ATS check already work. The
+AI rewrite and the download come next (see [Roadmap](#roadmap)).
 
 ## What it does
 
