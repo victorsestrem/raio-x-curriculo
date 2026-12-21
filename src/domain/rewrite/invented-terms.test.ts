@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectFacts, findInventedTerms } from './invented-terms';
+import { collectFacts, findInventedTerms, numberValue } from './invented-terms';
 
 const ORIGINAL = [
   'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
@@ -7,6 +7,7 @@ const ORIGINAL = [
   'Reduzi a ruptura de estoque em 18% com alertas semanais em SQL',
   'Controle de estoque em planilhas',
   'Bacharelado em Administração · Universidade Exemplo · 2015 – 2019',
+  'Margem de 18,5% e R$ 1.200 de economia por mês, com dez lojas e 50 mil clientes',
 ];
 const facts = collectFacts(ORIGINAL);
 const check = (sentence: string) => findInventedTerms(sentence, facts);
@@ -31,10 +32,9 @@ describe('findInventedTerms', () => {
   });
 
   it('marks a new title from the table and a new acronym, even opening the sentence', () => {
-    // Known terms come first, then the other names in the order they are written.
     expect(check('LGPD: atuei como Gerente de Projetos nas 12 lojas')).toEqual([
-      { kind: 'name', text: 'Gerente de Projetos' },
       { kind: 'name', text: 'LGPD' },
+      { kind: 'name', text: 'Gerente de Projetos' },
     ]);
   });
 
@@ -59,5 +59,44 @@ describe('findInventedTerms', () => {
       { kind: 'name', text: 'Tableau' },
       { kind: 'number', text: '40%' },
     ]);
+  });
+
+  it('reads decimals with a comma or a dot, and does not glue their digits', () => {
+    expect(check('Subi a margem para 18.5% com R$ 1,200 de economia')).toEqual([]);
+    expect(check('Subi a margem para 185%')).toEqual([{ kind: 'number', text: '185%' }]);
+    expect(check('Subi a margem para 18,6 %')).toEqual([{ kind: 'number', text: '18,6%' }]);
+  });
+
+  it('never takes a currency sign for a name', () => {
+    expect(check('Economizei R$ 1.200 por mês')).toEqual([]);
+    expect(check('Economizei US$ 900 por mês')).toEqual([{ kind: 'number', text: '900' }]);
+  });
+
+  it('counts numbers written out, but not the article "um"', () => {
+    expect(check('Abri dez lojas para 50 mil clientes, com um painel')).toEqual([]);
+    expect(check('Abri onze lojas para quatro milhões de clientes')).toEqual([
+      { kind: 'number', text: 'onze' },
+      { kind: 'number', text: 'quatro' },
+      { kind: 'number', text: 'milhões' },
+    ]);
+  });
+
+  it('marks a new name with a digit in it, whatever its case', () => {
+    expect(check('Guardei os alertas no s3 da empresa')).toEqual([{ kind: 'name', text: 's3' }]);
+  });
+});
+
+describe('numberValue', () => {
+  it.each([
+    ['18,5', '18.5'],
+    ['18.50', '18.5'],
+    ['1.200', '1200'],
+    ['1,200', '1200'],
+    ['1.200,50', '1200.5'],
+    ['1,200.00', '1200'],
+    ['03', '3'],
+    ['185', '185'],
+  ])('%s → %s', (number, value) => {
+    expect(numberValue(number)).toBe(value);
   });
 });

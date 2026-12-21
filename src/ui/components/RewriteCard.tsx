@@ -109,8 +109,8 @@ export function RewriteCard({
       </h2>
       <p className="text-[15px] leading-relaxed text-ink">
         A IA reescreve as frases do seu currículo para esta vaga: o que você fez e o resultado. Ela
-        não pode inventar: o que falta vira pergunta, e marcamos todo número ou nome que não estava
-        no seu currículo.
+        não pode inventar: o que falta vira pergunta, e marcamos os números e nomes novos que
+        encontrarmos.
       </p>
       <p className="mt-1 text-[13px] leading-relaxed text-faint">
         Nome, e-mail, telefone, links, endereço e documentos não vão para a IA.
