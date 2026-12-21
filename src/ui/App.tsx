@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import type { AtsReport } from '../application/check-ats-readability';
-import type { MatchReport } from '../application/match-resume-to-job';
-import type { ParseResume } from '../application/parse-resume';
+import { useMemo, useState } from 'react';
+import { checkAtsReadability } from '../application/check-ats-readability';
+import { listResumeLines, type MatchReport } from '../application/match-resume-to-job';
+import type { ParseResume, ParseResumeResult } from '../application/parse-resume';
 import { getResumeFormatChoice } from '../application/resume-formats';
+import { atsNote } from './ats-messages';
 import { AtsCard } from './components/AtsCard';
 import { EntryForm } from './components/EntryForm';
 import { FeatureList } from './components/FeatureList';
@@ -22,7 +23,13 @@ interface AppProps {
 export function App({ parseResume }: AppProps) {
   const formatChoice = getResumeFormatChoice();
   const [report, setReport] = useState<MatchReport>();
-  const [atsReport, setAtsReport] = useState<AtsReport>();
+  const [read, setRead] = useState<ParseResumeResult | 'reading'>();
+  // A PDF made of images has no resume to show or match, but its document explains the problem.
+  const document = read && read !== 'reading' && 'document' in read ? read.document : undefined;
+  const atsReport = useMemo(() => document && checkAtsReadability(document), [document]);
+  const parsed = read && read !== 'reading' && read.ok ? read.parsed : undefined;
+  const readLines = useMemo(() => parsed && listResumeLines(parsed), [parsed]);
+  const resumeLines = report?.resume ?? readLines;
 
   return (
     <div className="mx-auto max-w-[1240px] pr-[max(var(--gutter),env(safe-area-inset-right))] pl-[max(var(--gutter),env(safe-area-inset-left))]">
@@ -50,13 +57,18 @@ export function App({ parseResume }: AppProps) {
               formatChoice={formatChoice}
               parseResume={parseResume}
               onReport={setReport}
-              onAtsReport={setAtsReport}
+              onRead={setRead}
+              resumeNote={atsReport && atsNote(atsReport)}
             />
             {report && <MatchSummary report={report} />}
             {atsReport && <AtsCard report={atsReport} />}
           </div>
-          {/* With a result, the user's own resume takes the example's place: never two resumes. */}
-          {report ? <HighlightedResume lines={report.resume} /> : <ResumePreview />}
+          {/* Once read, the user's own resume takes the example's place: never two resumes. */}
+          {resumeLines ? (
+            <HighlightedResume lines={resumeLines} compared={report !== undefined} />
+          ) : (
+            <ResumePreview labeled={read !== undefined} />
+          )}
         </section>
         <FeatureList />
       </main>

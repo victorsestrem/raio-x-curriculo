@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resumeSchema, type ParsedResume } from '../domain/resume/resume';
-import { JOB_LIMITS, matchResumeToJob } from './match-resume-to-job';
+import { JOB_LIMITS, listResumeLines, matchResumeToJob } from './match-resume-to-job';
 
 const parsed: ParsedResume = {
   resume: resumeSchema.parse({
@@ -78,5 +78,15 @@ describe('matchResumeToJob', () => {
       ok: false,
       error: 'no-terms',
     });
+  });
+});
+
+describe('listResumeLines', () => {
+  it('gives the same lines as the comparison, with nothing marked', () => {
+    const outcome = matchResumeToJob(parsed, JOB);
+    if (!outcome.ok) throw new Error(outcome.error);
+    expect(listResumeLines(parsed)).toEqual(
+      outcome.report.resume.map((line) => ({ ...line, marks: [] })),
+    );
   });
 });

@@ -54,6 +54,11 @@ export type MatchOutcome =
 
 export type MatchResumeToJob = (parsed: ParsedResume, jobText: string) => MatchOutcome;
 
+/** The resume line by line with nothing marked: what is shown before there is a job to compare. */
+export function listResumeLines(parsed: ParsedResume): readonly HighlightedLine[] {
+  return resumeToLines(parsed).map((line) => ({ ...line, marks: [] }));
+}
+
 /**
  * Use case: compare a parsed resume with a pasted job description, with no AI and no network.
  * Pure and deterministic: the same resume and job always give the same report.

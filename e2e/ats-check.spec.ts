@@ -21,6 +21,7 @@ test.describe('ATS readability check', () => {
     await choose(page, 'us-right-dates.pdf');
 
     await expect(card(page)).toContainText('Não achamos nada que costume atrapalhar');
+    await expect(page.getByRole('status')).toContainText('Não achamos nada a consertar');
     await expect(card(page).getByRole('list', { name: 'O que consertar' })).toHaveCount(0);
     // What is fine is folded away, one click from sight.
     const fine = card(page).getByRole('list', { name: 'Sem problema' });
@@ -28,7 +29,7 @@ test.describe('ATS readability check', () => {
     await card(page)
       .getByText(/^Sem problema/)
       .click();
-    await expect(fine).toContainText('O texto está em uma coluna');
+    await expect(fine).toContainText('Não achamos duas colunas');
     expect(errors, 'no CSP violation or page error').toEqual([]);
   });
 
@@ -62,5 +63,24 @@ test.describe('ATS readability check', () => {
     await choose(page, 'us-one-column.docx');
     await expect(card(page)).toContainText('Não achamos nada que costume atrapalhar');
     await expect(card(page)).not.toContainText('Salvar como PDF');
+  });
+
+  test('shows the resume it read in the place of the example', async ({ page }) => {
+    const example = page.getByRole('complementary', { name: /^Exemplo de currículo inventado/ });
+    const read = page.getByRole('complementary', { name: 'Seu currículo, como foi lido' });
+    await page.goto('./');
+    await expect(example).toBeVisible();
+    await expect(example).not.toContainText('Exemplo, com dados inventados');
+
+    await choose(page, 'us-one-column.docx');
+    await expect(read).toContainText('Jane Doe');
+    await expect(read).not.toContainText('a vaga pede');
+    await expect(read.locator('.mark-blue, .mark-amber')).toHaveCount(0);
+    await expect(page.getByText('Fulana de Tal')).toHaveCount(0);
+
+    // With nothing read to show, the example comes back, and says what it is.
+    await choose(page, 'us-image-only.pdf');
+    await expect(read).toHaveCount(0);
+    await expect(example).toContainText('Exemplo, com dados inventados');
   });
 });

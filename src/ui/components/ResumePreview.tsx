@@ -18,8 +18,12 @@ function SheetSection({
   );
 }
 
-/** A made-up resume with the job's terms highlighted: shows what the result will look like. */
-export function ResumePreview() {
+/**
+ * A made-up resume with the job's terms highlighted: shows what the result will look like.
+ * `labeled` writes "Exemplo" on it: once the user has chosen a file, a card with somebody's name
+ * could be taken for what was read from it.
+ */
+export function ResumePreview({ labeled = false }: { readonly labeled?: boolean }) {
   return (
     <aside
       id="exemplo"
@@ -32,6 +36,11 @@ export function ResumePreview() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-10 h-10 border-b border-blue/40 bg-[linear-gradient(to_bottom,transparent,rgb(0_87_217/0.07))] [mask-image:linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)] motion-safe:animate-sweep motion-reduce:hidden"
         />
+        {labeled && (
+          <p className="mb-3 text-xs font-medium tracking-[0.08em] text-faint uppercase">
+            Exemplo, com dados inventados
+          </p>
+        )}
         <p className="text-lg font-semibold tracking-[-0.015em] text-ink">Fulana de Tal</p>
         <p className="mt-0.5 text-faint">Analista de Dados · Porto Alegre, RS</p>
 
