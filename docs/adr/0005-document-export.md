@@ -20,7 +20,8 @@ Content-Security-Policy does not even let it fetch a font from its own site.
 3. **Loaded on demand.** The download card comes with the first resume, and each library with the
    first click on its button. The entry page grows by about 3 KB gzipped, most of it reading rules.
 4. **The font travels inside a script**, in base64, because the CSP has no `connect-src` for our own
-   site. Roboto is under the SIL Open Font License 1.1, and only the letters used go into the PDF.
+   site. Roboto is under the SIL Open Font License 1.1, whose text is
+   published with the page (`licenses/Roboto-OFL.txt`), and only the letters used go into the PDF.
 
 ### PDF: the comparison
 
@@ -40,6 +41,25 @@ pdf-lib with a standard font is a third of the size, but a file that fails becau
 is not acceptable, and fixing that makes it the largest option. The weight of pdfmake is paid once,
 only by who clicks on "PDF". pdfmake has a `new Function` fallback for old engines; the end-to-end
 tests run with the real CSP and see no violation.
+
+### PDF: how much text
+
+pdfmake works on the page's main thread and its time grows much faster than the length of a word or
+of a paragraph: one word of 32,000 characters took 12.5 seconds, and one of 200,000 ran out of
+memory. So the PDF adapter puts a space in words after every 100 characters, turns paragraphs over
+2,000 characters into two, and refuses more than 60,000 characters (ten dense pages have about
+50,000). Measured at that limit on an Apple silicon Mac, with random letters:
+
+| 60,000 characters as              | Time  |
+| --------------------------------- | ----- |
+| one word                          | 1.3 s |
+| one paragraph of 100-letter words | 1.3 s |
+| one paragraph of 7-letter words   | 0.4 s |
+| 12,000 paragraphs of 5            | 0.6 s |
+
+Past the limit the screen says so and offers Word, which has no such problem (200,000 characters in
+0.1 s). A Web Worker would keep the page alive, but not make the worst file any less absurd; it is
+the next step if real resumes ever get near the limit.
 
 ## The two formats
 
@@ -68,6 +88,11 @@ work we can do for them.
 As a safety net, `findLostLines` compares the words of the original with the words of the file. A
 line with a word that is nowhere is listed on the screen, so the user can check it.
 
+Paragraphs and bullets of a job keep their order. JSON Resume has one text (`summary`) and one list
+(`highlights`) per job, and we did not want to leave that format, so the text above the first bullet
+is the summary and a paragraph below it becomes one more highlight. It is in the right place, but
+drawn with a bullet.
+
 For this to work, the reader itself had to stop losing text. A bullet that wraps in a PDF is now one
 bullet again: a line with no marker continues the one above unless it starts something new (a
 marker, a dated line, a title). Hyphens at the end of a line are kept, since "front-end" is more
@@ -76,6 +101,10 @@ common in a resume than a word split in two. Word files have whole paragraphs, s
 ## Known limits
 
 - A word split with a hyphen at the end of a line stays split ("equi-pe").
+- A resume with no dates at all has its jobs told apart only when the title has a separator
+  ("Estagiária — Empresa Y") and bullets below it.
+- In the US format, "35 anos" with no label is taken for an age only at the start of a line or beside
+  other personal data, because it may also be time with a tool ("Java, 10 anos").
 - Roboto has no emoji, Chinese or some symbols (→, ✓). The PDF leaves them out and the screen says
   which; the Word file keeps them.
 - The Word file asks for Arial, which is not embedded. Without it, the computer uses a similar font.
