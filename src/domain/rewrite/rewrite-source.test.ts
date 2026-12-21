@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { collectFacts, findInventedTerms } from './invented-terms';
 import { resumeSchema, type ParsedResume } from '../resume/resume';
 import {
   applyRewrite,
@@ -100,6 +101,27 @@ describe('buildRewriteSource', () => {
     expect([...originalSentences(parsed).keys()]).toEqual(['summary', 'w0.0', 'w0.1']);
     expect(originalSentences(parsed).get('w0.1')).toBe('Portfólio em github.com/fulana-example');
     expect(resumeFacts(parsed)).toContain('Portfólio em github.com/fulana-example');
+  });
+
+  it('counts the dates of jobs, courses, projects and certificates as facts', () => {
+    const dated: ParsedResume = {
+      resume: resumeSchema.parse({
+        work: [{ position: 'Analista de BI', name: 'Mercado Exemplo', startDate: '2019-03' }],
+        education: [{ institution: 'Universidade Exemplo', endDate: '2017' }],
+        projects: [{ name: 'Painel aberto', startDate: '2018', endDate: '2018-06' }],
+        certificates: [{ name: 'Certificado Exemplo', date: '2020-05-10' }],
+      }),
+      unclassified: [],
+    };
+    const facts = collectFacts(resumeFacts(dated));
+    for (const sentence of [
+      'Lidero painéis desde 2019',
+      'Formada em 2017',
+      'Certificada em 2020',
+    ]) {
+      expect(findInventedTerms(sentence, facts)).toEqual([]);
+    }
+    expect(findInventedTerms('Lidero painéis desde 2015', facts)).toHaveLength(1);
   });
 
   it('names the job above a bullet with the dates in the format’s own way', () => {

@@ -76,11 +76,17 @@ export function buildRewriteSource({ resume }: ParsedResume): RewriteSource {
 }
 
 /**
- * Every line of the resume as it was read, contact details included: what a new sentence is
- * checked against. It never leaves the browser.
+ * Every line of the resume as it was read, contact details included, plus the dates of each job,
+ * course, project and certificate, so "desde 2019" is not new when a job began in 03/2019: what a
+ * new sentence is checked against. It never leaves the browser.
  */
 export function resumeFacts(parsed: ParsedResume): string[] {
-  return resumeToLines(parsed).map((line) => line.text);
+  const { work, education, projects, certificates } = parsed.resume;
+  const dates = [
+    ...[...work, ...education, ...projects].flatMap((block) => [block.startDate, block.endDate]),
+    ...certificates.map((certificate) => certificate.date),
+  ].filter((date): date is string => date !== undefined);
+  return [...resumeToLines(parsed).map((line) => line.text), ...dates];
 }
 
 /** Each rewritable sentence by its id. */
