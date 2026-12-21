@@ -100,8 +100,10 @@ leitura de volta pelo pdf.js. Vence a que passar com menos peso.
 **IA grátis (Victor, 21/12/2026, "Conta de cada pessoa"):** nenhuma chave nossa. Três caminhos:
 1. **Copiar o pedido pronto** — sem chave: o site monta o texto (currículo, vaga e a regra "não
    invente nada") e a pessoa cola no ChatGPT, Claude ou Gemini dela.
-2. **OpenRouter com modelos grátis** — 50 pedidos por dia por pessoa sem comprar crédito; conferir na
-   fase 6 quais provedores grátis treinam com os dados e deixar isso escrito na tela.
+2. **OpenRouter com modelos grátis** — 50 pedidos por dia por pessoa sem comprar crédito. Conferido em
+   21/12/2026 na lista de provedores de cada modelo `:free`: só o GLM 5.3 (Decart) não treina nem
+   guarda o texto; os outros guardam ou treinam. Todo pedido vai com `data_collection: "deny"` e a
+   tela diz isso ao lado do botão (ADR 0006).
 3. **Groq** — conta grátis da pessoa.
 
 O Gemini grátis fica de fora: os termos dizem que o conteúdo melhora produtos do Google, pode ser lido
@@ -109,7 +111,8 @@ por pessoas e não deve ter dado pessoal. A tela avisa isso ao lado do campo.
 
 - A chave fica **só na memória da aba** por padrão; "lembrar neste navegador" é opção explícita.
   Nunca vai para o repositório, nunca para servidor nosso (não existe servidor nosso).
-- CSP da página: `connect-src` só para os domínios de IA da tabela (o do Groq entra na fase 6). Nada de analytics nem script de fora.
+- CSP da página: `connect-src` só para os domínios de IA em uso — na 6a, só `openrouter.ai`; os da tabela voltam na 6c. Nada de analytics nem script de fora.
+- **A OpenRouter pede que a chave não vá para nenhum armazenamento do navegador.** Na 6a ela fica só na memória da aba; o "lembrar neste navegador" fica fora.
 - Sem chave, tudo que não é reescrita funciona.
 
 ## 6. Modelos BR e US (fontes)
