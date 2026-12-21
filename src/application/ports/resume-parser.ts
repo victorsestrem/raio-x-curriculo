@@ -1,22 +1,18 @@
+import type { ReadDocument } from '../../domain/ats/document';
 import type { DocumentKind } from '../../domain/resume/document-kind';
 
 /**
  * Port: reads the text out of a resume file. One adapter per file kind (PDF, DOCX).
- * The adapter only extracts text; turning text into a resume is a domain rule.
+ * The adapter only extracts text and measures the layout; turning text into a resume, and judging
+ * what a layout does to an ATS, are domain rules.
  */
 export interface ResumeParser {
   readonly kind: DocumentKind;
   /**
-   * Resolves with the document's lines in reading order.
+   * Resolves with the document's lines in reading order and what was measured of its layout.
    * Rejects with a `ResumeParseError` when a limit is hit or the file cannot be read.
    */
-  extractText(bytes: ArrayBuffer, limits: ParseLimits): Promise<ExtractedText>;
-}
-
-export interface ExtractedText {
-  readonly lines: readonly string[];
-  /** Pages in the document, when the format has pages (PDF). */
-  readonly pageCount?: number;
+  extractText(bytes: ArrayBuffer, limits: ParseLimits): Promise<ReadDocument>;
 }
 
 export interface ParseLimits {
@@ -25,7 +21,7 @@ export interface ParseLimits {
   readonly timeoutMs: number;
 }
 
-/** Why a resume could not be read. The UI turns each code into a message for the user. */
+/** Why a file could not be opened or read. The UI turns each code into a message for the user. */
 export type ResumeParseErrorCode =
   /** File is larger than the size limit. */
   | 'too-large'
@@ -37,8 +33,6 @@ export type ResumeParseErrorCode =
   | 'timeout'
   /** Not a PDF or a .docx (checked by content, not by name). */
   | 'unsupported'
-  /** PDF without a text layer: a scan or an image saved as PDF. */
-  | 'image-only'
   /** The file has the right kind but is damaged, encrypted or empty. */
   | 'unreadable';
 

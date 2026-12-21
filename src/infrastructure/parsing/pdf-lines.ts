@@ -57,6 +57,6 @@ function needsSpace(previous: PdfTextRun, run: PdfTextRun, line: string): boolea
   return x1 - (x0 + previous.width) > fontHeight(previous) * SPACE_GAP;
 }
 
-function fontHeight(run: PdfTextRun): number {
+export function fontHeight(run: PdfTextRun): number {
   return run.height && run.height > 0 ? run.height : Math.abs(run.transform?.[3] ?? 10);
 }
