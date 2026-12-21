@@ -75,3 +75,26 @@ describe('findDates', () => {
     expect(findDates('Analista de BI')).toBeUndefined();
   });
 });
+
+describe('findDateRange — still there, and dates in brackets', () => {
+  it.each([
+    ['Since 2019', { startDate: '2019', current: true }],
+    ['Desde 03/2019', { startDate: '2019-03', current: true }],
+    ['A partir de março de 2019', { startDate: '2019-03', current: true }],
+    ['Desde 2019 até 2021', { startDate: '2019', endDate: '2021', current: false }],
+    ['De 2019', { endDate: '2019', current: false }],
+    ['From 2019', { endDate: '2019', current: false }],
+  ])('reads %j', (line, range) => {
+    expect(findDateRange(line)).toEqual({ range, rest: '' });
+  });
+
+  it.each([
+    ['Engineer — Acme (2019 – 2021)', 'Engineer — Acme'],
+    ['Engineer — Acme [2019 – 2021] | Austin', 'Engineer — Acme | Austin'],
+    ['Engineer — Acme (remote, 2019 – 2021)', 'Engineer — Acme (remote)'],
+    ['Engineer — Acme (2019 – 2021, remote)', 'Engineer — Acme (remote)'],
+    ['Gestora da cidade 2019', 'Gestora da cidade'],
+  ])('leaves nothing of the dates in %j', (line, rest) => {
+    expect(findDateRange(line)?.rest).toBe(rest);
+  });
+});

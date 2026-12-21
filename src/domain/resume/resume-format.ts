@@ -20,6 +20,7 @@ export type PersonalDataField =
 export interface ResumeFormatRules {
   /** Language of section headings in the generated resume ("Experiência" vs "Experience"). */
   readonly headingLanguage: 'pt-BR' | 'en-US';
+  readonly pageSize: 'A4' | 'LETTER';
   /** `ifRequested`: include only when the job description asks for it. */
   readonly photo: 'never' | 'ifRequested';
   /** Fields that must never appear on a resume in this format. */
@@ -30,12 +31,14 @@ const RULES: Readonly<Record<ResumeFormat, ResumeFormatRules>> = {
   // Brazil: no national ID (RG) or tax ID (CPF); photo only if the job asks for it.
   BR: {
     headingLanguage: 'pt-BR',
+    pageSize: 'A4',
     photo: 'ifRequested',
     forbiddenFields: ['nationalId', 'taxId'],
   },
   // United States: no photo, age, date of birth or marital status (anti-discrimination practice).
   US: {
     headingLanguage: 'en-US',
+    pageSize: 'LETTER',
     photo: 'never',
     forbiddenFields: ['photo', 'age', 'birthDate', 'maritalStatus', 'nationalId', 'taxId'],
   },

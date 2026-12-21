@@ -115,6 +115,7 @@ describe('textToResume — Brazilian resume', () => {
         institution: 'Universidade Exemplo (fictícia)',
         area: 'Estatística',
         studyType: 'Bacharelado',
+        degree: 'Bacharelado em Estatística',
         startDate: '2015',
         endDate: '2019',
       },
@@ -226,5 +227,202 @@ describe('textToResume — edge cases', () => {
   it('drops the same skill written twice', () => {
     const { resume } = textToResume(['Skills', 'SQL, Python', 'sql']);
     expect(resume.skills.map((skill) => skill.name)).toEqual(['SQL', 'Python']);
+  });
+});
+
+describe('textToResume — text that has no field is kept', () => {
+  it('keeps the city, the honors and the thesis of a course', () => {
+    const { resume } = textToResume([
+      'Education',
+      'B.S. in Computer Science, University of Example, Austin, TX | 2012 – 2016',
+      '• Thesis: Consensus in Small Clusters',
+      '• GPA 3.9',
+    ]);
+    expect(resume.education).toEqual([
+      expect.objectContaining({
+        degree: 'B.S. in Computer Science',
+        institution: 'University of Example',
+        courses: ['Austin, TX', 'Thesis: Consensus in Small Clusters', 'GPA 3.9'],
+      }),
+    ]);
+  });
+
+  it('keeps the second phone, the second link and what is written beside the contact', () => {
+    const { resume, unclassified } = textToResume([
+      'Fulana de Tal',
+      'Analista de Dados',
+      'Rua Exemplo, 10 | Curitiba, PR | Tel: (11) 90000-0000 / (11) 3000-0000',
+      'E-mail: fulana.de.tal@example.com | example.com | exemplo.org',
+    ]);
+    expect(resume.basics).toMatchObject({
+      phone: '(11) 90000-0000',
+      email: 'fulana.de.tal@example.com',
+      url: 'https://example.com/',
+    });
+    const [left] = unclassified;
+    expect(left?.lines.join('\n')).toContain('(11) 3000-0000');
+    expect(left?.lines).toContain('Rua Exemplo, 10');
+    expect(left?.lines).toContain('exemplo.org');
+    expect(left?.lines).toHaveLength(3);
+  });
+
+  it('keeps a sentence of the skill list and a language it cannot read', () => {
+    const sentence =
+      'Liderança de equipes multidisciplinares em projetos de grande porte no varejo';
+    const { resume, unclassified } = textToResume(
+      ['Habilidades', 'SQL', sentence, 'Idiomas', 'Inglês (C1) fluente', 'Espanhol'],
+      { wholeParagraphs: true },
+    );
+    expect(resume.skills.map((skill) => skill.name)).toEqual(['SQL']);
+    expect(resume.languages).toEqual([{ language: 'Espanhol' }]);
+    expect(unclassified).toEqual([
+      { heading: 'Habilidades', lines: [sentence] },
+      { heading: 'Idiomas', lines: ['Inglês (C1) fluente'] },
+    ]);
+  });
+
+  it('keeps each bullet of the summary as a paragraph', () => {
+    const { resume } = textToResume(['Resumo', '• 6 anos em varejo', '• SQL e Power BI']);
+    expect(resume.basics.summary).toBe('6 anos em varejo\nSQL e Power BI');
+  });
+
+  it('reads the two dates of a project and leaves a year inside its text', () => {
+    const { resume } = textToResume([
+      'Projetos',
+      'Painel de vendas — Power BI — 03/2021 – 08/2022',
+      'Censo — análise dos dados de 2022 em Python',
+    ]);
+    expect(resume.projects).toEqual([
+      {
+        name: 'Painel de vendas',
+        description: 'Power BI',
+        startDate: '2021-03',
+        endDate: '2022-08',
+        highlights: [],
+      },
+      { name: 'Censo', description: 'análise dos dados de 2022 em Python', highlights: [] },
+    ]);
+  });
+
+  it('gives the date below a certificate to it, and keeps a course with two dates as written', () => {
+    const { resume, unclassified } = textToResume([
+      'Cursos',
+      'Curso Exemplo de SQL',
+      '2023',
+      'Curso Exemplo de BI | 2020 – 2021',
+    ]);
+    expect(resume.certificates).toEqual([{ name: 'Curso Exemplo de SQL', date: '2023' }]);
+    expect(unclassified).toEqual([
+      { heading: 'Cursos', lines: ['Curso Exemplo de BI | 2020 – 2021'] },
+    ]);
+  });
+
+  it('does not take a CPF for a phone number', () => {
+    const { resume } = textToResume(['Fulana de Tal', 'Analista de Dados', 'CPF: 00000000000']);
+    expect(resume.basics.phone).toBeUndefined();
+  });
+
+  it('does not take the text under a job with no dates for its title', () => {
+    const text = 'Atendimento a clientes e controle do caixa em três lojas do centro da cidade.';
+    const { resume } = textToResume(['Experiência', 'Vendedora — Loja Exemplo (fictícia)', text]);
+    expect(resume.work[0]).toMatchObject({ position: 'Vendedora', summary: text });
+  });
+});
+
+describe('textToResume — lists and places that hold a comma', () => {
+  it('does not cut an item at a comma inside parentheses', () => {
+    const { resume } = textToResume([
+      'Skills',
+      'Languages: Go, Python; Tools: Excel (macros, VBA), Terraform',
+      'Languages',
+      'English (native), Portuguese (B2, conversational)',
+    ]);
+    expect(resume.skills).toEqual([
+      { name: 'Languages', keywords: ['Go', 'Python'] },
+      { name: 'Tools', keywords: ['Excel (macros, VBA)', 'Terraform'] },
+    ]);
+    expect(resume.languages).toEqual([
+      { language: 'English', fluency: 'native' },
+      { language: 'Portuguese', fluency: 'B2, conversational' },
+    ]);
+  });
+
+  it('finds the degree below the school and its city', () => {
+    const { resume } = textToResume([
+      'Education',
+      'University of Example, Austin, TX',
+      'Master of Science in Computer Science, GPA: 3.8',
+      '2015 – 2017',
+    ]);
+    expect(resume.education[0]).toMatchObject({
+      institution: 'University of Example',
+      degree: 'Master of Science in Computer Science',
+      courses: ['Austin, TX, GPA: 3.8'],
+    });
+  });
+
+  it('leaves the word before the dates out of the title, and paragraphs apart', () => {
+    const { resume } = textToResume([
+      'Experiência',
+      'Loja Exemplo (fictícia)',
+      'Vendedora',
+      'Período: 01/2018 a 12/2022',
+      'Equipe de três pessoas',
+      'Atendimento ao cliente e controle do caixa em duas lojas do centro da cidade, com metas.',
+      'Também cuidei do estoque.',
+    ]);
+    expect(resume.work).toEqual([
+      {
+        position: 'Loja Exemplo (fictícia)',
+        name: 'Vendedora',
+        startDate: '2018-01',
+        endDate: '2022-12',
+        summary:
+          'Equipe de três pessoas\nAtendimento ao cliente e controle do caixa em duas lojas do ' +
+          'centro da cidade, com metas. Também cuidei do estoque.',
+        highlights: [],
+      },
+    ]);
+  });
+});
+
+it('does not join a job without dates to the bullet above it', () => {
+  const { resume } = textToResume([
+    'Experiência',
+    'Desenvolvedora — Empresa X',
+    '• Construí o sistema de cobrança usado por todas as lojas',
+    'Estagiária — Empresa Y',
+    '• Auxiliei o time',
+  ]);
+  expect(resume.work.map(({ name, highlights }) => [name, highlights.length])).toEqual([
+    ['Empresa X', 1],
+    ['Empresa Y', 1],
+  ]);
+});
+
+describe('textToResume — brackets', () => {
+  it('leaves no empty pair where the dates were', () => {
+    const { resume } = textToResume([
+      'Experience',
+      'Engineer — Acme (2019 – 2021)',
+      'Education',
+      'B.S. in Computer Science — University of Example (2012 – 2016)',
+    ]);
+    expect(resume.work[0]).toMatchObject({ position: 'Engineer', name: 'Acme' });
+    expect(resume.education[0]?.institution).toBe('University of Example');
+  });
+
+  it('closes the parenthesis of a language level', () => {
+    const { resume } = textToResume([
+      'Idiomas',
+      'Inglês — avançado (TOEFL 100)',
+      'Libras (básico)',
+      'Alemão: B1)',
+    ]);
+    expect(resume.languages).toEqual([
+      { language: 'Inglês', fluency: 'avançado (TOEFL 100)' },
+      { language: 'Libras', fluency: 'básico' },
+      { language: 'Alemão', fluency: 'B1' },
+    ]);
   });
 });

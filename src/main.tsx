@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
+import type { ExportResume } from './application/export-resume';
 import { createParseResume } from './application/parse-resume';
 import { createDocxParser } from './infrastructure/parsing/docx-parser';
 import { createPdfParser } from './infrastructure/parsing/pdf-parser';
@@ -8,10 +9,18 @@ import './ui/styles/index.css';
 
 // Composition root: the only place that wires concrete adapters to the use cases.
 // In development, a failure with no error code is printed so it can be debugged; the user still
-// sees "unreadable". Production stays quiet: the resume's content never goes anywhere.
-const parseResume = createParseResume([createPdfParser(), createDocxParser()], (error) => {
-  if (import.meta.env.DEV) console.error('Unexpected failure while reading the resume', error);
-});
+// sees that it did not work. Production stays quiet: the resume's content never goes anywhere.
+const report = (action: string) => (error: unknown) => {
+  if (import.meta.env.DEV) console.error(`Unexpected failure while ${action} the resume`, error);
+};
+const parseResume = createParseResume([createPdfParser(), createDocxParser()], report('reading'));
+// Loaded by the first download, so the entry page does not carry it.
+const exportResume: ExportResume = async (request) => {
+  const exports = await import('./create-exports').catch(report('loading what writes'));
+  return exports
+    ? exports.createExports(report('writing'))(request)
+    : { ok: false, error: 'not-loaded' };
+};
 
 const container = document.getElementById('root');
 if (!container) {
@@ -20,7 +29,7 @@ if (!container) {
 
 const app = (
   <StrictMode>
-    <App parseResume={parseResume} />
+    <App parseResume={parseResume} exportResume={exportResume} />
   </StrictMode>
 );
 

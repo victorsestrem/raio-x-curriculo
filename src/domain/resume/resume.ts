@@ -41,6 +41,7 @@ export const basicsSchema = z.object({
   email: z.email().optional(),
   phone: text.optional(),
   url: z.url().optional(),
+  /** One paragraph per line. */
   summary: text.optional(),
   location: locationSchema.optional(),
   profiles: z.array(profileSchema).default([]),
@@ -52,7 +53,9 @@ export const workSchema = z.object({
   location: text.optional(),
   startDate: isoDateSchema.optional(),
   endDate: isoDateSchema.optional(),
+  /** The text above the first bullet, one paragraph per line. */
   summary: text.optional(),
+  /** The bullets in order, with any paragraph written between or below them. */
   highlights: z.array(text).default([]),
 });
 
@@ -60,8 +63,15 @@ export const educationSchema = z.object({
   institution: text.optional(),
   area: text.optional(),
   studyType: text.optional(),
+  /**
+   * Not in JSON Resume: the degree and the field exactly as written ("Técnico de Enfermagem").
+   * Splitting them into `studyType` and `area` loses the word between them.
+   */
+  degree: text.optional(),
   startDate: isoDateSchema.optional(),
   endDate: isoDateSchema.optional(),
+  /** Everything else written under the course: subjects, honors, thesis, city. */
+  courses: z.array(text).optional(),
 });
 
 export const skillSchema = z.object({

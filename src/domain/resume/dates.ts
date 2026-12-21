@@ -8,6 +8,7 @@ import { fold } from './text';
  *   "03/2021 a 08/2024"        → 2021-03 … 2024-08
  *   "Mar 2021 – Present"       → 2021-03 … (current)
  *   "março de 2019 até 2020"   → 2019-03 … 2020
+ *   "desde 2019", "Since 2019" → 2019 … (current)
  *   "2018"                     → … 2018 (a single year is when it ended)
  */
 
@@ -70,8 +71,11 @@ const CURRENT =
 
 const RANGE_SEPARATOR = '\\s*(?:[-–—]|\\ba\\b|\\bate\\b|\\bto\\b|\\buntil\\b)\\s*';
 
+/** With one of these, a single date is when it started. "De" and "from" alone do not say that. */
+const SINCE = 'since|desde|a partir de';
+
 const RANGE = new RegExp(
-  `(?:(?:de|from|since|desde)\\s+)?(?<![\\p{L}\\d/.-])(${DATE})(?:${RANGE_SEPARATOR}(${DATE}|${CURRENT}))?(?![\\d/])`,
+  `(?:(?<![\\p{L}\\d])(?:(?<since>${SINCE})|de|from)\\s+)?(?<![\\p{L}\\d/.-])(?<start>${DATE})(?:${RANGE_SEPARATOR}(?<end>${DATE}|${CURRENT}))?(?![\\d/])`,
   'u',
 );
 
@@ -112,23 +116,38 @@ export function parseDate(token: string): IsoDate | undefined {
 export function findDateRange(line: string): DateRangeMatch | undefined {
   const folded = foldKeepingLength(line);
   const match = RANGE.exec(folded);
-  if (!match?.[1]) return undefined;
+  if (!match?.groups) return undefined;
 
-  const start = parseDate(match[1]);
-  const endToken = match[2];
-  const current = endToken !== undefined && new RegExp(`^(?:${CURRENT})$`, 'u').test(endToken);
+  const { since, start: startToken = '', end: endToken } = match.groups;
+  const start = parseDate(startToken);
+  const current =
+    endToken === undefined
+      ? since !== undefined
+      : new RegExp(`^(?:${CURRENT})$`, 'u').test(endToken);
   const end = endToken === undefined || current ? undefined : parseDate(endToken);
 
   // A single date with no range is when the job or course ended ("Formação: 2020").
   const range: DateRange =
-    endToken === undefined
+    endToken === undefined && !current
       ? { ...(start && { endDate: start }), current: false }
       : { ...(start && { startDate: start }), ...(end && { endDate: end }), current };
 
-  const rest = (line.slice(0, match.index) + ' ' + line.slice(match.index + match[0].length))
-    .replace(/\s+/g, ' ')
-    .trim();
+  const rest = joinAroundCut(
+    line.slice(0, match.index).trimEnd(),
+    line.slice(match.index + match[0].length).trimStart(),
+  );
   return { range, rest };
+}
+
+/** "Acme (" + ")" → "Acme"; "Acme (remote," + ")" → "Acme (remote)". */
+function joinAroundCut(before: string, after: string): string {
+  const inside = /[([]$/.test(before) ? after.replace(/^[,;|·–—-]\s*/, '') : after;
+  const start = /^[)\]]/.test(inside) ? before.replace(/\s?[,;|·–—-]$/, '') : before;
+  const isEmptyPair = /[([]$/.test(start) && /^[)\]]/.test(inside);
+  const text = isEmptyPair
+    ? `${start.slice(0, -1)} ${inside.slice(1)}`
+    : `${start}${/^[)\]]/.test(inside) || /[([]$/.test(start) ? '' : ' '}${inside}`;
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 /** How a date is written: "03/2021", "mar/2021" or "2021". */
@@ -147,7 +166,7 @@ export function findDates(line: string): WrittenDates | undefined {
   if (!match) return undefined;
   const styles = match
     .slice(1)
-    .flatMap((token): DateStyle[] =>
+    .flatMap((token?: string): DateStyle[] =>
       token === undefined || !/\d$/.test(token)
         ? []
         : [/^\d{4}$/.test(token) ? 'year' : /^\d/.test(token) ? 'numeric' : 'named'],

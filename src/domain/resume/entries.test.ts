@@ -80,3 +80,69 @@ describe('splitTitle', () => {
     ]);
   });
 });
+
+describe('groupEntries — text with a label', () => {
+  it.each([
+    [
+      'Technologies: Go, Kafka, PostgreSQL',
+      'Developer — Beta | 2016 – 2019',
+      ['Developer', 'Beta'],
+    ],
+    ['Tecnologias: Go, Kafka', 'Desenvolvedora — Beta | 2016 – 2019', ['Desenvolvedora', 'Beta']],
+    ['Stack: Go', 'Desenvolvedora', ['Desenvolvedora', 'Beta']],
+  ])('leaves "%s" with the job above', (label, title, titles) => {
+    const below = title.includes('|') ? [title] : [title, 'Beta', '2016 – 2019'];
+    const [first, second] = groupEntries([
+      'Engineer — Alfa | 2019 – 2021',
+      '• Built the billing system',
+      label,
+      ...below,
+    ]);
+    expect([...(first?.highlights ?? []), ...(first?.prose ?? [])]).toEqual([
+      'Built the billing system',
+      label,
+    ]);
+    expect(second?.titles).toEqual(titles);
+  });
+
+  it('still reads a title written with labels, or right above its dates', () => {
+    const titles = (...lines: string[]) =>
+      groupEntries(['Gerente — Alfa | 2019 – 2021', '• Metas', ...lines])[1]?.titles;
+    expect(titles('Empresa: Beta', 'Cargo: Vendedora', 'Período: 2016 a 2019')).toEqual([
+      'Empresa: Beta',
+      'Cargo: Vendedora',
+    ]);
+    expect(titles('Vendedora: Beta', '2016 – 2019')).toEqual(['Vendedora: Beta']);
+  });
+});
+
+describe('groupEntries — order and jobs without dates', () => {
+  it('keeps the text below a bullet below it', () => {
+    const [job] = groupEntries([
+      'Engineer — Alfa | 2019 – 2021',
+      'Payments team.',
+      '• First bullet',
+      'A paragraph between them.',
+      '• Second bullet',
+    ]);
+    expect(job?.prose).toEqual(['Payments team.']);
+    expect(job?.highlights).toEqual(['First bullet', 'A paragraph between them.', 'Second bullet']);
+  });
+
+  it('opens a job without dates after the bullets of another one', () => {
+    expect(
+      groupEntries([
+        'Desenvolvedora — Empresa X',
+        '• Fiz coisas',
+        'Estagiária — Empresa Y',
+        '• Auxiliei o time',
+        'Aprendiz — Empresa Z | 2010 – 2011',
+        '• Arquivo',
+      ]).map(({ titles, highlights }) => [...titles, ...highlights]),
+    ).toEqual([
+      ['Desenvolvedora', 'Empresa X', 'Fiz coisas'],
+      ['Estagiária', 'Empresa Y', 'Auxiliei o time'],
+      ['Aprendiz', 'Empresa Z', 'Arquivo'],
+    ]);
+  });
+});

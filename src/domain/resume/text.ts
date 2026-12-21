@@ -30,6 +30,13 @@ export function stripBullet(line: string): string {
   return line.replace(BULLET, '').trim();
 }
 
+/** "Tecnologias: React", "Stack: Go": a piece of text of its own, not a title nor the rest of a line. */
+const LABEL = /^\p{Lu}[^:]{1,30}:\s/u;
+
+export function hasLabel(line: string): boolean {
+  return LABEL.test(line);
+}
+
 /**
  * Separators that join a title, a company and a date on one line: "Analyst — Acme | 2021".
  * The spaces around them are capped so a long run of blanks cannot make the search quadratic;

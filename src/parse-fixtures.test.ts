@@ -1,47 +1,15 @@
 /// <reference types="node" />
 /**
  * Integration: the real libraries (pdf.js, mammoth) read the fictional resumes in fixtures/, and
- * the use case turns them into JSON Resume. Runs in Node, so pdf.js uses its legacy build without
- * a Web Worker and mammoth gets a Buffer; the browser wiring is covered by e2e/resume-reading.spec.ts.
+ * the use case turns them into JSON Resume. Runs in Node (`test/node-parsers.ts`); the browser
+ * wiring is covered by e2e/resume-reading.spec.ts.
  * It sits next to main.tsx because, like the composition root, it wires adapters to a use case.
  */
-import { readFile } from 'node:fs/promises';
 import { Document, ImageRun, Packer, Paragraph } from 'docx';
-import mammoth from 'mammoth';
-import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it } from 'vitest';
 import { checkAtsReadability } from './application/check-ats-readability';
-import { createParseResume, type ParseResumeResult } from './application/parse-resume';
-import type { ResumeParser } from './application/ports/resume-parser';
-import { readDocxHtml } from './infrastructure/parsing/docx-parser';
-import { readPdf } from './infrastructure/parsing/pdf-parser';
-
-const nodePdfParser: ResumeParser = {
-  kind: 'pdf',
-  extractText: (bytes, limits) => readPdf(pdfjs, bytes, limits),
-};
-
-const nodeDocxParser: ResumeParser = {
-  kind: 'docx',
-  extractText: async (bytes) => {
-    const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
-    return readDocxHtml(value);
-  },
-};
-
-const parseResume = createParseResume([nodePdfParser, nodeDocxParser]);
-
-async function parseFixture(name: string): Promise<ParseResumeResult> {
-  return parseBytes(await readFile(new URL(`../fixtures/${name}`, import.meta.url)));
-}
-
-function parseBytes(bytes: Uint8Array<ArrayBuffer>): Promise<ParseResumeResult> {
-  return parseResume({
-    size: bytes.byteLength,
-    arrayBuffer: () =>
-      Promise.resolve(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)),
-  });
-}
+import type { ParseResumeResult } from './application/parse-resume';
+import { parseBytes, parseFixture } from './test/node-parsers';
 
 function parsed(result: ParseResumeResult) {
   if (!result.ok) throw new Error(`expected the resume to be read, got "${result.error}"`);
@@ -80,6 +48,7 @@ describe('fixtures — Brazilian resume, one column', () => {
         institution: 'Universidade Estadual Exemplo (fictícia)',
         area: 'Estatística',
         studyType: 'Bacharelado',
+        degree: 'Bacharelado em Estatística',
         startDate: '2014',
         endDate: '2017',
       },
@@ -102,6 +71,24 @@ describe('fixtures — American resume', () => {
       area: 'Computer Science',
     });
     expect(resume.skills.flatMap((skill) => skill.keywords)).toContain('Kubernetes');
+  });
+});
+
+describe('fixtures — bullets that wrap at the margin of a PDF', () => {
+  it('reads the two lines of the first bullet of us-two-column.pdf as one sentence', async () => {
+    const [first] = parsed(await parseFixture('us-two-column.pdf')).work;
+    expect(first?.summary).toBeUndefined();
+    expect(first?.highlights).toEqual([
+      'Cut checkout latency by 35% by moving fraud checks off the request path',
+      'Led the migration of 12 services to Kubernetes',
+    ]);
+  });
+
+  it('reads nine bullets of two lines in us-bullet-list.pdf', async () => {
+    const [job] = parsed(await parseFixture('us-bullet-list.pdf')).work;
+    expect(job?.summary).toBeUndefined();
+    expect(job?.highlights).toHaveLength(9);
+    expect(job?.highlights[1]).toMatch(/^Cut the time .* of the company, working in six regions$/);
   });
 });
 
