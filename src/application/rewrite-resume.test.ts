@@ -90,6 +90,63 @@ describe('prepareRewrite', () => {
   });
 });
 
+describe('prepareRewrite, with every leak the audit found', () => {
+  /** A header the reader could not place, and contact details in every field that is sent. */
+  const leaky: ParsedResume = {
+    resume: resumeSchema.parse({
+      basics: {
+        label: 'Ana Souza | Analista de BI | Curitiba, PR',
+        summary:
+          'Analista de BI. Rua das Flores, 120. 123 Main St, Austin. Curitiba/PR, São Paulo - SP.',
+      },
+      work: [
+        {
+          position: 'Analista de BI',
+          name: 'Mercado Exemplo (fictícia)',
+          highlights: [
+            'Fale comigo: +351 912 345 678, Tel: 3333-4444, ana [at] mail.com',
+            'Portfólio: linktr.ee/anasouza, bit.ly/3xYzAbc, ana.ai e in/ana-souza',
+          ],
+        },
+      ],
+      education: [{ degree: 'Estatística', institution: 'LinkedIn: ana-souza' }],
+      skills: [{ name: 'Redes', keywords: ['github: ana-souza', '@ana_dev'] }],
+    }),
+    unclassified: [{ lines: ['Ana Souza - Analista de BI', 'Currículo Vitae – Ana Souza'] }],
+  };
+  const LEAKS = [
+    'Souza',
+    'Flores',
+    'Main St',
+    'Austin',
+    'Curitiba',
+    'São Paulo',
+    '351',
+    '912',
+    '3333',
+    'linktr',
+    'bit.ly',
+    'ana.ai',
+    'in/ana',
+    'ana-souza',
+    'ana_dev',
+    'mail.com',
+    '[at]',
+  ];
+
+  it('sends none of them, in the request or in the text to paste', () => {
+    const { request, copyText } = prepareRewrite(
+      leaky,
+      `${JOB} Envie para ana [at] mail.com`,
+      'BR',
+    );
+    for (const sent of [request.system, request.user, copyText]) {
+      for (const leak of LEAKS) expect(sent).not.toContain(leak);
+    }
+    expect(request.user).toContain('Analista de BI');
+  });
+});
+
 describe('readRewriteAnswer', () => {
   const prompt = prepareRewrite(parsed, JOB, 'BR');
 
@@ -107,7 +164,7 @@ describe('readRewriteAnswer', () => {
       {
         id: 'w0.0',
         kind: 'bullet',
-        where: 'Analista de BI · Mercado Exemplo (fictícia)',
+        where: 'Analista de BI · Mercado Exemplo (fictícia) · 03/2021 – atual',
         before: 'Fiz relatórios de vendas no Power BI',
         after: 'Criei relatórios de vendas no Power BI que cortaram 40% do tempo',
         invented: [{ kind: 'number', text: '40%' }],

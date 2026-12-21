@@ -5,7 +5,10 @@ import {
   findInventedTerms,
   type InventedKind,
   type InventedTerm,
+  type SourceFacts,
 } from '../domain/rewrite/invented-terms';
+import { JOB_TEXT_MAX_CHARACTERS } from '../domain/matching/job-terms';
+import { scrubOutgoingText } from '../domain/rewrite/outgoing-text';
 import { ANSWER_LIMITS, parseRewriteAnswer } from '../domain/rewrite/rewrite-answer';
 import {
   applyRewrite,
@@ -13,7 +16,7 @@ import {
   buildRewriteSource,
   itemsById,
   originalSentences,
-  sourceTexts,
+  resumeFacts,
   SUMMARY_ID,
   type RewriteSource,
 } from '../domain/rewrite/rewrite-source';
@@ -33,8 +36,10 @@ export interface RewritePrompt {
   readonly copyText: string;
   readonly source: RewriteSource;
   readonly originals: ReadonlyMap<string, string>;
-  /** For each bullet, the job it belongs to, as the screen shows it: "Analista · Empresa". */
+  /** For each bullet, the job it belongs to, as the screen shows it. */
   readonly places: ReadonlyMap<string, string>;
+  /** What the resume says, to check new sentences against; never sent. */
+  readonly facts: SourceFacts;
 }
 
 /** One new sentence, beside the one it replaces. */
@@ -120,13 +125,16 @@ export function prepareRewrite(
   format: ResumeFormat,
 ): RewritePrompt {
   const source = buildRewriteSource(parsed);
-  const user = JSON.stringify({ format, job: jobText.trim(), resume: source }, null, 1);
+  // The job goes through the same sweep, cut to the size the match accepts.
+  const job = scrubOutgoingText(jobText.slice(0, JOB_TEXT_MAX_CHARACTERS));
+  const user = JSON.stringify({ format, job, resume: source }, null, 1);
   return {
     request: { system: RULES, user, schema: ANSWER_SCHEMA },
     copyText: `${RULES}\n\nResume and job (JSON):\n${user}\n`,
     source,
     originals: originalSentences(parsed),
-    places: bulletPlaces(parsed),
+    places: bulletPlaces(parsed, format),
+    facts: collectFacts(resumeFacts(parsed)),
   };
 }
 
@@ -138,7 +146,6 @@ export function prepareRewrite(
 export function readRewriteAnswer(prompt: RewritePrompt, raw: string): RewriteOutcome {
   const answer = parseRewriteAnswer(raw);
   if (!answer) return { ok: false, error: 'bad-answer' };
-  const facts = collectFacts(sourceTexts(prompt.source));
   const items = itemsById(prompt.source);
   const seen = new Set<string>();
   const suggestion = (id: string, after: string): Suggestion[] => {
@@ -154,7 +161,7 @@ export function readRewriteAnswer(prompt: RewritePrompt, raw: string): RewriteOu
         ...(job && { where: job }),
         before,
         after,
-        invented: findInventedTerms(after, facts),
+        invented: findInventedTerms(after, prompt.facts),
       },
     ];
   };

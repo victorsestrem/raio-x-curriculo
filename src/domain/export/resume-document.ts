@@ -235,7 +235,7 @@ function skillLines(skills: ParsedResume['resume']['skills']): string[] {
   return lines;
 }
 
-interface Dates {
+export interface Dates {
   readonly startDate?: IsoDate | undefined;
   readonly endDate?: IsoDate | undefined;
 }
@@ -245,7 +245,7 @@ const CURRENT: Readonly<Record<Language, string>> = { 'pt-BR': 'atual', 'en-US':
 const US_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
 /** "03/2021 – atual", "Mar 2021 – Present". A lone end date is when it ended: "2017". */
-function formatDates({ startDate, endDate }: Dates, language: Language): string {
+export function formatDates({ startDate, endDate }: Dates, language: Language): string {
   const end = endDate && formatDate(endDate, language);
   if (!startDate) return end ?? '';
   return `${formatDate(startDate, language)} – ${end ?? CURRENT[language]}`;

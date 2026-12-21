@@ -6,7 +6,7 @@ import {
   buildRewriteSource,
   itemsById,
   originalSentences,
-  sourceTexts,
+  resumeFacts,
 } from './rewrite-source';
 
 /** A made-up resume with every kind of contact and personal data, in every place it can be. */
@@ -70,29 +70,45 @@ describe('buildRewriteSource', () => {
     for (const piece of CONTACT) expect(sent).not.toContain(piece);
   });
 
-  it('keeps the facts the AI needs: titles, companies, dates, bullets, skills', () => {
-    expect(source.headline).toBe('Analista de Dados |');
-    expect(source.summary).toEqual({ id: 'summary', text: 'de , analista de BI. Contato: ou .' });
-    expect(source.experiences).toEqual([
-      {
-        title: 'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
-        bullets: [
-          { id: 'w0.0', text: 'Criei painéis de vendas no Power BI para 12 lojas' },
-          { id: 'w0.1', text: 'Portfólio em' },
-        ],
-      },
-    ]);
-    expect(source.context).toContain('Ferramentas: SQL, Power BI');
-    expect(source.context).toContain('Bacharelado em Administração · Universidade Exemplo');
-    expect(source.context).toContain('Brasileira');
+  it('sends only the allowed fields: summary, jobs, bullets, courses and skills', () => {
+    expect(source).toEqual({
+      summary: { id: 'summary', text: 'de , analista de BI. ou .' },
+      experiences: [
+        {
+          title: 'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
+          bullets: [
+            { id: 'w0.0', text: 'Criei painéis de vendas no Power BI para 12 lojas' },
+            { id: 'w0.1', text: 'Portfólio em' },
+          ],
+        },
+      ],
+      education: ['Bacharelado em Administração · Universidade Exemplo'],
+      skills: ['Ferramentas: SQL, Power BI'],
+    });
   });
 
-  it('lists every text and every rewritable sentence', () => {
-    expect(sourceTexts(source)).toContain('Criei painéis de vendas no Power BI para 12 lojas');
+  it('writes a skill with no keywords without a colon', () => {
+    const lone = buildRewriteSource({
+      ...parsed,
+      resume: { ...parsed.resume, skills: [{ name: 'Negociação', keywords: [] }] },
+    });
+    expect(lone.skills).toEqual(['Negociação']);
+  });
+
+  it('lists every rewritable sentence, and the facts of the whole resume', () => {
     expect([...itemsById(source).keys()]).toEqual(['summary', 'w0.0', 'w0.1']);
-    expect(originalSentences(parsed).get('w0.1')).toBe('Portfólio em github.com/fulana-example');
     expect([...originalSentences(parsed).keys()]).toEqual(['summary', 'w0.0', 'w0.1']);
-    expect(bulletPlaces(parsed).get('w0.1')).toBe('Analista de BI · Mercado Exemplo (fictícia)');
+    expect(originalSentences(parsed).get('w0.1')).toBe('Portfólio em github.com/fulana-example');
+    expect(resumeFacts(parsed)).toContain('Portfólio em github.com/fulana-example');
+  });
+
+  it('names the job above a bullet with the dates in the format’s own way', () => {
+    expect(bulletPlaces(parsed, 'BR').get('w0.1')).toBe(
+      'Analista de BI · Mercado Exemplo (fictícia) · 03/2021 – atual',
+    );
+    expect(bulletPlaces(parsed, 'US').get('w0.1')).toBe(
+      'Analista de BI · Mercado Exemplo (fictícia) · Mar 2021 – Present',
+    );
   });
 });
 

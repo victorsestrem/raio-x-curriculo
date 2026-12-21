@@ -1,6 +1,9 @@
 import { createPersonalDataFilter } from '../export/personal-data';
-import { removeContactDetails } from '../resume/contact';
+import { formatDates } from '../export/resume-document';
+import { resumeToLines } from '../matching/resume-lines';
 import type { ParsedResume } from '../resume/resume';
+import { rulesFor, type ResumeFormat } from '../resume/resume-format';
+import { scrubOutgoingText } from './outgoing-text';
 
 /** A sentence the AI may rewrite, with the id its answer must give back. */
 export interface RewriteItem {
@@ -15,15 +18,16 @@ export interface RewriteExperience {
 }
 
 /**
- * The resume as the AI sees it: no name, e-mail, phone, link, city, tax or national ID, birth date,
- * age or marital status. Only the summary and the bullets of each job may be rewritten; the rest is
- * context, the facts a new summary may use.
+ * The resume as the AI sees it, built from a list of allowed fields: the summary, each job's
+ * position, company, dates and bullets, each course and the skills. Never the header, the headline
+ * or text the reader could not place, where the name and the contact details live. Every text then
+ * goes through `scrubOutgoingText`, and the person's name, word by word, is taken out.
  */
 export interface RewriteSource {
-  readonly headline?: string;
   readonly summary: RewriteItem;
   readonly experiences: readonly RewriteExperience[];
-  readonly context: readonly string[];
+  readonly education: readonly string[];
+  readonly skills: readonly string[];
 }
 
 export const SUMMARY_ID = 'summary';
@@ -31,70 +35,52 @@ export const SUMMARY_ID = 'summary';
 const bulletId = (job: number, bullet: number) => `w${String(job)}.${String(bullet)}`;
 
 /** Builds what is sent to the AI. Pure: the same resume always gives the same source. */
-export function buildRewriteSource({ resume, unclassified }: ParsedResume): RewriteSource {
+export function buildRewriteSource({ resume }: ParsedResume): RewriteSource {
   const { basics } = resume;
   // The strictest rules of both formats: personal data never goes to the AI, in any format.
   const personalData = createPersonalDataFilter('US');
   const names = nameVariants(basics.name);
-  const clean = (text: string | undefined, loose = false): string => {
+  const clean = (text: string | undefined): string => {
     if (!text) return '';
-    let rest = removeContactDetails(personalData.strip(text, { loose }));
+    let rest = scrubOutgoingText(personalData.strip(text, { loose: false }));
     for (const name of names) rest = rest.replace(name, ' ');
     return rest.replace(/\s{2,}/g, ' ').trim();
   };
-  const lines = (...texts: (string | undefined)[]) =>
-    texts.map((text) => clean(text, true)).filter((text) => text !== '');
+  const joined = (...parts: (string | undefined)[]) => clean(parts.filter(Boolean).join(' · '));
 
-  const experiences = resume.work.map((job, jobIndex) => ({
-    title: [job.position, job.name, dateRange(job.startDate, job.endDate)]
-      .map((part) => clean(part))
-      .filter(Boolean)
-      .join(' · '),
-    bullets: job.highlights
-      .map((text, index) => ({ id: bulletId(jobIndex, index), text: clean(text) }))
-      .filter((item) => item.text !== ''),
-  }));
-
-  const headline = clean(basics.label, true);
   return {
-    ...(headline && { headline }),
     summary: { id: SUMMARY_ID, text: clean(basics.summary) },
-    experiences,
-    context: [
-      ...resume.work.flatMap((job) => lines(job.summary)),
-      ...resume.education.flatMap((course) =>
-        lines(
-          [course.degree ?? [course.studyType, course.area].filter(Boolean).join(', ')]
-            .concat(course.institution ?? [], dateRange(course.startDate, course.endDate) ?? [])
-            .join(' · '),
-          ...(course.courses ?? []),
+    experiences: resume.work.map((job, jobIndex) => ({
+      title: joined(job.position, job.name, dateRange(job.startDate, job.endDate)),
+      bullets: job.highlights
+        .map((text, index) => ({ id: bulletId(jobIndex, index), text: clean(text) }))
+        .filter((item) => item.text !== ''),
+    })),
+    education: resume.education
+      .map((course) =>
+        joined(
+          course.degree ?? [course.studyType, course.area].filter(Boolean).join(', '),
+          course.institution,
+          dateRange(course.startDate, course.endDate),
         ),
-      ),
-      ...lines(
-        ...resume.skills.map((skill) => [skill.name, skill.keywords.join(', ')].join(': ')),
-        ...resume.languages.map((language) =>
-          [language.language, language.fluency].filter(Boolean).join(' — '),
+      )
+      .filter(Boolean),
+    skills: resume.skills
+      .map((skill) =>
+        clean(
+          skill.keywords.length > 0 ? `${skill.name}: ${skill.keywords.join(', ')}` : skill.name,
         ),
-        ...resume.certificates.map((certificate) =>
-          [certificate.name, certificate.issuer, certificate.date].filter(Boolean).join(' — '),
-        ),
-      ),
-      ...resume.projects.flatMap((project) =>
-        lines(project.name, project.description, ...project.highlights),
-      ),
-      ...unclassified.flatMap((block) => lines(block.heading, ...block.lines)),
-    ],
+      )
+      .filter(Boolean),
   };
 }
 
-/** Every text of the source, in reading order: what a new sentence may draw its facts from. */
-export function sourceTexts(source: RewriteSource): string[] {
-  return [
-    ...(source.headline ? [source.headline] : []),
-    source.summary.text,
-    ...source.experiences.flatMap((job) => [job.title, ...job.bullets.map((item) => item.text)]),
-    ...source.context,
-  ].filter((text) => text !== '');
+/**
+ * Every line of the resume as it was read, contact details included: what a new sentence is
+ * checked against. It never leaves the browser.
+ */
+export function resumeFacts(parsed: ParsedResume): string[] {
+  return resumeToLines(parsed).map((line) => line.text);
 }
 
 /** Each rewritable sentence by its id. */
@@ -117,15 +103,22 @@ export function originalSentences({ resume }: ParsedResume): ReadonlyMap<string,
   return sentences;
 }
 
-/** For each bullet, the job it belongs to, as the screen shows it: "Analista de BI · Mercado". */
-export function bulletPlaces({ resume }: ParsedResume): ReadonlyMap<string, string> {
+/**
+ * For each bullet, the job it belongs to, as the screen shows it, with the dates in the format's
+ * own way: "Analista de BI · Mercado Exemplo · 03/2021 – atual".
+ */
+export function bulletPlaces(
+  { resume }: ParsedResume,
+  format: ResumeFormat,
+): ReadonlyMap<string, string> {
+  const language = rulesFor(format).headingLanguage;
   return new Map(
-    resume.work.flatMap((job, jobIndex) =>
-      job.highlights.map((_, index) => [
-        bulletId(jobIndex, index),
-        [job.position, job.name].filter(Boolean).join(' · '),
-      ]),
-    ),
+    resume.work.flatMap((job, jobIndex) => {
+      const place = [job.position, job.name, formatDates(job, language)]
+        .filter(Boolean)
+        .join(' · ');
+      return job.highlights.map((_, index) => [bulletId(jobIndex, index), place] as const);
+    }),
   );
 }
 

@@ -1,0 +1,57 @@
+import { buildIndex, findTerms } from '../matching/term-index';
+import { TERM_GROUPS } from '../matching/term-table';
+import { isRegion, removeContactDetails } from '../resume/contact';
+
+const INDEX = buildIndex(TERM_GROUPS);
+
+/** "ana [at] mail.com", "ana (arroba) mail.com". */
+const SPELLED_EMAIL = /\S+\s*[[(]\s*(?:at|arroba)\s*[\])]\s*\S+/giu;
+
+/** A contact label and the word after it: "LinkedIn: ana-souza", "Tel: 3333-4444". */
+const LABELED_CONTACT =
+  /(?<![\p{L}\d])(?:linked ?in|git ?hub|git ?lab|behance|instagram|insta|twitter|facebook|tiktok|telegram|skype|portf[oó]lio|site|website|e-?mail|tel(?:efone)?|fone|cel(?:ular)?|whats ?app|phone|mobile|cell|contato|contact)\s*:\s*\S+/giu;
+
+/** Seven digits or more, with spaces, dots, dashes or parentheses between them: a phone or an ID. */
+const DIGIT_RUN = /(?<![\d$€£])\+?\d[\d\s().-]{5,}\d(?!\d)/gu;
+const CURRENCY_BEFORE = /(?:R\$|US\$|U\$|\$|€|£)\s*$/u;
+/** Runs of digits that are never a phone: "2018-2021", "2021-03-15". */
+const NOT_A_PHONE = /^(?:(?:19|20)\d{2}\s*[-–]\s*(?:19|20)\d{2}|\d{4}-\d{2}-\d{2})$/u;
+
+/** "CI/CD", "UI/UX": acronyms joined by a slash. Two states ("SP/RJ") are a place, not a skill. */
+const ACRONYM_PAIR = /^[A-Z\d+#.&]{1,6}(?:\/[A-Z\d+#.&]{1,6})+$/u;
+const DOMAIN = /^[\p{L}\d_-]+(?:\.[\p{L}\d_-]+)*\.\p{L}{2,}$/u;
+const EDGE_PUNCTUATION = /^[("'“‘[]+|[)"'”’\],.;:!?]+$/gu;
+
+/**
+ * The last sweep over everything that is sent to an AI, after the fields were chosen from a list of
+ * allowed ones. It does not try to recognize contact details one by one; it takes out every word
+ * that could be one: anything with "@", with a slash, shaped like a domain of any ending, and every
+ * run of seven digits or more. Known terms survive ("Node.js", "CI/CD"); a sum of money keeps its
+ * digits when a currency sign comes before it.
+ */
+export function scrubOutgoingText(text: string): string {
+  const rest = removeContactDetails(text.replace(SPELLED_EMAIL, ' ').replace(LABELED_CONTACT, ' '))
+    .replace(DIGIT_RUN, (run, offset: number, whole: string) => {
+      const digits = run.replace(/\D/gu, '').length;
+      if (digits < 7 || NOT_A_PHONE.test(run.trim())) return run;
+      return CURRENCY_BEFORE.test(whole.slice(0, offset)) ? run : ' ';
+    })
+    .split(/(\s+)/u)
+    .map((word) => (isContactWord(word.replace(EDGE_PUNCTUATION, '')) ? ' ' : word))
+    .join('');
+  return rest.replace(/\s{2,}/gu, ' ').trim();
+}
+
+function isContactWord(word: string): boolean {
+  if (word === '') return false;
+  if (word.includes('@')) return true;
+  if (word.includes('/')) {
+    return !ACRONYM_PAIR.test(word) || word.split('/').every((part) => isRegion(part));
+  }
+  return DOMAIN.test(word) && !isKnownTerm(word);
+}
+
+/** "Node.js", "ASP.NET": the whole word is a term the match knows. */
+function isKnownTerm(word: string): boolean {
+  return findTerms(word, INDEX).some((term) => term.start === 0 && term.end === word.length);
+}

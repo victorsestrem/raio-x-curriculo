@@ -100,13 +100,16 @@ const EVERY_PHONE = new RegExp(PHONE.source, 'giu');
  */
 const ADDRESS =
   /(?<![\p{L}\d])(?:(?:endere[cç]o|address)\s*:|(?:cep|zip(?: code)?)\s*:?\s*(?=\d))[^|·•;\n]{0,120}|(?<!\d)\d{5}-\d{3}(?!\d)/giu;
-/** Case matters here: with the `i` flag, `\p{Lu}` would also take a lowercase letter. */
+/**
+ * A street: "Rua das Flores, 120", "Av. Brasil 500" or "123 Main St, Austin", up to the next
+ * separator. Case matters here: with the `i` flag, `\p{Lu}` would also take a lowercase letter.
+ */
 const STREET =
-  /(?<![\p{L}\d])(?:[Rr]ua|[Aa]venida|[Aa]v\.|[Aa]lameda|[Tt]ravessa|[Rr]odovia|[Ss]treet|[Aa]venue)\s+(?=[\p{Lu}\d])[^|·•;\n]{0,120}/gu;
+  /(?<![\p{L}\d])(?:[Rr]ua|[Aa]venida|[Aa]v\.|[Aa]lameda|[Tt]ravessa|[Rr]odovia|[Pp]ra[çc]a|[Ss]treet|[Aa]venue)\s+(?:(?:d[aeo]s?|de)\s+)?(?=[\p{Lu}\d])[^|·•;\n]{0,120}|(?<![\p{L}\d])\d{1,6}\s+(?:[\p{Lu}][\p{L}.']*\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Way|Ct|Court)\b\.?[^|·•;\n]{0,80}/gu;
 
-/** "Porto Alegre, RS" anywhere in a text, when the two letters are a state. */
+/** "Porto Alegre, RS", "São Paulo - SP" or "Curitiba/PR" anywhere, when the letters are a state. */
 const EVERY_CITY_REGION =
-  /(?<![\p{L}\d])[\p{Lu}][\p{L}'.]*(?:\s+(?:d[aeo]s?|[\p{Lu}][\p{L}'.]*)){0,4}\s*,\s*([A-Z]{2})(?![\p{L}\d])/gu;
+  /(?<![\p{L}\d])[\p{Lu}][\p{L}'.]*(?:\s+(?:d[aeo]s?|[\p{Lu}][\p{L}'.]*)){0,4}\s*[,/–-]\s*([A-Z]{2})(?![\p{L}\d])/gu;
 
 /**
  * A link written without "https://": with "www.", a path, or a lowercase domain. "ASP.NET" also
