@@ -16,13 +16,25 @@ import {
 import { splitSections, type Section } from './sections';
 import { findDateRange } from './dates';
 import { fold, isBullet, stripBullet, trimSeparators } from './text';
+import { joinWrappedLines } from './wrapped-lines';
+
+export interface TextOptions {
+  /** Each line is a whole paragraph (Word), not a line of the page (PDF) that may continue below. */
+  readonly wholeParagraphs?: boolean;
+}
 
 /**
  * Turns the plain text of a resume (one string per line) into JSON Resume.
  * Pure: no I/O. Whatever cannot be classified is returned in `unclassified`, never dropped.
  */
-export function textToResume(lines: readonly string[]): ParsedResume {
-  const { header, sections } = splitSections(lines);
+export function textToResume(
+  lines: readonly string[],
+  { wholeParagraphs = false }: TextOptions = {},
+): ParsedResume {
+  const { header, sections: rawSections } = splitSections(lines);
+  const sections = wholeParagraphs
+    ? rawSections
+    : rawSections.map((section) => ({ ...section, lines: joinWrappedLines(section.lines) }));
   const unclassified: UnclassifiedBlock[] = [];
 
   const { basics, leftover } = readHeader(header);

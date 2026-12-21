@@ -105,6 +105,24 @@ describe('fixtures — American resume', () => {
   });
 });
 
+describe('fixtures — bullets that wrap at the margin of a PDF', () => {
+  it('reads the two lines of the first bullet of us-two-column.pdf as one sentence', async () => {
+    const [first] = parsed(await parseFixture('us-two-column.pdf')).work;
+    expect(first?.summary).toBeUndefined();
+    expect(first?.highlights).toEqual([
+      'Cut checkout latency by 35% by moving fraud checks off the request path',
+      'Led the migration of 12 services to Kubernetes',
+    ]);
+  });
+
+  it('reads nine bullets of two lines in us-bullet-list.pdf', async () => {
+    const [job] = parsed(await parseFixture('us-bullet-list.pdf')).work;
+    expect(job?.summary).toBeUndefined();
+    expect(job?.highlights).toHaveLength(9);
+    expect(job?.highlights[1]).toMatch(/^Cut the time .* of the company, working in six regions$/);
+  });
+});
+
 describe('fixtures — Brazilian resume in a two-column Word table', () => {
   it('reads br-two-column.docx', async () => {
     const resume = parsed(await parseFixture('br-two-column.docx'));

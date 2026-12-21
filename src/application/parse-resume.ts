@@ -97,7 +97,7 @@ export function createParseResume(
           : failure('unreadable');
       }
 
-      const parsed = textToResume(document.lines);
+      const parsed = textToResume(document.lines, { wholeParagraphs: kind === 'docx' });
       return { ok: true, parsed, summary: summarize(parsed), document };
     } catch (error) {
       if (error instanceof ResumeParseError) return failure(error.code);
