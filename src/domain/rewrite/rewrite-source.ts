@@ -117,6 +117,18 @@ export function originalSentences({ resume }: ParsedResume): ReadonlyMap<string,
   return sentences;
 }
 
+/** For each bullet, the job it belongs to, as the screen shows it: "Analista de BI · Mercado". */
+export function bulletPlaces({ resume }: ParsedResume): ReadonlyMap<string, string> {
+  return new Map(
+    resume.work.flatMap((job, jobIndex) =>
+      job.highlights.map((_, index) => [
+        bulletId(jobIndex, index),
+        [job.position, job.name].filter(Boolean).join(' · '),
+      ]),
+    ),
+  );
+}
+
 /**
  * The resume with the accepted sentences in place of the old ones (by id). The rest is untouched,
  * so the download keeps the name and the contact the AI never saw.

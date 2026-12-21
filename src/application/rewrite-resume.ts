@@ -9,6 +9,7 @@ import {
 import { ANSWER_LIMITS, parseRewriteAnswer } from '../domain/rewrite/rewrite-answer';
 import {
   applyRewrite,
+  bulletPlaces,
   buildRewriteSource,
   itemsById,
   originalSentences,
@@ -32,13 +33,15 @@ export interface RewritePrompt {
   readonly copyText: string;
   readonly source: RewriteSource;
   readonly originals: ReadonlyMap<string, string>;
+  /** For each bullet, the job it belongs to, as the screen shows it: "Analista · Empresa". */
+  readonly places: ReadonlyMap<string, string>;
 }
 
 /** One new sentence, beside the one it replaces. */
 export interface Suggestion {
   readonly id: string;
   readonly kind: 'summary' | 'bullet';
-  /** For a bullet: the job it belongs to ("Analista de BI · Mercado Exemplo · …"). */
+  /** For a bullet: the job it belongs to ("Analista de BI · Mercado Exemplo"). */
   readonly where?: string;
   /** Empty for a summary the resume did not have. */
   readonly before: string;
@@ -123,6 +126,7 @@ export function prepareRewrite(
     copyText: `${RULES}\n\nResume and job (JSON):\n${user}\n`,
     source,
     originals: originalSentences(parsed),
+    places: bulletPlaces(parsed),
   };
 }
 
@@ -136,16 +140,13 @@ export function readRewriteAnswer(prompt: RewritePrompt, raw: string): RewriteOu
   if (!answer) return { ok: false, error: 'bad-answer' };
   const facts = collectFacts(sourceTexts(prompt.source));
   const items = itemsById(prompt.source);
-  const where = new Map(
-    prompt.source.experiences.flatMap((job) => job.bullets.map((item) => [item.id, job.title])),
-  );
   const seen = new Set<string>();
   const suggestion = (id: string, after: string): Suggestion[] => {
     const before = prompt.originals.get(id) ?? '';
     if (seen.has(id) || after === '' || after === before.trim()) return [];
     seen.add(id);
     const kind = id === SUMMARY_ID ? 'summary' : 'bullet';
-    const job = where.get(id);
+    const job = prompt.places.get(id);
     return [
       {
         id,

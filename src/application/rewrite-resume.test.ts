@@ -107,7 +107,7 @@ describe('readRewriteAnswer', () => {
       {
         id: 'w0.0',
         kind: 'bullet',
-        where: 'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
+        where: 'Analista de BI · Mercado Exemplo (fictícia)',
         before: 'Fiz relatórios de vendas no Power BI',
         after: 'Criei relatórios de vendas no Power BI que cortaram 40% do tempo',
         invented: [{ kind: 'number', text: '40%' }],

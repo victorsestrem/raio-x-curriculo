@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resumeSchema, type ParsedResume } from '../resume/resume';
 import {
   applyRewrite,
+  bulletPlaces,
   buildRewriteSource,
   itemsById,
   originalSentences,
@@ -91,6 +92,7 @@ describe('buildRewriteSource', () => {
     expect([...itemsById(source).keys()]).toEqual(['summary', 'w0.0', 'w0.1']);
     expect(originalSentences(parsed).get('w0.1')).toBe('Portfólio em github.com/fulana-example');
     expect([...originalSentences(parsed).keys()]).toEqual(['summary', 'w0.0', 'w0.1']);
+    expect(bulletPlaces(parsed).get('w0.1')).toBe('Analista de BI · Mercado Exemplo (fictícia)');
   });
 });
 
