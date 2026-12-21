@@ -1,5 +1,5 @@
 import { findDateRange } from './dates';
-import { splitTitle } from './entries';
+import { isUndatedTitle, splitTitle } from './entries';
 import { hasLabel, isBullet } from './text';
 
 /**
@@ -21,6 +21,9 @@ export function joinWrappedLines(
   { prose = false }: { readonly prose?: boolean } = {},
 ): string[] {
   const longest = lines.reduce((length, line) => Math.max(length, line.length), 0);
+  const hasDates = lines.some(hasTitleDate);
+  const startsEntry = (index: number) =>
+    opensEntry(lines, index) || (!hasDates && isUndatedTitle(lines, index));
   const joined: string[] = [];
   let inBullet = false;
 
@@ -32,8 +35,8 @@ export function joinWrappedLines(
         line,
         inBullet,
         isFull: isFull(previous, line, longest),
-        opensEntry: opensEntry(lines, index),
-        inProse: prose && !inBullet && !opensEntry(lines, index - 1),
+        opensEntry: startsEntry(index),
+        inProse: prose && !inBullet && !startsEntry(index - 1),
       });
       if (glue !== undefined) {
         // A soft hyphen is only a place where the word may break; it is not part of the word.

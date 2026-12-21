@@ -53,7 +53,9 @@ export const workSchema = z.object({
   location: text.optional(),
   startDate: isoDateSchema.optional(),
   endDate: isoDateSchema.optional(),
+  /** The text above the first bullet, one paragraph per line. */
   summary: text.optional(),
+  /** The bullets in order, with any paragraph written between or below them. */
   highlights: z.array(text).default([]),
 });
 

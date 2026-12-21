@@ -385,3 +385,17 @@ describe('textToResume — lists and places that hold a comma', () => {
     ]);
   });
 });
+
+it('does not join a job without dates to the bullet above it', () => {
+  const { resume } = textToResume([
+    'Experiência',
+    'Desenvolvedora — Empresa X',
+    '• Construí o sistema de cobrança usado por todas as lojas',
+    'Estagiária — Empresa Y',
+    '• Auxiliei o time',
+  ]);
+  expect(resume.work.map(({ name, highlights }) => [name, highlights.length])).toEqual([
+    ['Empresa X', 1],
+    ['Empresa Y', 1],
+  ]);
+});

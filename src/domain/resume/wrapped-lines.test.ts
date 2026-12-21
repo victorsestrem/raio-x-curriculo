@@ -147,5 +147,5 @@ it('takes the lines of a Word file as whole paragraphs', () => {
   const highlights = (wholeParagraphs: boolean) =>
     textToResume(lines, { wholeParagraphs }).resume.work[0]?.highlights;
   expect(highlights(false)).toEqual(['Built the tracking of the fleet']);
-  expect(highlights(true)).toEqual(['Built the tracking of']);
+  expect(highlights(true)).toEqual(['Built the tracking of', 'the fleet']);
 });

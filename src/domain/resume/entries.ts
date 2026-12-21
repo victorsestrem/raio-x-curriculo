@@ -19,7 +19,9 @@ export interface RawEntry {
   /** Title pieces with the dates cut out: ["Analista de BI", "Distribuidora Exemplo (fictícia)"]. */
   readonly titles: readonly string[];
   readonly dates?: DateRange;
+  /** The bullets, and any text below the first of them, so the order of the resume is kept. */
   readonly highlights: readonly string[];
+  /** The text above the first bullet. */
   readonly prose: readonly string[];
 }
 
@@ -39,8 +41,10 @@ export function groupEntries(
     const line = lines[index] ?? '';
     const dateIndex = nextDateLine(dateAt, lines, index);
     const current = entries.at(-1);
-    const startsEntry =
-      dateIndex !== undefined && (current === undefined || current.dates !== undefined);
+    // An entry with no dates may still be waiting for them, unless its text has already started.
+    const isWaiting =
+      current !== undefined && current.dates === undefined && current.highlights.length === 0;
+    const startsEntry = dateIndex !== undefined && !isWaiting;
 
     if (startsEntry) {
       const titles: string[] = [];
@@ -56,18 +60,19 @@ export function groupEntries(
     if (current === undefined) {
       // Text before any dated entry: an undated entry ("Universidade X" with no year).
       entries.push({ titles: split(line), highlights: [], prose: [] });
+    } else if (!current.dates && !isWaiting && isUndatedTitle(lines, index)) {
+      entries.push({ titles: split(line), highlights: [], prose: [] });
     } else if (isBullet(line)) {
       current.highlights.push(stripBullet(line));
     } else if (
-      current.dates === undefined &&
-      current.highlights.length === 0 &&
+      isWaiting &&
       line.length <= MAX_TITLE_REST &&
       !/[.;!]$/.test(line) &&
       !isLabeledText(line)
     ) {
       current.titles.push(...split(line));
     } else {
-      current.prose.push(line);
+      (current.highlights.length > 0 ? current.highlights : current.prose).push(line);
     }
     index++;
   }
@@ -99,6 +104,22 @@ function datedTitle(line: string): DateRangeMatch | undefined {
   return match && match.rest.length <= MAX_TITLE_REST
     ? { ...match, rest: match.rest.replace(DATE_LABEL, '') }
     : undefined;
+}
+
+/**
+ * "Estagiária — Empresa Y" between two bullets: the title of another entry, in a resume with no
+ * dates. Only asked for there: with dates, the dates tell where an entry starts.
+ */
+export function isUndatedTitle(lines: readonly string[], index: number): boolean {
+  const line = lines[index] ?? '';
+  return (
+    /^\p{Lu}/u.test(line) &&
+    line.length <= MAX_TITLE_REST &&
+    !/[.;!]$/.test(line) &&
+    !isLabeledText(line) &&
+    isBullet(lines[index + 1] ?? '') &&
+    line.split(FIELD_SEPARATOR).filter((piece) => piece.trim() !== '').length > 1
+  );
 }
 
 /** The index of a date line at `from` or just below it, with only title-like lines in between. */

@@ -111,3 +111,38 @@ describe('groupEntries — text with a label', () => {
     expect(titles('Vendedora: Beta', '2016 – 2019')).toEqual(['Vendedora: Beta']);
   });
 });
+
+describe('groupEntries — order and jobs without dates', () => {
+  it('keeps the text below a bullet below it', () => {
+    const [job] = groupEntries([
+      'Engineer — Alfa | 2019 – 2021',
+      'Payments team.',
+      '• First bullet',
+      'A paragraph between them.',
+      '• Second bullet',
+    ]);
+    expect(job?.prose).toEqual(['Payments team.']);
+    expect(job?.highlights).toEqual([
+      'First bullet',
+      'A paragraph between them.',
+      'Second bullet',
+    ]);
+  });
+
+  it('opens a job without dates after the bullets of another one', () => {
+    expect(
+      groupEntries([
+        'Desenvolvedora — Empresa X',
+        '• Fiz coisas',
+        'Estagiária — Empresa Y',
+        '• Auxiliei o time',
+        'Aprendiz — Empresa Z | 2010 – 2011',
+        '• Arquivo',
+      ]).map(({ titles, highlights }) => [...titles, ...highlights]),
+    ).toEqual([
+      ['Desenvolvedora', 'Empresa X', 'Fiz coisas'],
+      ['Estagiária', 'Empresa Y', 'Auxiliei o time'],
+      ['Aprendiz', 'Empresa Z', 'Arquivo'],
+    ]);
+  });
+});
