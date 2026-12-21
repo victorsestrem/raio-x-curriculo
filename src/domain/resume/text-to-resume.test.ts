@@ -399,3 +399,16 @@ it('does not join a job without dates to the bullet above it', () => {
     ['Empresa Y', 1],
   ]);
 });
+
+describe('textToResume — brackets', () => {
+  it('leaves no empty pair where the dates were', () => {
+    const { resume } = textToResume([
+      'Experience',
+      'Engineer — Acme (2019 – 2021)',
+      'Education',
+      'B.S. in Computer Science — University of Example (2012 – 2016)',
+    ]);
+    expect(resume.work[0]).toMatchObject({ position: 'Engineer', name: 'Acme' });
+    expect(resume.education[0]?.institution).toBe('University of Example');
+  });
+});

@@ -132,10 +132,22 @@ export function findDateRange(line: string): DateRangeMatch | undefined {
       ? { ...(start && { endDate: start }), current: false }
       : { ...(start && { startDate: start }), ...(end && { endDate: end }), current };
 
-  const rest = (line.slice(0, match.index) + ' ' + line.slice(match.index + match[0].length))
-    .replace(/\s+/g, ' ')
-    .trim();
+  const rest = joinAroundCut(
+    line.slice(0, match.index).trimEnd(),
+    line.slice(match.index + match[0].length).trimStart(),
+  );
   return { range, rest };
+}
+
+/** "Acme (" + ")" → "Acme"; "Acme (remote," + ")" → "Acme (remote)". */
+function joinAroundCut(before: string, after: string): string {
+  const inside = /[([]$/.test(before) ? after.replace(/^[,;|·–—-]\s*/, '') : after;
+  const start = /^[)\]]/.test(inside) ? before.replace(/\s?[,;|·–—-]$/, '') : before;
+  const isEmptyPair = /[([]$/.test(start) && /^[)\]]/.test(inside);
+  const text = isEmptyPair
+    ? `${start.slice(0, -1)} ${inside.slice(1)}`
+    : `${start}${/^[)\]]/.test(inside) || /[([]$/.test(start) ? '' : ' '}${inside}`;
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 /** How a date is written: "03/2021", "mar/2021" or "2021". */

@@ -87,4 +87,14 @@ describe('findDateRange — still there, and dates in brackets', () => {
   ])('reads %j', (line, range) => {
     expect(findDateRange(line)).toEqual({ range, rest: '' });
   });
+
+  it.each([
+    ['Engineer — Acme (2019 – 2021)', 'Engineer — Acme'],
+    ['Engineer — Acme [2019 – 2021] | Austin', 'Engineer — Acme | Austin'],
+    ['Engineer — Acme (remote, 2019 – 2021)', 'Engineer — Acme (remote)'],
+    ['Engineer — Acme (2019 – 2021, remote)', 'Engineer — Acme (remote)'],
+    ['Gestora da cidade 2019', 'Gestora da cidade'],
+  ])('leaves nothing of the dates in %j', (line, rest) => {
+    expect(findDateRange(line)?.rest).toBe(rest);
+  });
 });
