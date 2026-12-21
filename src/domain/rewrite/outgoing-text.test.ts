@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scrubOutgoingText } from './outgoing-text';
+import { scrubJobText, scrubOutgoingText } from './outgoing-text';
 
 describe('scrubOutgoingText', () => {
   it.each([
@@ -23,5 +23,20 @@ describe('scrubOutgoingText', () => {
 
   it('takes out a pair of states, even written like acronyms', () => {
     expect(scrubOutgoingText('Atuei em SP/RJ e com UI/UX')).toBe('Atuei em e com UI/UX');
+  });
+});
+
+describe('scrubJobText', () => {
+  it('keeps the vocabulary with a slash', () => {
+    const job = 'Buscamos React/Next.js, SQL/NoSQL e Power BI/Tableau, com CI/CD e R$ 8.000';
+    expect(scrubJobText(job)).toBe(job);
+  });
+
+  it('takes out e-mails, phones, links and domains', () => {
+    expect(
+      scrubJobText(
+        'Envie para vagas@empresa.com, (11) 3333-4444, https://empresa.com/vagas ou empresa.com.br/jobs',
+      ),
+    ).toBe('Envie para , ou');
   });
 });

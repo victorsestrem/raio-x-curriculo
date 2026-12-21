@@ -12,7 +12,7 @@ const LABELED_CONTACT =
   /(?<![\p{L}\d])(?:linked ?in|git ?hub|git ?lab|behance|instagram|insta|twitter|facebook|tiktok|telegram|skype|portf[oó]lio|site|website|e-?mail|tel(?:efone)?|fone|cel(?:ular)?|whats ?app|phone|mobile|cell|contato|contact)\s*:\s*\S+/giu;
 
 /** Seven digits or more, with spaces, dots, dashes or parentheses between them: a phone or an ID. */
-const DIGIT_RUN = /(?<![\d$€£])\+?\d[\d\s().-]{5,}\d(?!\d)/gu;
+const DIGIT_RUN = /(?<![\d$€£])\+?\(?\d[\d\s().-]{5,}\d(?!\d)/gu;
 const CURRENCY_BEFORE = /(?:R\$|US\$|U\$|\$|€|£)\s*$/u;
 /** Runs of digits that are never a phone: "2018-2021", "2021-03-15". */
 const NOT_A_PHONE = /^(?:(?:19|20)\d{2}\s*[-–]\s*(?:19|20)\d{2}|\d{4}-\d{2}-\d{2})$/u;
@@ -30,16 +30,40 @@ const EDGE_PUNCTUATION = /^[("'“‘[]+|[)"'”’\],.;:!?]+$/gu;
  * digits when a currency sign comes before it.
  */
 export function scrubOutgoingText(text: string): string {
-  const rest = removeContactDetails(text.replace(SPELLED_EMAIL, ' ').replace(LABELED_CONTACT, ' '))
-    .replace(DIGIT_RUN, (run, offset: number, whole: string) => {
-      const digits = run.replace(/\D/gu, '').length;
-      if (digits < 7 || NOT_A_PHONE.test(run.trim())) return run;
-      return CURRENCY_BEFORE.test(whole.slice(0, offset)) ? run : ' ';
-    })
+  const rest = removeLongDigitRuns(
+    removeContactDetails(text.replace(SPELLED_EMAIL, ' ').replace(LABELED_CONTACT, ' ')),
+  )
     .split(/(\s+)/u)
     .map((word) => (isContactWord(word.replace(EDGE_PUNCTUATION, '')) ? ' ' : word))
     .join('');
   return rest.replace(/\s{2,}/gu, ' ').trim();
+}
+
+/**
+ * The sweep for the job ad: it is not the person's, so only what reaches someone goes (e-mails,
+ * phones, links and domains). Its vocabulary with a slash stays ("React/Next.js", "SQL/NoSQL"):
+ * the AI needs it to match the resume to the job.
+ */
+export function scrubJobText(text: string): string {
+  const rest = removeLongDigitRuns(text.replace(SPELLED_EMAIL, ' '))
+    .split(/(\s+)/u)
+    .map((word) => (isReachableWord(word.replace(EDGE_PUNCTUATION, '')) ? ' ' : word))
+    .join('');
+  return rest.replace(/\s{2,}/gu, ' ').trim();
+}
+
+function removeLongDigitRuns(text: string): string {
+  return text.replace(DIGIT_RUN, (run, offset: number, whole: string) => {
+    const digits = run.replace(/\D/gu, '').length;
+    if (digits < 7 || NOT_A_PHONE.test(run.trim())) return run;
+    return CURRENCY_BEFORE.test(whole.slice(0, offset)) ? run : ' ';
+  });
+}
+
+function isReachableWord(word: string): boolean {
+  if (word.includes('@') || /^(?:https?:\/\/|www\.)/iu.test(word)) return true;
+  const host = word.split('/')[0] ?? '';
+  return DOMAIN.test(host) && !isKnownTerm(host);
 }
 
 function isContactWord(word: string): boolean {

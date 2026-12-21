@@ -8,7 +8,7 @@ import {
   type SourceFacts,
 } from '../domain/rewrite/invented-terms';
 import { JOB_TEXT_MAX_CHARACTERS } from '../domain/matching/job-terms';
-import { scrubOutgoingText } from '../domain/rewrite/outgoing-text';
+import { scrubJobText } from '../domain/rewrite/outgoing-text';
 import { ANSWER_LIMITS, parseRewriteAnswer } from '../domain/rewrite/rewrite-answer';
 import {
   applyRewrite,
@@ -126,7 +126,7 @@ export function prepareRewrite(
 ): RewritePrompt {
   const source = buildRewriteSource(parsed);
   // The job goes through the same sweep, cut to the size the match accepts.
-  const job = scrubOutgoingText(jobText.slice(0, JOB_TEXT_MAX_CHARACTERS));
+  const job = scrubJobText(jobText.slice(0, JOB_TEXT_MAX_CHARACTERS));
   const user = JSON.stringify({ format, job, resume: source }, null, 1);
   return {
     request: { system: RULES, user, schema: ANSWER_SCHEMA },
