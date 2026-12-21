@@ -89,7 +89,7 @@ function Download({
       )}
       <LostLines lines={review.lost} />
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:flex">
+      <div className="mt-4 flex flex-wrap gap-2">
         {(['docx', 'pdf'] as const).map((kind) => (
           <button
             key={kind}
@@ -97,9 +97,9 @@ function Download({
             // Not `disabled`: the focus would be lost while the file is made.
             aria-disabled={state.status === 'making'}
             onClick={() => void download(kind)}
-            className={`${buttonClass('ghost')} aria-disabled:cursor-default aria-disabled:text-faint`}
+            className={`${buttonClass('ghost')} max-sm:grow aria-disabled:cursor-default aria-disabled:text-faint`}
           >
-            <DownloadIcon className="size-4 text-blue" />
+            <DownloadIcon className="size-4 shrink-0 text-blue" />
             Baixar em {FILE_LABELS[kind]}
           </button>
         ))}
