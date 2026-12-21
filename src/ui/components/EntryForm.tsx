@@ -72,8 +72,13 @@ export function EntryForm({
         <label className={labelClass} htmlFor="job-description">
           Texto da vaga
         </label>
+        <p id="job-description-hint" className="-mt-1 text-[13px] text-faint">
+          Copie o anúncio da vaga que você quer (LinkedIn, Gupy ou site da empresa) e cole aqui.
+          Comparamos com o seu currículo e mostramos a nota e o que falta.
+        </p>
         <textarea
           id="job-description"
+          aria-describedby="job-description-hint"
           name="jobDescription"
           rows={4}
           placeholder="Cole a descrição completa: requisitos, tarefas e diferenciais."
