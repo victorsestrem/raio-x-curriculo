@@ -107,6 +107,16 @@ export function itemsById(source: RewriteSource): ReadonlyMap<string, RewriteIte
   );
 }
 
+/** The sentences the AI may rewrite, by id, exactly as the resume has them: what is replaced. */
+export function originalSentences({ resume }: ParsedResume): ReadonlyMap<string, string> {
+  const sentences = new Map<string, string>();
+  if (resume.basics.summary) sentences.set(SUMMARY_ID, resume.basics.summary);
+  resume.work.forEach((job, jobIndex) => {
+    job.highlights.forEach((text, index) => sentences.set(bulletId(jobIndex, index), text));
+  });
+  return sentences;
+}
+
 /**
  * The resume with the accepted sentences in place of the old ones (by id). The rest is untouched,
  * so the download keeps the name and the contact the AI never saw.

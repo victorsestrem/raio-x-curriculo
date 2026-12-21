@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { resumeSchema, type ParsedResume } from '../resume/resume';
-import { applyRewrite, buildRewriteSource, itemsById, sourceTexts } from './rewrite-source';
+import {
+  applyRewrite,
+  buildRewriteSource,
+  itemsById,
+  originalSentences,
+  sourceTexts,
+} from './rewrite-source';
 
 /** A made-up resume with every kind of contact and personal data, in every place it can be. */
 const parsed: ParsedResume = {
@@ -83,6 +89,8 @@ describe('buildRewriteSource', () => {
   it('lists every text and every rewritable sentence', () => {
     expect(sourceTexts(source)).toContain('Criei painéis de vendas no Power BI para 12 lojas');
     expect([...itemsById(source).keys()]).toEqual(['summary', 'w0.0', 'w0.1']);
+    expect(originalSentences(parsed).get('w0.1')).toBe('Portfólio em github.com/fulana-example');
+    expect([...originalSentences(parsed).keys()]).toEqual(['summary', 'w0.0', 'w0.1']);
   });
 });
 
