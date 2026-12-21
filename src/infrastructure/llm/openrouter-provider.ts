@@ -9,13 +9,14 @@ import {
 export const OPENROUTER_API = 'https://openrouter.ai/api/v1';
 
 /**
- * Free models only, tried in this order. Checked on 2026-12-21 in each model's provider list on
- * openrouter.ai: GLM 5.3 (served by Decart) neither trains on nor keeps the text, Gemma 4 (Google AI
- * Studio) does not train on it but keeps it for 55 days. Every request also asks OpenRouter for
- * providers that do not collect data (`data_collection: 'deny'`), so a model whose provider stops
- * meeting that is skipped by OpenRouter itself, not by this list. See docs/adr/0006-ai-rewrite.md.
+ * Free models only, and only those whose provider neither trains on nor keeps the text. Checked on
+ * 2026-12-21 in each `:free` model's provider list on openrouter.ai: GLM 5.3, served by Decart, is
+ * the one; Gemma 4 (Google AI Studio) keeps prompts for 55 days, so it is left out even though it
+ * does not train on them. Every request also asks OpenRouter for providers that do not collect data
+ * (`data_collection: 'deny'`), so if Decart's policy changes, OpenRouter refuses the request instead
+ * of sending it. See docs/adr/0006-ai-rewrite.md.
  */
-export const OPENROUTER_FREE_MODELS = ['z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free'] as const;
+export const OPENROUTER_FREE_MODELS = ['z-ai/glm-5.3:free'] as const;
 
 /** Free models can be slow and queue requests; past this the user is told and may try again. */
 const TIMEOUT_MS = 90_000;

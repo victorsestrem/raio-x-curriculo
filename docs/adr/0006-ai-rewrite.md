@@ -45,11 +45,12 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
      The key lives in a closure in the tab's memory and is gone on reload. OpenRouter's PKCE guide
      asks that the key never be stored in browser storage, so there is no "remember me" option.
 6. **Free models that keep no data.** Checked on 2026-12-21 in the provider list of each of the 14
-   `:free` models: only GLM 5.3, served by Decart, neither trains on nor keeps prompts; Gemma 4
-   (Google AI Studio) keeps them for 55 days without training; the others train on them. Requests go
-   to `OPENROUTER_FREE_MODELS` with `provider.data_collection: "deny"`, so OpenRouter itself skips any
-   provider that collects data, now or later; when none is left, the screen suggests copying the
-   prompt. Free models allow 50 requests a day without credits.
+   `:free` models: only GLM 5.3, served by Decart, neither trains on nor keeps prompts. Gemma 4
+   (Google AI Studio) keeps them for 55 days without training and is left out, because the screen
+   promises a provider that does not keep the text; the others train on it. Requests go to
+   `OPENROUTER_FREE_MODELS` (GLM 5.3 alone) with `provider.data_collection: "deny"`, so OpenRouter
+   itself refuses to route to a provider that collects data, now or later; when none is left, the
+   screen suggests copying the prompt. Free models allow 50 requests a day without credits.
 7. **The score before and after** comes from the same use case as the match, on the resume with the
    accepted sentences; the download uses that resume too. The name and contact details, never sent,
    stay in it.
