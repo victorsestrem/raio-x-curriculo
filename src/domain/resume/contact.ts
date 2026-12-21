@@ -57,6 +57,16 @@ function cityRegion(piece: string): Location | undefined {
     : undefined;
 }
 
+/** "Austin, TX": a city and its state, and nothing else. */
+export function isCityRegion(piece: string): boolean {
+  return cityRegion(piece) !== undefined;
+}
+
+/** True for the two letters of a Brazilian or an American state. */
+export function isRegion(piece: string): boolean {
+  return REGIONS.has(piece);
+}
+
 /** Top-level domains accepted for a bare link without "https://" (so "Node.js" is not a link). */
 const BARE_LINK_TLD = /\.(?:com|net|org|io|dev|me|app|br|co|info|site|tech|page)$/i;
 

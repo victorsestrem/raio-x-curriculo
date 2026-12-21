@@ -1,4 +1,10 @@
-import { contactLeftover, findContact, headerPieces, isContactPiece } from './contact';
+import {
+  contactLeftover,
+  findContact,
+  headerPieces,
+  isCityRegion,
+  isContactPiece,
+} from './contact';
 import { groupEntries, splitFields, splitTitle, type RawEntry } from './entries';
 import {
   basicsSchema,
@@ -34,7 +40,7 @@ export function textToResume(
   const { header, sections: rawSections } = splitSections(lines);
   const sections = wholeParagraphs
     ? rawSections
-    : rawSections.map((section) => ({ ...section, lines: joinWrappedLines(section.lines) }));
+    : rawSections.map((section) => ({ ...section, lines: unwrap(section) }));
   const unclassified: UnclassifiedBlock[] = [];
 
   const { basics, leftover } = readHeader(header);
@@ -54,7 +60,7 @@ export function textToResume(
   for (const section of sections) {
     switch (section.kind) {
       case 'summary':
-        summary.push(...readParagraphs(section.lines));
+        summary.push(...section.lines.map(stripBullet));
         break;
       case 'work':
         work.push(...groupEntries(section.lines).map(toWork));
@@ -101,23 +107,14 @@ export function textToResume(
   return { resume, unclassified };
 }
 
+function unwrap({ kind, lines }: Section): string[] {
+  return joinWrappedLines(lines, { prose: kind === 'summary' || kind === 'work' });
+}
+
 /** What was read from a section and the lines, or pieces of lines, that did not fit. */
 interface SectionRead<Item> {
   readonly items: readonly Item[];
   readonly left: readonly string[];
-}
-
-/** Lines of prose are one paragraph; each bullet is a paragraph of its own. */
-function readParagraphs(lines: readonly string[]): string[] {
-  const paragraphs: string[] = [];
-  let afterBullet = false;
-  for (const line of lines) {
-    const bullet = isBullet(line);
-    if (bullet || afterBullet || paragraphs.length === 0) paragraphs.push(stripBullet(line));
-    else paragraphs.push(`${paragraphs.pop() ?? ''} ${line}`);
-    afterBullet = bullet;
-  }
-  return paragraphs;
 }
 
 /** Name, headline and contact from the lines above the first section. */
@@ -180,7 +177,7 @@ function toWork(entry: RawEntry): Work {
     ...(rest.length > 0 && { location: rest.join(', ') }),
     ...(entry.dates?.startDate && { startDate: entry.dates.startDate }),
     ...(entry.dates?.endDate && { endDate: entry.dates.endDate }),
-    ...(entry.prose.length > 0 && { summary: entry.prose.join(' ') }),
+    ...(entry.prose.length > 0 && { summary: entry.prose.join('\n') }),
     highlights: [...entry.highlights],
   };
 }
@@ -200,7 +197,9 @@ function toEducation(entry: RawEntry): Education {
   const institution =
     titles.find((title) => INSTITUTION.test(fold(title))) ??
     (titles.length > 1 ? titles[1] : undefined);
-  const degree = titles.find((title) => title !== institution);
+  const degree =
+    titles.find((title) => DEGREE_PREFIX.test(fold(title))) ??
+    titles.find((title) => title !== institution && !isCityRegion(title));
   // The degree keeps the resume's own wording ("Bacharelado", "B.S."), as JSON Resume expects.
   // fold() keeps one character per letter of a trimmed line, so lengths carry over to the original.
   const prefix = degree ? DEGREE_PREFIX.exec(fold(degree)) : null;
@@ -225,6 +224,9 @@ function toEducation(entry: RawEntry): Education {
 /** Longer than this, an item of a skill list is a sentence: kept, but not counted as a skill. */
 const MAX_SKILL_LENGTH = 60;
 
+/** "Languages: Go, Python; Tools: Terraform" has two groups on one line. */
+const BETWEEN_GROUPS = /;\s*(?=[^:;,]{2,40}:\s)/u;
+
 /**
  * "Linguagens: Python, SQL, R" → { name: "Linguagens", keywords: [...] }.
  * "Power BI, Excel avançado" → one skill per item.
@@ -232,8 +234,7 @@ const MAX_SKILL_LENGTH = 60;
 function readSkills(lines: readonly string[]): SectionRead<Skill> {
   const items: Skill[] = [];
   const left: string[] = [];
-  for (const line of lines) {
-    const text = stripBullet(line);
+  for (const text of lines.flatMap((line) => stripBullet(line).split(BETWEEN_GROUPS))) {
     const [, label, list = text] = /^([^:]{2,40}):\s*(.+)$/u.exec(text) ?? [];
     const pieces = splitList(list);
     const names = pieces.filter((piece) => piece.length <= MAX_SKILL_LENGTH);
@@ -249,9 +250,10 @@ function readSkills(lines: readonly string[]): SectionRead<Skill> {
   return { items, left };
 }
 
+/** A comma inside parentheses does not split: "Excel (macros, VBA)" is one item. */
 function splitList(text: string): string[] {
   return text
-    .split(/\s*[,;•·|]\s*|\s+[–—-]\s+/u)
+    .split(/\s*[,;•·|]\s*(?![^(]*\))|\s+[–—-]\s+/u)
     .map(trimSeparators)
     .filter((item) => item !== '');
 }
@@ -272,7 +274,8 @@ function dedupeSkills(skills: readonly Skill[]): Skill[] {
 function readLanguages(lines: readonly string[]): SectionRead<Language> {
   const items: Language[] = [];
   const left: string[] = [];
-  for (const item of lines.flatMap((line) => stripBullet(line).split(/\s*[,;•·|]\s*/u))) {
+  const pieces = lines.flatMap((line) => stripBullet(line).split(/\s*[,;•·|]\s*(?![^(]*\))/u));
+  for (const item of pieces) {
     const match = /^([^:(–—-]+?)\s*(?:[:(–—-]\s*([^)]+?)\)?)?$/u.exec(item.trim());
     const language = match?.[1]?.trim();
     const fluency = match?.[2]?.trim();

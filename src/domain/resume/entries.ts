@@ -1,4 +1,5 @@
 import { findDateRange, type DateRange } from './dates';
+import { isRegion } from './contact';
 import { FIELD_SEPARATOR, isBullet, stripBullet, trimSeparators } from './text';
 
 /**
@@ -44,7 +45,8 @@ export function groupEntries(
     if (startsEntry) {
       const titles: string[] = [];
       for (let i = index; i <= dateIndex; i++) {
-        const rest = i === dateIndex ? (dateAt[i]?.rest ?? '') : (lines[i] ?? '');
+        const rest =
+          i === dateIndex ? (dateAt[i]?.rest ?? '').replace(DATE_LABEL, '') : (lines[i] ?? '');
         titles.push(...split(rest));
       }
       const dates = dateAt[dateIndex]?.range;
@@ -72,6 +74,9 @@ export function groupEntries(
   }
   return entries;
 }
+
+/** "Período: 01/2018 a 12/2022": the word only announces the dates. */
+const DATE_LABEL = /^(?:per[ií]odo|period|datas?|dates?)\s*:?$/i;
 
 /** Longest text left beside the dates for the line to still be a title ("Analyst — Acme"). */
 const MAX_TITLE_REST = 90;
@@ -106,6 +111,11 @@ export function splitFields(line: string): string[] {
   return line
     .split(FIELD_SEPARATOR)
     .flatMap((piece) => piece.split(/,\s+(?=\p{Lu})/u))
+    .reduce<string[]>((pieces, piece) => {
+      // "Austin" + "TX" is one place.
+      const city = isRegion(piece.trim()) ? pieces.pop() : undefined;
+      return [...pieces, city === undefined ? piece : `${city}, ${piece}`];
+    }, [])
     .map(trimSeparators)
     .filter((piece) => piece !== '');
 }

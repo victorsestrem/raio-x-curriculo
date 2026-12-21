@@ -28,7 +28,7 @@ export function resumeToLines({ resume, unclassified }: ParsedResume): ResumeLin
 
   for (const job of resume.work) {
     push('work', job.position, job.name);
-    push('work', job.summary);
+    for (const paragraph of job.summary?.split('\n') ?? []) push('work', paragraph);
     for (const highlight of job.highlights) push('work', highlight);
   }
   for (const course of resume.education) {

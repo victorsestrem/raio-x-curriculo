@@ -12,8 +12,14 @@ import { isBullet } from './text';
  * Nothing in the text says "this line continues", so this is a set of rules, from the surest to the
  * least sure. When none applies the line is left alone: a sentence in two pieces is easier to spot
  * and fix than two different things glued together. Word files have real paragraphs: not for them.
+ *
+ * `prose` is for sections with running text (summary, experience); in a list of skills or courses,
+ * two long lines are two items.
  */
-export function joinWrappedLines(lines: readonly string[]): string[] {
+export function joinWrappedLines(
+  lines: readonly string[],
+  { prose = false }: { readonly prose?: boolean } = {},
+): string[] {
   const longest = lines.reduce((length, line) => Math.max(length, line.length), 0);
   const joined: string[] = [];
   let inBullet = false;
@@ -27,6 +33,7 @@ export function joinWrappedLines(lines: readonly string[]): string[] {
         inBullet,
         isFull: isFull(previous, line, longest),
         opensEntry: opensEntry(lines, index),
+        inProse: prose && !inBullet && !opensEntry(lines, index - 1),
       });
       if (glue !== undefined) {
         // A soft hyphen is only a place where the word may break; it is not part of the word.
@@ -48,6 +55,8 @@ interface Break {
   readonly isFull: boolean;
   /** `line` starts a job or a course: its dates are on it or just below. */
   readonly opensEntry: boolean;
+  /** Running text, where a full line goes on below even when a sentence ends in it. */
+  readonly inProse: boolean;
 }
 
 /** What goes between two pieces of the same sentence, or `undefined` when they are not one. */
@@ -61,8 +70,8 @@ function glueBetween(at: Break): '' | ' ' | undefined {
   if (ENDS_MID_SENTENCE.test(previous)) return ' ';
   if (at.opensEntry) return undefined;
   if (startsLower) return at.inBullet || at.isFull ? ' ' : undefined;
-  const isNewText = /[.;!?:]$/.test(previous) || LABEL.test(line);
-  return at.inBullet && at.isFull && !isNewText ? ' ' : undefined;
+  if (!at.isFull || LABEL.test(line)) return undefined;
+  return at.inProse || (at.inBullet && !/[.;!?:]$/.test(previous)) ? ' ' : undefined;
 }
 
 /** A comma, a dash or a word that asks for another one: the sentence cannot end there. */

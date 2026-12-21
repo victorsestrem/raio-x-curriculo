@@ -146,6 +146,24 @@ describe('buildResumeDocument', () => {
     ]);
   });
 
+  it('writes one last section, even when the resume already has one with that title', () => {
+    const blocks = blocksOf(
+      textToResume([
+        'Fulana de Tal',
+        'Analista',
+        'Disponível para viagens',
+        'Informações adicionais',
+        'CNH categoria B',
+      ]),
+      'BR',
+    );
+    expect(toLines(blocks).slice(2)).toEqual([
+      'Informações Adicionais',
+      'Disponível para viagens',
+      'CNH categoria B',
+    ]);
+  });
+
   it('writes nothing for what is not there', () => {
     expect(blocksOf(empty, 'BR')).toEqual([]);
     const partial = { ...empty, resume: resumeSchema.parse({ basics: { name: 'Jane Doe' } }) };

@@ -4,12 +4,12 @@ import { fold } from '../resume/text';
 import { joinWrappedLines } from '../resume/wrapped-lines';
 import { cleanText, type BuiltDocument } from './resume-document';
 
-/** Words the reader drops on purpose: "at" between title and company, labels of the contact. */
+/** Words the reader drops on purpose: "at" between title and company, labels of contact and dates. */
 const DROPPED_ON_PURPOSE = new Set(
   (
     'at na no http https www e mail email tel telefone fone cel celular whatsapp whats app phone ' +
     'mobile cell linkedin github gitlab behance portfolio site website contato contact cidade ' +
-    'location localizacao'
+    'location localizacao periodo period data datas date dates'
   ).split(' '),
 );
 
@@ -26,7 +26,7 @@ export function findLostLines(
   const kept = new Set([...document.blocks, ...removed].flatMap(({ text }) => wordsOf(text)));
   const { header, sections } = splitSections(original);
   return [header, ...sections.map(({ lines }) => lines)]
-    .flatMap(joinWrappedLines)
+    .flatMap((lines) => joinWrappedLines(lines))
     .filter((line) =>
       wordsOf(findDateRange(line)?.rest ?? line).some(
         (word) => !kept.has(word) && !DROPPED_ON_PURPOSE.has(word),

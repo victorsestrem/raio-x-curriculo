@@ -114,7 +114,7 @@ export function buildResumeDocument(
     work: () => {
       for (const job of resume.work) {
         addEntry([job.position, job.name, job.location], job, {
-          paragraphs: [job.summary],
+          paragraphs: job.summary?.split('\n'),
           bullets: job.highlights,
         });
       }
@@ -130,7 +130,9 @@ export function buildResumeDocument(
     },
     languages: () => {
       for (const { language: name, fluency } of resume.languages) {
-        add('paragraph', [name, fluency].filter(Boolean).join(' — '));
+        // A level with a comma in it would read as two languages.
+        const level = fluency?.includes(',') ? ` (${fluency})` : fluency && ` — ${fluency}`;
+        add('paragraph', `${name}${level ?? ''}`);
       }
     },
     certificates: () => {
@@ -154,16 +156,21 @@ export function buildResumeDocument(
       for (const block of unclassified.filter(isLeftOf(kind))) addLines(block.lines);
     });
   }
+  // What is left keeps its own title; blocks with the same one are one section, the untitled last.
   const placed = new Set(SECTION_ORDER.flatMap((kind) => unclassified.filter(isLeftOf(kind))));
-  for (const block of unclassified) {
-    if (block.heading === undefined || placed.has(block)) continue;
-    addSection(translateOtherHeading(cleanText(block.heading), language), () => {
-      addLines(block.lines);
+  const lastTitle = OTHER_TEXT_TITLE[language];
+  const others = unclassified
+    .filter((block) => !placed.has(block))
+    .map(({ heading, lines }) => ({
+      lines,
+      title: heading ? translateOtherHeading(cleanText(heading), language) : lastTitle,
+    }));
+  const titles = new Set(others.map(({ title }) => title));
+  for (const title of [...[...titles].filter((title) => title !== lastTitle), lastTitle]) {
+    addSection(title, () => {
+      for (const block of others) if (block.title === title) addLines(block.lines);
     });
   }
-  addSection(OTHER_TEXT_TITLE[language], () => {
-    for (const block of unclassified) if (block.heading === undefined) addLines(block.lines);
-  });
 
   const title = cleanText(basics.name ?? '');
   return {
@@ -173,7 +180,7 @@ export function buildResumeDocument(
 }
 
 interface Details {
-  readonly paragraphs?: readonly (string | undefined)[] | undefined;
+  readonly paragraphs?: readonly string[] | undefined;
   readonly bullets?: readonly string[] | undefined;
 }
 

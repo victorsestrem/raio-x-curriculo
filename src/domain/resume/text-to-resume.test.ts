@@ -328,3 +328,60 @@ describe('textToResume — text that has no field is kept', () => {
     expect(resume.work[0]).toMatchObject({ position: 'Vendedora', summary: text });
   });
 });
+
+describe('textToResume — lists and places that hold a comma', () => {
+  it('does not cut an item at a comma inside parentheses', () => {
+    const { resume } = textToResume([
+      'Skills',
+      'Languages: Go, Python; Tools: Excel (macros, VBA), Terraform',
+      'Languages',
+      'English (native), Portuguese (B2, conversational)',
+    ]);
+    expect(resume.skills).toEqual([
+      { name: 'Languages', keywords: ['Go', 'Python'] },
+      { name: 'Tools', keywords: ['Excel (macros, VBA)', 'Terraform'] },
+    ]);
+    expect(resume.languages).toEqual([
+      { language: 'English', fluency: 'native' },
+      { language: 'Portuguese', fluency: 'B2, conversational' },
+    ]);
+  });
+
+  it('finds the degree below the school and its city', () => {
+    const { resume } = textToResume([
+      'Education',
+      'University of Example, Austin, TX',
+      'Master of Science in Computer Science, GPA: 3.8',
+      '2015 – 2017',
+    ]);
+    expect(resume.education[0]).toMatchObject({
+      institution: 'University of Example',
+      degree: 'Master of Science in Computer Science',
+      courses: ['Austin, TX, GPA: 3.8'],
+    });
+  });
+
+  it('leaves the word before the dates out of the title, and paragraphs apart', () => {
+    const { resume } = textToResume([
+      'Experiência',
+      'Loja Exemplo (fictícia)',
+      'Vendedora',
+      'Período: 01/2018 a 12/2022',
+      'Equipe de três pessoas',
+      'Atendimento ao cliente e controle do caixa em duas lojas do centro da cidade, com metas.',
+      'Também cuidei do estoque.',
+    ]);
+    expect(resume.work).toEqual([
+      {
+        position: 'Loja Exemplo (fictícia)',
+        name: 'Vendedora',
+        startDate: '2018-01',
+        endDate: '2022-12',
+        summary:
+          'Equipe de três pessoas\nAtendimento ao cliente e controle do caixa em duas lojas do ' +
+          'centro da cidade, com metas. Também cuidei do estoque.',
+        highlights: [],
+      },
+    ]);
+  });
+});
