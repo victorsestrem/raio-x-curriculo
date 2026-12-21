@@ -35,11 +35,12 @@ export const SUMMARY_ID = 'summary';
 const bulletId = (job: number, bullet: number) => `w${String(job)}.${String(bullet)}`;
 
 /** Builds what is sent to the AI. Pure: the same resume always gives the same source. */
-export function buildRewriteSource({ resume }: ParsedResume): RewriteSource {
+export function buildRewriteSource(parsed: ParsedResume): RewriteSource {
+  const { resume } = parsed;
   const { basics } = resume;
   // The strictest rules of both formats: personal data never goes to the AI, in any format.
   const personalData = createPersonalDataFilter('US');
-  const names = nameVariants(basics.name);
+  const names = nameVariants(nameWords(parsed));
   const clean = (text: string | undefined): string => {
     if (!text) return '';
     let rest = scrubOutgoingText(personalData.strip(text, { loose: false }));
@@ -175,14 +176,31 @@ const NAME_PARTICLES = new Set([
 ]);
 
 /**
+ * The words of the person's name. When the reader did not find the name, they come from the first
+ * line of the header, before " - ", "|" or "–" ("Ana Souza - Analista de BI"), and from the e-mail
+ * before the "@" ("ana.souza@…"): both lists are cut.
+ */
+function nameWords({ resume, unclassified }: ParsedResume): string[] {
+  const { name, email } = resume.basics;
+  const header = unclassified
+    .find((block) => block.heading === undefined)
+    ?.lines.find((line) => line.trim() !== '');
+  const fromHeader = name ?? header?.split(/\s[-–]\s|\|/u)[0] ?? '';
+  const fromEmail = (email?.split('@')[0] ?? '')
+    .split(/[._+\d-]+/u)
+    .filter((part) => part.length >= 3)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase());
+  return [...fromHeader.split(/[\s.,]+/u), ...fromEmail].filter(
+    (word) => word.length >= 2 && !NAME_PARTICLES.has(word.toLowerCase()),
+  );
+}
+
+/**
  * The person's name, word by word, as a name is written (capitalized or in capitals), so "Fulana de
  * Tal" goes even when the resume's name is "Fulana Maria de Tal". The same word in lowercase stays
  * ("tal"); a company that shares a word with the person's name loses it, a price paid on purpose.
  */
-function nameVariants(name: string | undefined): RegExp[] {
-  const words = (name ?? '')
-    .split(/[\s.,]+/u)
-    .filter((word) => word.length >= 2 && !NAME_PARTICLES.has(word.toLowerCase()));
+function nameVariants(words: readonly string[]): RegExp[] {
   return [...new Set(words)].map((word) => {
     const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(

@@ -103,6 +103,20 @@ describe('buildRewriteSource', () => {
     expect(resumeFacts(parsed)).toContain('Portfólio em github.com/fulana-example');
   });
 
+  it('finds the name in the header and the e-mail when the reader did not', () => {
+    const nameless: ParsedResume = {
+      resume: resumeSchema.parse({
+        basics: { email: 'ana.souza@example.com', summary: 'Ana Souza é Analista de BI. SOUZA' },
+        work: [{ position: 'Analista', name: 'Mercado Exemplo', highlights: ['Painéis da Ana'] }],
+      }),
+      unclassified: [{ lines: ['', 'Ana Souza - Analista de BI'] }],
+    };
+    const source = buildRewriteSource(nameless);
+    expect(source.summary.text).toBe('é Analista de BI.');
+    expect(source.experiences[0]?.bullets[0]?.text).toBe('Painéis da');
+    expect(source.experiences[0]?.title).toContain('Analista');
+  });
+
   it('counts the dates of jobs, courses, projects and certificates as facts', () => {
     const dated: ParsedResume = {
       resume: resumeSchema.parse({
