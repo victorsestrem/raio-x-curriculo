@@ -94,11 +94,22 @@ leitura de volta pelo pdf.js. Vence a que passar com menos peso.
 | **OpenRouter** (recomendado) | botão **Conectar** — login OAuth PKCE, devolve a chave da pessoa, sem registrar app | sim (CORS `*`, testado) |
 | Anthropic | colar a chave | sim, com o header `anthropic-dangerous-direct-browser-access` |
 | OpenAI | colar a chave | sim (CORS testado) |
-| Google Gemini | colar a chave | sim no endpoint nativo; o compatível com OpenAI tem relato de erro |
+| **Groq** (plano grátis) | colar a chave | sim (CORS `*`, testado em 21/12/2026) |
+| Google Gemini (**só chave paga**) | colar a chave | sim no endpoint nativo; o compatível com OpenAI tem relato de erro |
+
+**IA grátis (Victor, 21/12/2026, "Conta de cada pessoa"):** nenhuma chave nossa. Três caminhos:
+1. **Copiar o pedido pronto** — sem chave: o site monta o texto (currículo, vaga e a regra "não
+   invente nada") e a pessoa cola no ChatGPT, Claude ou Gemini dela.
+2. **OpenRouter com modelos grátis** — 50 pedidos por dia por pessoa sem comprar crédito; conferir na
+   fase 6 quais provedores grátis treinam com os dados e deixar isso escrito na tela.
+3. **Groq** — conta grátis da pessoa.
+
+O Gemini grátis fica de fora: os termos dizem que o conteúdo melhora produtos do Google, pode ser lido
+por pessoas e não deve ter dado pessoal. A tela avisa isso ao lado do campo.
 
 - A chave fica **só na memória da aba** por padrão; "lembrar neste navegador" é opção explícita.
   Nunca vai para o repositório, nunca para servidor nosso (não existe servidor nosso).
-- CSP da página: `connect-src` só para os 4 domínios de IA. Nada de analytics nem script de fora.
+- CSP da página: `connect-src` só para os domínios de IA da tabela (o do Groq entra na fase 6). Nada de analytics nem script de fora.
 - Sem chave, tudo que não é reescrita funciona.
 
 ## 6. Modelos BR e US (fontes)
@@ -133,7 +144,8 @@ leitura de volta pelo pdf.js. Vence a que passar com menos peso.
 | 3 | Aderência + nota (sem IA) | testes de domínio verdes |
 | 4 | Robô de RH / ATS | checagens com casos bons e ruins |
 | 5 | Exportar Word e PDF, BR e US | arquivo gerado é relido pelo pdf.js com o mesmo texto |
-| 6 | IA: OpenRouter + 3 chaves coladas, reescrita sem inventar | e2e com provedor falso; teste "não inventa" |
+| 6 | IA: copiar o pedido pronto, OpenRouter (com modelos grátis) e chaves coladas (Groq, Anthropic, OpenAI, Gemini pago), reescrita sem inventar | e2e com provedor falso; teste "não inventa" |
+| 6b | Sem IA (Victor, 21/12/2026, "As duas primeiras"): revisor de frases (frase sem verbo de ação, sem número ou longa demais) e perguntas de entrevista a partir do que falta na vaga | testes de domínio com casos bons e ruins |
 | 7 | Acabamento: 24 tamanhos, acessibilidade, README com GIF | laudos do `/ui-ux` passando |
 | 8 | Auditoria completa: QA, pentest, retest, responsividade nos 24 tamanhos, vulnerabilidades e dependências, revisão do inglês do repositório por nativo, arquitetura e otimização de código (skill `slabs-qa`, laudo com retest) | laudo do `slabs-qa` com retest, sem achado aberto que bloqueie |
 | 9 | Lançamento: Pages no ar + rascunho do post do LinkedIn (depende da fase 8 aprovada) | fase 8 aprovada e "sim" do Victor |
