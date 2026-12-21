@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { matchResumeToJob, type MatchReport } from '../../application/match-resume-to-job';
 import type { ParsedResume, ParseResume, ParseResumeResult } from '../../application/parse-resume';
-import type { ResumeFormatChoice } from '../../application/resume-formats';
+import type { ResumeFormat, ResumeFormatChoice } from '../../application/resume-formats';
 import { MATCH_ERROR_MESSAGES } from '../match-messages';
 import { splitFirstSentence } from '../resume-messages';
 import { AiKeyBox } from './AiKeyBox';
@@ -12,6 +12,7 @@ import { ResumeDropZone } from './ResumeDropZone';
 
 interface EntryFormProps {
   readonly formatChoice: ResumeFormatChoice;
+  readonly onFormat: (format: ResumeFormat) => void;
   readonly parseResume?: ParseResume | undefined;
   /** Receives the result of "Ver meu raio-x", or `undefined` when there is none to show. */
   readonly onReport?: ((report: MatchReport | undefined) => void) | undefined;
@@ -27,6 +28,7 @@ interface EntryFormProps {
  */
 export function EntryForm({
   formatChoice,
+  onFormat,
   parseResume,
   onReport,
   onRead,
@@ -80,7 +82,11 @@ export function EntryForm({
       </div>
 
       <div className={`${stepClass} gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] sm:gap-8`}>
-        <FormatPicker formats={formatChoice.formats} defaultFormat={formatChoice.selected} />
+        <FormatPicker
+          formats={formatChoice.formats}
+          selected={formatChoice.selected}
+          onSelect={onFormat}
+        />
         <AiKeyBox />
       </div>
 

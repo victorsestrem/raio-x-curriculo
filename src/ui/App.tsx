@@ -1,16 +1,28 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { checkAtsReadability } from '../application/check-ats-readability';
+import type { ExportResume } from '../application/export-resume';
 import { listResumeLines, type MatchReport } from '../application/match-resume-to-job';
 import type { ParseResume, ParseResumeResult } from '../application/parse-resume';
-import { getResumeFormatChoice } from '../application/resume-formats';
+import { getResumeFormatChoice, type ResumeFormat } from '../application/resume-formats';
 import { atsNote } from './ats-messages';
 import { AtsCard } from './components/AtsCard';
 import { EntryForm } from './components/EntryForm';
+import { DownloadUnavailable } from './components/DownloadUnavailable';
 import { FeatureList } from './components/FeatureList';
 import { HighlightedResume, MatchSummary } from './components/MatchResult';
 import { ResumePreview } from './components/ResumePreview';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
+
+// Only useful after a resume is read, so the entry page does not carry it. If it does not load (the
+// connection dropped, or a new version was published), the rest of the page keeps working.
+const DownloadCard = lazy(async () => {
+  try {
+    return { default: (await import('./components/DownloadCard')).DownloadCard };
+  } catch {
+    return { default: DownloadUnavailable };
+  }
+});
 
 // Phones in landscape and other short screens: a smaller hero so the form starts sooner.
 const shortScreen = '[@media(max-height:500px)_and_(max-width:1023px)]';
@@ -18,14 +30,17 @@ const shortScreen = '[@media(max-height:500px)_and_(max-width:1023px)]';
 interface AppProps {
   /** Wired in `main.tsx` (the composition root). Absent when the page is prerendered at build time. */
   readonly parseResume?: ParseResume;
+  readonly exportResume?: ExportResume;
 }
 
-export function App({ parseResume }: AppProps) {
-  const formatChoice = getResumeFormatChoice();
+export function App({ parseResume, exportResume }: AppProps) {
+  const [format, setFormat] = useState<ResumeFormat>();
+  const formatChoice = getResumeFormatChoice(format);
   const [report, setReport] = useState<MatchReport>();
   const [read, setRead] = useState<ParseResumeResult | 'reading'>();
   // A PDF made of images has no resume to show or match, but its document explains the problem.
-  const document = read && read !== 'reading' && 'document' in read ? read.document : undefined;
+  const readDocument = read && read !== 'reading' && 'document' in read ? read : undefined;
+  const document = readDocument?.document;
   const atsReport = useMemo(() => document && checkAtsReadability(document), [document]);
   const parsed = read && read !== 'reading' && read.ok ? read.parsed : undefined;
   const readLines = useMemo(() => parsed && listResumeLines(parsed), [parsed]);
@@ -55,6 +70,7 @@ export function App({ parseResume }: AppProps) {
             </p>
             <EntryForm
               formatChoice={formatChoice}
+              onFormat={setFormat}
               parseResume={parseResume}
               onReport={setReport}
               onRead={setRead}
@@ -62,6 +78,15 @@ export function App({ parseResume }: AppProps) {
             />
             {report && <MatchSummary report={report} />}
             {atsReport && <AtsCard report={atsReport} />}
+            {readDocument && exportResume && (
+              <Suspense>
+                <DownloadCard
+                  read={readDocument}
+                  format={formatChoice.selected}
+                  exportResume={exportResume}
+                />
+              </Suspense>
+            )}
           </div>
           {/* Once read, the user's own resume takes the example's place: never two resumes. */}
           {resumeLines ? (

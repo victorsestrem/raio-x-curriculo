@@ -37,8 +37,8 @@ export function unclassifiedMessage(summary: ResumeSummary): string | undefined 
   const n = summary.unclassifiedCount;
   if (n === 0) return undefined;
   return n === 1
-    ? '1 trecho ficou guardado sem seção; ele entra na análise.'
-    : `${String(n)} trechos ficaram guardados sem seção; eles entram na análise.`;
+    ? '1 trecho ficou guardado sem seção; ele entra na análise e no arquivo para baixar.'
+    : `${String(n)} trechos ficaram guardados sem seção; eles entram na análise e no arquivo para baixar.`;
 }
 
 /** "Este PDF tem mais de 10 páginas. Um currículo…" → the first sentence and the rest. */

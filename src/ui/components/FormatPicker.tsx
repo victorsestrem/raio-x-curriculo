@@ -1,17 +1,14 @@
 import type { ResumeFormat } from '../../application/resume-formats';
+import { FORMAT_LABELS } from '../export-messages';
 import { controlHeight, labelClass } from './button-styles';
-
-const FORMAT_LABELS: Readonly<Record<ResumeFormat, string>> = {
-  BR: 'Brasil',
-  US: 'EUA',
-};
 
 interface FormatPickerProps {
   readonly formats: readonly ResumeFormat[];
-  readonly defaultFormat: ResumeFormat;
+  readonly selected: ResumeFormat;
+  readonly onSelect: (format: ResumeFormat) => void;
 }
 
-export function FormatPicker({ formats, defaultFormat }: FormatPickerProps) {
+export function FormatPicker({ formats, selected, onSelect }: FormatPickerProps) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className={labelClass}>Modelo</legend>
@@ -25,7 +22,10 @@ export function FormatPicker({ formats, defaultFormat }: FormatPickerProps) {
                 name="format"
                 id={id}
                 value={format}
-                defaultChecked={format === defaultFormat}
+                checked={format === selected}
+                onChange={() => {
+                  onSelect(format);
+                }}
                 className="peer visually-hidden"
               />
               <label
