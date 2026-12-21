@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import type { AtsReport } from '../application/check-ats-readability';
 import type { MatchReport } from '../application/match-resume-to-job';
 import type { ParseResume } from '../application/parse-resume';
 import { getResumeFormatChoice } from '../application/resume-formats';
+import { AtsCard } from './components/AtsCard';
 import { EntryForm } from './components/EntryForm';
 import { FeatureList } from './components/FeatureList';
 import { HighlightedResume, MatchSummary } from './components/MatchResult';
@@ -20,6 +22,7 @@ interface AppProps {
 export function App({ parseResume }: AppProps) {
   const formatChoice = getResumeFormatChoice();
   const [report, setReport] = useState<MatchReport>();
+  const [atsReport, setAtsReport] = useState<AtsReport>();
 
   return (
     <div className="mx-auto max-w-[1240px] pr-[max(var(--gutter),env(safe-area-inset-right))] pl-[max(var(--gutter),env(safe-area-inset-left))]">
@@ -43,8 +46,14 @@ export function App({ parseResume }: AppProps) {
             <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-soft sm:text-base">
               Compare com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler.
             </p>
-            <EntryForm formatChoice={formatChoice} parseResume={parseResume} onReport={setReport} />
+            <EntryForm
+              formatChoice={formatChoice}
+              parseResume={parseResume}
+              onReport={setReport}
+              onAtsReport={setAtsReport}
+            />
             {report && <MatchSummary report={report} />}
+            {atsReport && <AtsCard report={atsReport} />}
           </div>
           {/* With a result, the user's own resume takes the example's place: never two resumes. */}
           {report ? <HighlightedResume lines={report.resume} /> : <ResumePreview />}

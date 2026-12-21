@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import type { ParsedResume, ParseResume, ResumeSummary } from '../../application/parse-resume';
+import type { ParseResume, ParseResumeResult, ResumeSummary } from '../../application/parse-resume';
 import {
   PARSE_ERROR_MESSAGES,
   splitFirstSentence,
@@ -21,8 +21,8 @@ type ReadState =
 interface ResumeDropZoneProps {
   /** Absent while the page is prerendered at build time; the browser build always passes it. */
   readonly parseResume?: ParseResume | undefined;
-  /** Told when a read starts (`'reading'`), ends well (the resume) or fails (`undefined`). */
-  readonly onResumeChange?: ((resume: ParsedResume | 'reading' | undefined) => void) | undefined;
+  /** Told when a read starts (`'reading'`) and how it ended. */
+  readonly onRead?: ((read: ParseResumeResult | 'reading') => void) | undefined;
 }
 
 /**
@@ -30,7 +30,7 @@ interface ResumeDropZoneProps {
  * (transparent), so clicking anywhere or dropping a file onto it uses the browser's own
  * behavior. The file is read right away, in the browser, and a short summary is shown.
  */
-export function ResumeDropZone({ parseResume, onResumeChange }: ResumeDropZoneProps) {
+export function ResumeDropZone({ parseResume, onRead }: ResumeDropZoneProps) {
   const [state, setState] = useState<ReadState>({ status: 'idle' });
   // A newer file wins: the answer for an older one that arrives late is ignored.
   const latestRead = useRef(0);
@@ -45,10 +45,10 @@ export function ResumeDropZone({ parseResume, onResumeChange }: ResumeDropZonePr
 
     const read = ++latestRead.current;
     setState({ status: 'reading', fileName: file.name });
-    onResumeChange?.('reading');
+    onRead?.('reading');
     const result = await parseResume(file);
     if (read !== latestRead.current) return;
-    onResumeChange?.(result.ok ? result.parsed : undefined);
+    onRead?.(result);
     setState(
       result.ok
         ? { status: 'done', summary: result.summary }

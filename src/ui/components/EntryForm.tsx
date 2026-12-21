@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { checkAtsReadability, type AtsReport } from '../../application/check-ats-readability';
 import { matchResumeToJob, type MatchReport } from '../../application/match-resume-to-job';
-import type { ParsedResume, ParseResume } from '../../application/parse-resume';
+import type { ParsedResume, ParseResume, ParseResumeResult } from '../../application/parse-resume';
 import type { ResumeFormatChoice } from '../../application/resume-formats';
 import { MATCH_ERROR_MESSAGES } from '../match-messages';
 import { splitFirstSentence } from '../resume-messages';
@@ -15,18 +16,24 @@ interface EntryFormProps {
   readonly parseResume?: ParseResume | undefined;
   /** Receives the result of "Ver meu raio-x", or `undefined` when there is none to show. */
   readonly onReport?: ((report: MatchReport | undefined) => void) | undefined;
+  /** Receives the ATS check as soon as a resume is read, or `undefined` while there is none. */
+  readonly onAtsReport?: ((report: AtsReport | undefined) => void) | undefined;
 }
 
 /**
- * Entry form. The resume is read as soon as it is chosen; "Ver meu raio-x" compares it with the
+ * Entry form. The resume is read, and checked for ATS trouble, as soon as it is chosen; "Ver meu raio-x" compares it with the
  * pasted job, here in the browser, and hands the report up. A missing piece gets an amber note.
  */
-export function EntryForm({ formatChoice, parseResume, onReport }: EntryFormProps) {
+export function EntryForm({ formatChoice, parseResume, onReport, onAtsReport }: EntryFormProps) {
   const [resume, setResume] = useState<ParsedResume | 'reading'>();
   const [problem, setProblem] = useState<string>();
 
-  function handleResumeChange(next: ParsedResume | 'reading' | undefined) {
-    setResume(next);
+  function handleRead(read: ParseResumeResult | 'reading') {
+    if (read === 'reading') setResume(read);
+    else setResume(read.ok ? read.parsed : undefined);
+    // A PDF made of images has no resume to match, but its document still explains the problem.
+    const document = read !== 'reading' && 'document' in read ? read.document : undefined;
+    onAtsReport?.(document && checkAtsReadability(document));
     // A note about the previous state ("choose your resume first") and a result for the previous
     // resume would both be stale.
     setProblem(undefined);
@@ -52,7 +59,7 @@ export function EntryForm({ formatChoice, parseResume, onReport }: EntryFormProp
       onSubmit={handleSubmit}
       className="mt-[clamp(24px,2.6vw,32px)] grid gap-[clamp(20px,2vw,24px)] rounded-card border border-line bg-paper p-[clamp(18px,2.2vw,28px)] shadow-card"
     >
-      <ResumeDropZone parseResume={parseResume} onResumeChange={handleResumeChange} />
+      <ResumeDropZone parseResume={parseResume} onRead={handleRead} />
 
       <div className={stepClass}>
         <label className={labelClass} htmlFor="job-description">
