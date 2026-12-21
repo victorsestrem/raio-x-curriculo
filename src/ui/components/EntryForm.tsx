@@ -1,6 +1,9 @@
-import type { FormEvent } from 'react';
-import type { ParseResume } from '../../application/parse-resume';
+import { useState, type FormEvent } from 'react';
+import { matchResumeToJob, type MatchReport } from '../../application/match-resume-to-job';
+import type { ParsedResume, ParseResume } from '../../application/parse-resume';
 import type { ResumeFormatChoice } from '../../application/resume-formats';
+import { MATCH_ERROR_MESSAGES } from '../match-messages';
+import { splitFirstSentence } from '../resume-messages';
 import { AiKeyBox } from './AiKeyBox';
 import { buttonClass, fieldClass, labelClass, stepClass } from './button-styles';
 import { FormatPicker } from './FormatPicker';
@@ -10,15 +13,37 @@ import { ResumeDropZone } from './ResumeDropZone';
 interface EntryFormProps {
   readonly formatChoice: ResumeFormatChoice;
   readonly parseResume?: ParseResume | undefined;
+  /** Receives the result of "Ver meu raio-x", or `undefined` when there is none to show. */
+  readonly onReport?: ((report: MatchReport | undefined) => void) | undefined;
 }
 
 /**
- * Entry form. The resume is read as soon as it is chosen (phase 2); the analysis behind
- * "Ver meu raio-x" arrives in phase 3, so submitting does nothing yet.
+ * Entry form. The resume is read as soon as it is chosen; "Ver meu raio-x" compares it with the
+ * pasted job, here in the browser, and hands the report up. A missing piece gets an amber note.
  */
-export function EntryForm({ formatChoice, parseResume }: EntryFormProps) {
+export function EntryForm({ formatChoice, parseResume, onReport }: EntryFormProps) {
+  const [resume, setResume] = useState<ParsedResume | 'reading'>();
+  const [problem, setProblem] = useState<string>();
+
+  function handleResumeChange(next: ParsedResume | 'reading' | undefined) {
+    setResume(next);
+    // A note about the previous state ("choose your resume first") and a result for the previous
+    // resume would both be stale.
+    setProblem(undefined);
+    onReport?.(undefined);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const jobText = new FormData(event.currentTarget).get('jobDescription');
+    const outcome =
+      resume === undefined
+        ? ({ ok: false, error: 'no-resume' } as const)
+        : resume === 'reading'
+          ? ({ ok: false, error: 'reading' } as const)
+          : matchResumeToJob(resume, typeof jobText === 'string' ? jobText : '');
+    setProblem(outcome.ok ? undefined : MATCH_ERROR_MESSAGES[outcome.error]);
+    onReport?.(outcome.ok ? outcome.report : undefined);
   }
 
   return (
@@ -27,7 +52,7 @@ export function EntryForm({ formatChoice, parseResume }: EntryFormProps) {
       onSubmit={handleSubmit}
       className="mt-[clamp(24px,2.6vw,32px)] grid gap-[clamp(20px,2vw,24px)] rounded-card border border-line bg-paper p-[clamp(18px,2.2vw,28px)] shadow-card"
     >
-      <ResumeDropZone parseResume={parseResume} />
+      <ResumeDropZone parseResume={parseResume} onResumeChange={handleResumeChange} />
 
       <div className={stepClass}>
         <label className={labelClass} htmlFor="job-description">
@@ -47,6 +72,8 @@ export function EntryForm({ formatChoice, parseResume }: EntryFormProps) {
         <AiKeyBox />
       </div>
 
+      {problem !== undefined && <ProblemNote message={problem} />}
+
       {/* Action band: the privacy note on the left, the one accent button on the right. */}
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-line pt-[clamp(16px,2vw,22px)] sm:flex-row-reverse">
         <button type="submit" className={`${buttonClass('blue', 'lg')} max-sm:w-full`}>
@@ -59,5 +86,19 @@ export function EntryForm({ formatChoice, parseResume }: EntryFormProps) {
         </p>
       </div>
     </form>
+  );
+}
+
+/** Why there is no result yet, in the light amber box the drop zone uses for errors. */
+function ProblemNote({ message }: { readonly message: string }) {
+  const [lead, rest] = splitFirstSentence(message);
+  return (
+    <p
+      role="alert"
+      className="-mb-1 rounded-control border border-amber/25 bg-amber-bg px-3.5 py-3 text-sm leading-snug break-words text-amber"
+    >
+      <strong className="font-semibold">{lead}</strong>
+      {rest && ` ${rest}`}
+    </p>
   );
 }

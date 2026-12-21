@@ -1,7 +1,10 @@
+import { useState } from 'react';
+import type { MatchReport } from '../application/match-resume-to-job';
 import type { ParseResume } from '../application/parse-resume';
 import { getResumeFormatChoice } from '../application/resume-formats';
 import { EntryForm } from './components/EntryForm';
 import { FeatureList } from './components/FeatureList';
+import { HighlightedResume, MatchSummary } from './components/MatchResult';
 import { ResumePreview } from './components/ResumePreview';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
@@ -16,6 +19,7 @@ interface AppProps {
 
 export function App({ parseResume }: AppProps) {
   const formatChoice = getResumeFormatChoice();
+  const [report, setReport] = useState<MatchReport>();
 
   return (
     <div className="mx-auto max-w-[1240px] pr-[max(var(--gutter),env(safe-area-inset-right))] pl-[max(var(--gutter),env(safe-area-inset-left))]">
@@ -39,9 +43,11 @@ export function App({ parseResume }: AppProps) {
             <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-soft sm:text-base">
               Compare com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler.
             </p>
-            <EntryForm formatChoice={formatChoice} parseResume={parseResume} />
+            <EntryForm formatChoice={formatChoice} parseResume={parseResume} onReport={setReport} />
+            {report && <MatchSummary report={report} />}
           </div>
-          <ResumePreview />
+          {/* With a result, the user's own resume takes the example's place: never two resumes. */}
+          {report ? <HighlightedResume lines={report.resume} /> : <ResumePreview />}
         </section>
         <FeatureList />
       </main>

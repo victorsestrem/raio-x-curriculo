@@ -1,6 +1,11 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import type { ParseResume, ResumeSummary } from '../../application/parse-resume';
-import { PARSE_ERROR_MESSAGES, summaryMessage, unclassifiedMessage } from '../resume-messages';
+import type { ParsedResume, ParseResume, ResumeSummary } from '../../application/parse-resume';
+import {
+  PARSE_ERROR_MESSAGES,
+  splitFirstSentence,
+  summaryMessage,
+  unclassifiedMessage,
+} from '../resume-messages';
 import { buttonClass, labelClass, stepClass } from './button-styles';
 import { UploadIcon } from './icons';
 
@@ -16,6 +21,8 @@ type ReadState =
 interface ResumeDropZoneProps {
   /** Absent while the page is prerendered at build time; the browser build always passes it. */
   readonly parseResume?: ParseResume | undefined;
+  /** Told when a read starts (`'reading'`), ends well (the resume) or fails (`undefined`). */
+  readonly onResumeChange?: ((resume: ParsedResume | 'reading' | undefined) => void) | undefined;
 }
 
 /**
@@ -23,7 +30,7 @@ interface ResumeDropZoneProps {
  * (transparent), so clicking anywhere or dropping a file onto it uses the browser's own
  * behavior. The file is read right away, in the browser, and a short summary is shown.
  */
-export function ResumeDropZone({ parseResume }: ResumeDropZoneProps) {
+export function ResumeDropZone({ parseResume, onResumeChange }: ResumeDropZoneProps) {
   const [state, setState] = useState<ReadState>({ status: 'idle' });
   // A newer file wins: the answer for an older one that arrives late is ignored.
   const latestRead = useRef(0);
@@ -38,8 +45,10 @@ export function ResumeDropZone({ parseResume }: ResumeDropZoneProps) {
 
     const read = ++latestRead.current;
     setState({ status: 'reading', fileName: file.name });
+    onResumeChange?.('reading');
     const result = await parseResume(file);
     if (read !== latestRead.current) return;
+    onResumeChange?.(result.ok ? result.parsed : undefined);
     setState(
       result.ok
         ? { status: 'done', summary: result.summary }
@@ -89,12 +98,6 @@ const statusClass = {
   done: 'border-line bg-paper text-ink shadow-card',
   error: 'border-amber/25 bg-amber-bg text-amber',
 } as const;
-
-/** "Este PDF tem mais de 10 páginas. Um currículo…" → the first sentence and the rest. */
-function splitFirstSentence(message: string): readonly [string, string] {
-  const end = message.search(/\.\s/u);
-  return end === -1 ? [message, ''] : [message.slice(0, end + 1), message.slice(end + 2)];
-}
 
 /** Live region: screen readers announce "reading" and the result without moving focus. */
 function ReadStatus({ state }: { readonly state: ReadState }) {
