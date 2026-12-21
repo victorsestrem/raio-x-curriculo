@@ -22,6 +22,12 @@ describe('personal data in the American format', () => {
     ['SSN: 000-00-0000', '', ['taxId']],
     ['Brasileira, 35 anos, casada, Curitiba', 'Brasileira, Curitiba', ['age', 'maritalStatus']],
     ['CNH B | Solteira', 'CNH B', ['maritalStatus']],
+    ['Estado Civil: União estável', '', ['maritalStatus']],
+    ['Born in 1990', '', ['birthDate']],
+    ['Nascido em 1990 | Curitiba', 'Curitiba', ['birthDate']],
+    ['Data de nascimento: 05/1990', '', ['birthDate']],
+    ['R.G. 00.000.000-0', '', ['nationalId']],
+    ['Nome social: Fulana. Idade: 35', 'Nome social: Fulana.', ['age']],
   ])('%s → "%s"', (line, text, fields) => {
     expect(strip(line, 'US')).toEqual({ text, fields });
   });
@@ -30,6 +36,12 @@ describe('personal data in the American format', () => {
     'Analista com 5 anos de experiência',
     'Gerente há 12 anos',
     'Startup nascida em 2015',
+    'Startup nascida em 1999',
+    'Java, 10 anos',
+    'SQL, 15 anos',
+    'Ticket age: 5 days',
+    'Age: 30 days',
+    'Average age: 35',
     'Average age of 35 in the team',
     'Single sign-on for 300 users',
     'Reduzi o prazo de 10 para 2 dias (RG do cliente em 1 passo)',

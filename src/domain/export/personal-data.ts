@@ -23,6 +23,11 @@ const NUMBER = '\\s*(?:n[º°o.]{0,2})?\\s*[:–-]?\\s*';
 const word = (pattern: string) =>
   new RegExp(`(?<![\\p{L}\\d])(?:${pattern})(?![\\p{L}\\d])`, 'giu');
 
+/** People also write only the year, or the month and the year, they were born in. */
+const BIRTH_YEAR = '(?:\\d{1,2}[/.-]|\\p{L}{3,9}\\.?\\s+(?:de\\s+)?)?(?:19\\d{2}|200\\d)';
+/** Where a label can start: "Age: 35", but not "Ticket age: 5 days". */
+const PIECE_START = '(?<=^|[|·•,;.(/–—-]\\s{0,3})';
+
 /** Data with its label, or with a shape nothing else has. Every repeat is capped. */
 const LABELED: readonly (readonly [PersonalDataField, RegExp])[] = [
   [
@@ -31,28 +36,48 @@ const LABELED: readonly (readonly [PersonalDataField, RegExp])[] = [
       `(?:data de nascimento|nascimento|nascid[oa] em|date of birth|birth ?date|d\\.?o\\.?b\\.?|born(?: on)?)\\s*[:–-]?\\s*${DAY_DATE}`,
     ),
   ],
-  ['age', word('(?:idade|age)\\s*:\\s*\\d{1,2}(?:\\s+(?:anos|years old|years))?')],
+  [
+    'birthDate',
+    word(
+      `${PIECE_START}(?:data de nascimento|nascimento|nascid[oa] em|date of birth|birth ?date|d\\.?o\\.?b\\.?|born(?: in)?)\\s*[:–-]?\\s*${BIRTH_YEAR}`,
+    ),
+  ],
+  [
+    'age',
+    word(
+      `${PIECE_START}(?:idade|age)\\s*:\\s*\\d{2}(?:\\s+(?:anos|years old|years))?(?!\\s*(?:%|dias|days|mes|month|hor|hour|min))`,
+    ),
+  ],
   [
     'maritalStatus',
-    word('(?:estado civil|marital status)\\s*[:–-]?\\s*\\p{L}{4,14}(?:\\s?\\(a\\))?'),
+    word(
+      '(?:estado civil|marital status)\\s*[:–-]?\\s*(?:uni[ãa]o est[áa]vel|\\p{L}{4,14}(?:\\s?\\(a\\))?)',
+    ),
   ],
-  ['taxId', word(`cpf${NUMBER}[\\d.-]{11,14}`)],
+  ['taxId', word(`c\\.?p\\.?f\\.?${NUMBER}[\\d.-]{11,14}`)],
   ['taxId', word('\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}')],
   ['taxId', word(`(?:ssn|social security(?: number)?)${NUMBER}\\d{3}-?\\d{2}-?\\d{4}`)],
   [
     'nationalId',
-    word(`rg${NUMBER}\\d[\\d.]{4,11}(?:-?[\\dx])?(?:\\s+ssp(?:\\s?[/-]\\s?\\p{L}{2})?)?`),
+    word(`r\\.?g\\.?${NUMBER}\\d[\\d.]{4,11}(?:-?[\\dx])?(?:\\s+ssp(?:\\s?[/-]\\s?\\p{L}{2})?)?`),
   ],
 ];
 
 /** The same data with no label: a whole piece between separators, and nothing else in it. */
 const LOOSE: readonly (readonly [PersonalDataField, RegExp])[] = [
-  ['age', /^\d{2} (?:anos|years old)(?: de idade)?$/i],
+  ['age', /^\d{2} (?:anos de idade|years old)$/i],
   [
     'maritalStatus',
-    /^(?:solteir|casad|divorciad|separad|viúv)[oa](?:\(a\))?$|^(?:single|married|divorced|widowed)$/i,
+    /^(?:solteir|casad|divorciad|separad|viúv)[oa](?:\(a\))?$|^uni[ãa]o est[áa]vel$|^(?:single|married|divorced|widowed)$/i,
   ],
 ];
+
+/**
+ * "35 anos" alone may also be time with a tool ("Java, 10 anos"): it is an age when it opens the
+ * line or comes beside other personal data.
+ */
+const BARE_AGE = /^(?:1[4-9]|[2-9]\d) anos$/i;
+const PERSONAL = /^(?:brasileir|solteir|casad|divorciad|separad|viúv)[oa](?:\(a\))?$/i;
 
 const PIECE_SEPARATOR = /(\s*[|·•,;/]\s*|\s+[–—-]\s+)/u;
 
@@ -62,6 +87,7 @@ export function createPersonalDataFilter(format: ResumeFormat): PersonalDataFilt
     !isFieldAllowed(format, field);
   const labeled = LABELED.filter(forbidden);
   const looseRules = LOOSE.filter(forbidden);
+  const takesAge = !isFieldAllowed(format, 'age');
   const removed: RemovedData[] = [];
 
   return {
@@ -78,14 +104,16 @@ export function createPersonalDataFilter(format: ResumeFormat): PersonalDataFilt
       if (loose) {
         // Odd positions hold the separators.
         const pieces = rest.split(PIECE_SEPARATOR);
+        const besidePersonal = pieces.some((piece) => PERSONAL.test(piece.trim()));
         rest = pieces
           .map((piece, index) => {
-            const rule =
-              index % 2 === 0
-                ? looseRules.find(([, whole]) => whole.test(piece.trim()))
-                : undefined;
-            if (!rule) return piece;
-            removed.push({ field: rule[0], text: piece.trim() });
+            if (index % 2 === 1) return piece;
+            const value = piece.trim();
+            const isAge =
+              takesAge && (index === 0 || besidePersonal) && BARE_AGE.test(value) && 'age';
+            const field = isAge || looseRules.find(([, whole]) => whole.test(value))?.[0];
+            if (!field) return piece;
+            removed.push({ field, text: value });
             return ' ';
           })
           .join('');
