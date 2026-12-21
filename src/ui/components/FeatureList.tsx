@@ -1,10 +1,13 @@
 const FEATURES = [
   {
     title: 'Nota de 0 a 100, antes e depois',
-    text: 'Quanto do que a vaga pede aparece no seu currículo, e quanto pode aparecer.',
+    text: 'Quanto do que a vaga pede aparece no seu currículo, e quanto sobe com as frases novas que você aceitar.',
   },
   { title: 'Robô de RH', text: 'O que o sistema de triagem lê errado no seu arquivo.' },
-  { title: 'Reescrita honesta', text: 'A IA não inventa. O que falta vira pergunta.' },
+  {
+    title: 'Reescrita honesta',
+    text: 'IA grátis, com a sua conta. Ela não inventa: o que falta vira pergunta.',
+  },
 ] as const;
 
 export function FeatureList() {
