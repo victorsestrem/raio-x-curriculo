@@ -10,8 +10,8 @@
 > (ATS) não consegue ler e receba uma versão no modelo brasileiro ou americano. Tudo roda no seu
 > navegador.
 
-🚧 **Em construção.** A leitura do currículo, a nota de aderência e a leitura pelo robô de RH já
-funcionam. A reescrita com IA e o download vêm a seguir (veja o [plano](#plano)).
+🚧 **Em construção.** A leitura do currículo, a nota de aderência, a leitura pelo robô de RH e o
+download já funcionam. A reescrita com IA vem a seguir (veja o [plano](#plano)).
 
 ## O que faz
 
@@ -22,7 +22,8 @@ funcionam. A reescrita com IA e o download vêm a seguir (veja o [plano](#plano)
 3. **Reescrita honesta (IA opcional, com a sua chave):** tópicos no formato _ação + resultado_ e um
    resumo curto para a vaga. Usa só o que já está no currículo; o que falta vira pergunta para você,
    nunca uma linha inventada.
-4. **Download** em Word e PDF, no modelo BR ou US, com a nota antes e depois.
+4. **Download (sem IA):** seu currículo em Word e PDF, no modelo BR ou US. Títulos, datas e tamanho da
+   folha seguem o modelo; o texto fica como você escreveu.
 
 ## Privacidade
 

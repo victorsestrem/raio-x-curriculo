@@ -10,8 +10,8 @@
 > an applicant tracking system (ATS) cannot read, and get a version in the Brazilian or American
 > format. Everything runs in your browser.
 
-🚧 **Work in progress.** Reading the resume, the match score and the ATS check already work. The
-AI rewrite and the download come next (see [Roadmap](#roadmap)).
+🚧 **Work in progress.** Reading the resume, the match score, the ATS check and the download
+already work. The AI rewrite comes next (see [Roadmap](#roadmap)).
 
 ## What it does
 
@@ -22,7 +22,8 @@ AI rewrite and the download come next (see [Roadmap](#roadmap)).
 3. **Honest rewrite (optional AI, your own key):** bullets in the _action + result_ shape and a short
    summary for the job. It only uses what is already in your resume; anything missing becomes a
    question for you, never an invented line.
-4. **Download** in Word and PDF, in the BR or US format, with the score before and after.
+4. **Download (no AI):** your resume in Word and PDF, in the BR or US format. Titles, dates and page
+   size follow the format; your text stays as you wrote it.
 
 ## Privacy
 
@@ -71,7 +72,7 @@ the browser stay at the edges. Dependencies only point inward, and
 flowchart LR
   UI["ui/<br/>React components"] --> APP["application/<br/>use cases + ports"]
   APP --> DOMAIN["domain/<br/>pure rules (TypeScript + zod)"]
-  INFRA["infrastructure/<br/>adapters: pdf.js, mammoth, docx, AI providers"] -.implements.-> PORTS["application/ports"]
+  INFRA["infrastructure/<br/>adapters: pdf.js, mammoth, docx, pdfmake, AI providers"] -.implements.-> PORTS["application/ports"]
   INFRA --> DOMAIN
   MAIN["main.tsx<br/>composition root"] --> UI
   MAIN --> INFRA
