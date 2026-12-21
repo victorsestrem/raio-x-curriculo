@@ -267,7 +267,8 @@ describe('textToResume — text that has no field is kept', () => {
   });
 
   it('keeps a sentence of the skill list and a language it cannot read', () => {
-    const sentence = 'Liderança de equipes multidisciplinares em projetos de grande porte no varejo';
+    const sentence =
+      'Liderança de equipes multidisciplinares em projetos de grande porte no varejo';
     const { resume, unclassified } = textToResume(
       ['Habilidades', 'SQL', sentence, 'Idiomas', 'Inglês (C1) fluente', 'Espanhol'],
       { wholeParagraphs: true },

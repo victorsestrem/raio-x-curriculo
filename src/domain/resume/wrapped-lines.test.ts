@@ -59,7 +59,10 @@ describe('joinWrappedLines — bullets', () => {
 
   it('keeps a year in the middle of a wrapped sentence inside the bullet', () => {
     expect(
-      joinWrappedLines(['• Reduced the shipping cost of the whole company by 12%', 'in 2022 alone']),
+      joinWrappedLines([
+        '• Reduced the shipping cost of the whole company by 12%',
+        'in 2022 alone',
+      ]),
     ).toEqual(['• Reduced the shipping cost of the whole company by 12% in 2022 alone']);
   });
 });
@@ -75,7 +78,7 @@ describe('joinWrappedLines — words broken in two', () => {
   });
 
   it('removes a soft hyphen, which is not part of the word', () => {
-    expect(joinWrappedLines(['• Trabalho em equi­', 'pe'])).toEqual(['• Trabalho em equipe']);
+    expect(joinWrappedLines(['• Trabalho em equi\u00ad', 'pe'])).toEqual(['• Trabalho em equipe']);
   });
 });
 
@@ -135,7 +138,12 @@ describe('joinWrappedLines — other sections', () => {
 });
 
 it('takes the lines of a Word file as whole paragraphs', () => {
-  const lines = ['Experience', 'Engineer at Example | 2020', '• Built the tracking of', 'the fleet'];
+  const lines = [
+    'Experience',
+    'Engineer at Example | 2020',
+    '• Built the tracking of',
+    'the fleet',
+  ];
   const highlights = (wholeParagraphs: boolean) =>
     textToResume(lines, { wholeParagraphs }).resume.work[0]?.highlights;
   expect(highlights(false)).toEqual(['Built the tracking of the fleet']);

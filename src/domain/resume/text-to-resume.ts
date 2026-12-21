@@ -295,6 +295,12 @@ function readProjects(lines: readonly string[]): Project[] {
       continue;
     }
     const { text, dates } = cutEndDate(stripBullet(line));
+    if (text === '' && dates && current && !current.project.startDate && !current.project.endDate) {
+      // The dates of the project, on the line below its name.
+      if (dates.startDate) current.project.startDate = dates.startDate;
+      if (dates.endDate) current.project.endDate = dates.endDate;
+      continue;
+    }
     const [name, ...rest] = splitTitle(text || stripBullet(line));
     if (!name) continue;
     const description = rest.join(' — ');

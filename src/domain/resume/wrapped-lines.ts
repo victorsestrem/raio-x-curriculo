@@ -30,7 +30,7 @@ export function joinWrappedLines(lines: readonly string[]): string[] {
       });
       if (glue !== undefined) {
         // A soft hyphen is only a place where the word may break; it is not part of the word.
-        joined.push(`${(joined.pop() ?? '').replace(/­$/, '')}${glue}${line}`);
+        joined.push(`${(joined.pop() ?? '').replace(/\u00ad$/, '')}${glue}${line}`);
         return;
       }
     }
@@ -53,7 +53,7 @@ interface Break {
 /** What goes between two pieces of the same sentence, or `undefined` when they are not one. */
 function glueBetween(at: Break): '' | ' ' | undefined {
   const { previous, line } = at;
-  if (/­$/.test(previous)) return '';
+  if (/\u00ad$/.test(previous)) return '';
   const startsLower = startsWithLowercaseWord(line);
   // "front-" + "end", "e-" + "mail". The hyphen stays: most programs only break a line at a hyphen
   // that was already there, and "equi-pe" is easier to notice than "email" for "e-mail".

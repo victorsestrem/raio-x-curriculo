@@ -22,7 +22,8 @@ const EVERY_EMAIL = new RegExp(EMAIL.source, 'gu');
  * "(415) 555-0134", "+1 415-555-0134". At least 10 digits, at most 13. A CPF (the Brazilian tax ID)
  * typed without dots has 11 digits too, so a number right after that word is not a phone.
  */
-const PHONE = /(?<![\d/]|\bcpf[\sn:.º°-]{0,6})(?:\+\d{1,3}[\s.-]?)?\(?\d{2,3}\)?[\s.-]?\d{3,5}[\s.-]?\d{4}(?!\d)/iu;
+const PHONE =
+  /(?<![\d/]|\bcpf[\sn:.º°-]{0,6})(?:\+\d{1,3}[\s.-]?)?\(?\d{2,3}\)?[\s.-]?\d{3,5}[\s.-]?\d{4}(?!\d)/iu;
 
 /** Links. Capped like `EMAIL`: 63 characters a label, 10 labels, 2,000 for the path. */
 const URL_LIKE =
