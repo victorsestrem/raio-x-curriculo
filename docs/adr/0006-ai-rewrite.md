@@ -29,7 +29,9 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
    sign. A unit test holds every leak an audit found, in every field, and proves none reaches the
    request or the text to paste; an end-to-end test checks the fictional resume's contact details.
    The cost is paid on purpose: "Curitiba/PR", a company named after the person and a shared word
-   with a slash are lost to the AI, which then rewrites without them.
+   with a slash are lost to the AI, which then rewrites without them. Known limits, not caught
+   today: a lot address with no street word ("Quadra 5 Lote 3"), a "PO Box", a UK postcode, age
+   and marital status with no label ("35 anos, casada") and a name written in lowercase.
 3. **JSON in, JSON out.** The request carries the rules, the data as JSON and a strict JSON Schema; the
    answer is validated with zod (`parseRewriteAnswer`), with every size capped. Only sentences the
    resume has can be replaced, by id. The same reader takes an answer pasted back from a chat, so it

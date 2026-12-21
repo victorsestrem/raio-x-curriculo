@@ -7,6 +7,21 @@ const INDEX = buildIndex(TERM_GROUPS);
 /** "ana [at] mail.com", "ana (arroba) mail.com". */
 const SPELLED_EMAIL = /\S+\s*[[(]\s*(?:at|arroba)\s*[\])]\s*\S+/giu;
 
+/** "ana at mail dot com". Both words are needed: "at Google" alone is English, not an e-mail. */
+const SPOKEN_EMAIL = /\S+\s+at\s+\S+\s+dot\s+\S+/giu;
+/** "＠" and "%40" are an "@" in disguise. */
+const DISGUISED_AT = /＠|%40/gu;
+
+/**
+ * The handle after a network's name, even without a colon: "GitHub ana-souza". A joining word
+ * ("GitHub e GitLab") is not a handle.
+ */
+const NETWORK_HANDLE =
+  /(?<![\p{L}\d])(linked ?in|git ?hub|instagram|behance)\s+(?!(?:e|ou|com|and|or|with|para|for|de|do|da|em|in|no|na)(?![\p{L}\d]))[^\s,;·|]+/giu;
+
+/** A whole date, "12/03/1990": a birth date, never a skill. */
+const FULL_DATE = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/u;
+
 /** A contact label and the word after it: "LinkedIn: ana-souza", "Tel: 3333-4444". */
 const LABELED_CONTACT =
   /(?<![\p{L}\d])(?:linked ?in|git ?hub|git ?lab|behance|instagram|insta|twitter|facebook|tiktok|telegram|skype|portf[oó]lio|site|website|e-?mail|tel(?:efone)?|fone|cel(?:ular)?|whats ?app|phone|mobile|cell|contato|contact)\s*:\s*\S+/giu;
@@ -31,7 +46,11 @@ const EDGE_PUNCTUATION = /^[("'“‘[]+|[)"'”’\],.;:!?]+$/gu;
  */
 export function scrubOutgoingText(text: string): string {
   const rest = removeLongDigitRuns(
-    removeContactDetails(text.replace(SPELLED_EMAIL, ' ').replace(LABELED_CONTACT, ' ')),
+    removeContactDetails(
+      removeSpelledEmails(text)
+        .replace(LABELED_CONTACT, ' ')
+        .replace(NETWORK_HANDLE, (_, network: string) => `${network} `),
+    ),
   )
     .split(/(\s+)/u)
     .map((word) => (isContactWord(word.replace(EDGE_PUNCTUATION, '')) ? ' ' : word))
@@ -45,11 +64,15 @@ export function scrubOutgoingText(text: string): string {
  * the AI needs it to match the resume to the job.
  */
 export function scrubJobText(text: string): string {
-  const rest = removeLongDigitRuns(text.replace(SPELLED_EMAIL, ' '))
+  const rest = removeLongDigitRuns(removeSpelledEmails(text))
     .split(/(\s+)/u)
     .map((word) => (isReachableWord(word.replace(EDGE_PUNCTUATION, '')) ? ' ' : word))
     .join('');
   return rest.replace(/\s{2,}/gu, ' ').trim();
+}
+
+function removeSpelledEmails(text: string): string {
+  return text.replace(DISGUISED_AT, '@').replace(SPELLED_EMAIL, ' ').replace(SPOKEN_EMAIL, ' ');
 }
 
 function removeLongDigitRuns(text: string): string {
@@ -70,7 +93,11 @@ function isContactWord(word: string): boolean {
   if (word === '') return false;
   if (word.includes('@')) return true;
   if (word.includes('/')) {
-    return !ACRONYM_PAIR.test(word) || word.split('/').every((part) => isRegion(part));
+    return (
+      FULL_DATE.test(word) ||
+      !ACRONYM_PAIR.test(word) ||
+      word.split('/').every((part) => isRegion(part))
+    );
   }
   return DOMAIN.test(word) && !isKnownTerm(word);
 }

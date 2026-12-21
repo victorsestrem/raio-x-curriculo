@@ -11,6 +11,17 @@ describe('scrubOutgoingText', () => {
     ['Links: linktr.ee/anasouza bit.ly/3xYzAbc ana.ai in/ana-souza', 'Links:'],
     ['LinkedIn: ana-souza · github: ana-souza · @ana_dev', '· ·'],
     ['Escreva para ana [at] mail.com', 'Escreva para'],
+    ['Moro na R. das Flores 120 | Batel', 'Moro na | Batel'],
+    ['Moro na rua das flores 120', 'Moro na'],
+    ['Perto da Av Paulista 1000', 'Perto da'],
+    ['Sítio na Estr. do Mato 50', 'Sítio na'],
+    ['GitHub ana-souza e LinkedIn anasouza', 'GitHub e LinkedIn'],
+    ['Instagram @ana e Behance ana_design', 'Instagram e Behance'],
+    ['Uso GitHub e GitLab', 'Uso GitHub e GitLab'],
+    ['ana＠mail.com ou ana%40mail.com', 'ou'],
+    ['Escreva para ana (at) mail.com ou ana at mail dot com', 'Escreva para ou'],
+    ['Trabalho at Google', 'Trabalho at Google'],
+    ['Nascida em 12/03/1990', 'Nascida em'],
   ])('takes the contact details out of “%s”', (text, expected) => {
     expect(scrubOutgoingText(text)).toBe(expected);
   });

@@ -107,6 +107,14 @@ const ADDRESS =
 const STREET =
   /(?<![\p{L}\d])(?:[Rr]ua|[Aa]venida|[Aa]v\.|[Aa]lameda|[Tt]ravessa|[Rr]odovia|[Pp]ra[çc]a|[Ss]treet|[Aa]venue)\s+(?:(?:d[aeo]s?|de)\s+)?(?=[\p{Lu}\d])[^|·•;\n]{0,120}|(?<![\p{L}\d])\d{1,6}\s+(?:[\p{Lu}][\p{L}.']*\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Way|Ct|Court)\b\.?[^|·•;\n]{0,80}/gu;
 
+/**
+ * A street written short or in lowercase, when a number follows its name: "R. das Flores 120",
+ * "rua das flores 120", "Av Paulista 1000", "Estr. do Mato 50". Without the number, or when a
+ * joining word follows ("rua com 10000 clientes"), "trabalho de rua" stays.
+ */
+const SHORT_STREET =
+  /(?<![\p{L}\d])(?:rua|r\.|avenida|av\.?|estrada|estr\.|alameda|al\.|travessa|tv\.|rodovia|rod\.|pra[çc]a)\s+(?:d[aeo]s?\s+)?(?!(?:com|e|em|para|sem|por|que|a|o|os|as|no|na|um|uma|with|and|for)\s)[\p{L}'.]+(?:\s+[\p{L}'.]+){0,3},?\s+\d{1,5}(?!\d)[^|·•;\n]{0,80}/giu;
+
 /** "Porto Alegre, RS", "São Paulo - SP" or "Curitiba/PR" anywhere, when the letters are a state. */
 const EVERY_CITY_REGION =
   /(?<![\p{L}\d])[\p{Lu}][\p{L}'.]*(?:\s+(?:d[aeo]s?|[\p{Lu}][\p{L}'.]*)){0,4}\s*[,/–-]\s*([A-Z]{2})(?![\p{L}\d])/gu;
@@ -137,6 +145,7 @@ export function removeContactDetails(text: string): string {
     .replace(URL_LIKE, (match) => (isLink(match) ? cut() : match))
     .replace(ADDRESS, cut)
     .replace(STREET, cut)
+    .replace(SHORT_STREET, cut)
     .replace(EVERY_CITY_REGION, (match, region: string) => (REGIONS.has(region) ? cut() : match));
   return found || rest !== text ? rest.replace(/[ \t]{2,}/g, ' ').trim() : text;
 }
