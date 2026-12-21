@@ -179,6 +179,29 @@ function twoColumnHtml(person) {
   );
 }
 
+/**
+ * One column with the dates at the right margin, on the line of the job title: the layout that must
+ * not be taken for two columns. The certificates put seven of those dates one under the other.
+ */
+function rightDatesHtml(person) {
+  const row = (title, dates) =>
+    `<p class="entry row"><span>${escape(title)}</span><span>${escape(dates)}</span></p>`;
+  const entry = (item) =>
+    row(item.title, item.dates) +
+    `<ul>${(item.bullets ?? []).map((b) => `<li>• ${escape(b)}</li>`).join('')}</ul>`;
+  const h = person.headings;
+  const s = sections(person);
+  const certificates = [2024, 2023, 2022, 2021, 2020, 2019, 2018]
+    .map((year, index) => row(`Example Certificate ${index + 1}`, `Mar ${year}`))
+    .join('');
+  return (
+    `<html><head><style>${css} .row { display: flex; justify-content: space-between; margin-top: 2px; }</style></head>` +
+    `<body>${header(person)}${s.summary}<h2>${h.work}</h2>${person.work.map(entry).join('')}` +
+    `<h2>${h.education}</h2>${person.education.map(entry).join('')}` +
+    `<h2>Certifications</h2>${certificates}${s.skills}${s.languages}</body></html>`
+  );
+}
+
 async function launch() {
   try {
     return await chromium.launch();
@@ -203,6 +226,7 @@ async function writePdfs() {
 
     await pdf(oneColumnHtml(fulana), 'br-one-column.pdf');
     await pdf(twoColumnHtml(jane), 'us-two-column.pdf');
+    await pdf(rightDatesHtml(jane), 'us-right-dates.pdf');
 
     // Image-only: a screenshot of the resume placed in a PDF, like a scan. There is no text layer.
     await page.setViewportSize({ width: 794, height: 1123 });
@@ -283,4 +307,4 @@ async function writeDocx() {
 await mkdir(outDir, { recursive: true });
 await writePdfs();
 await writeDocx();
-console.log(`generate-fixtures: 6 fictional resumes written to ${outDir}`);
+console.log(`generate-fixtures: 7 fictional resumes written to ${outDir}`);
