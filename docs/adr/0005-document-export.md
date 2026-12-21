@@ -18,7 +18,7 @@ Content-Security-Policy does not even let it fetch a font from its own site.
    always say the same thing. One column, no table, no image, contact in the body.
 2. **docx for Word, pdfmake with Roboto for PDF.** The comparison is below.
 3. **Loaded on demand.** The download card comes with the first resume, and each library with the
-   first click on its button. The entry page grows by about 2.6 KB gzipped, most of it reading rules.
+   first click on its button. The entry page grows by about 3 KB gzipped, most of it reading rules.
 4. **The font travels inside a script**, in base64, because the CSP has no `connect-src` for our own
    site. Roboto is under the SIL Open Font License 1.1, and only the letters used go into the PDF.
 
