@@ -4,13 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!--
-      The resume never leaves the browser. connect-src lists only the AI providers the user
-      can turn on with their own key; nothing else may be fetched. See SECURITY.md.
+      The resume never leaves the browser. connect-src lists only the AI provider the user can
+      sign in to with their own account (OpenRouter); nothing else may be fetched. Phase 6c adds
+      the providers of pasted keys. See SECURITY.md and docs/adr/0006-ai-rewrite.md.
       worker-src: the PDF and Word readers run in Web Workers served by this site.
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src https://openrouter.ai https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Raio-X do Currículo · compare seu currículo com a vaga</title>
