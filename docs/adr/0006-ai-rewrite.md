@@ -17,22 +17,28 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
    and a JSON Schema and returns text; `LlmConnector` signs the person in and returns a provider. The
    use case (`src/application/rewrite-resume.ts`) owns the request and reads the answer. Phase 6c adds
    adapters, not use cases.
-2. **What goes out.** `buildRewriteSource` (`src/domain/rewrite/`) sends the summary, each job's
-   title, company, dates and bullets, and the rest of the resume as context. It drops the name (word
-   by word, as a name is written), e-mail, phone numbers, links, addresses, "City, ST" and every
-   personal data field the stricter format (US) forbids: tax and national IDs, birth date, age and
-   marital status. This runs over every field, because a phone number can sit in a bullet or in text
-   the reader could not place. A unit test and an end-to-end test check that none of the fictional
-   resume's contact details reach the request. The cost is paid on purpose: a company named after the
-   person, or followed by its state, loses that word.
+2. **What goes out: a list of allowed fields, then a sweep.** `buildRewriteSource`
+   (`src/domain/rewrite/`) sends only the summary, each job's position, company, dates and bullets,
+   the courses and the skills. Never the headline nor text the reader could not place: when the
+   reader does not recognize the name, the header lands there, name and all. Every text sent, the
+   job included, then goes through `scrubOutgoingText`, which does not try to recognize contact
+   details one by one: it removes every word with "@", with a slash or shaped like a domain of any
+   ending, every run of seven digits or more, spelled-out e-mails, labeled contacts, streets and
+   "City, ST"; the personal data the stricter format (US) forbids and the person's name, word by word,
+   go too. Known terms survive ("Node.js", "CI/CD"), and so does a sum of money after its currency
+   sign. A unit test holds every leak an audit found, in every field, and proves none reaches the
+   request or the text to paste; an end-to-end test checks the fictional resume's contact details.
+   The cost is paid on purpose: "Curitiba/PR", a company named after the person and a shared word
+   with a slash are lost to the AI, which then rewrites without them.
 3. **JSON in, JSON out.** The request carries the rules, the data as JSON and a strict JSON Schema; the
    answer is validated with zod (`parseRewriteAnswer`), with every size capped. Only sentences the
    resume has can be replaced, by id. The same reader takes an answer pasted back from a chat, so it
    also accepts JSON inside a code fence.
-4. **The no-invention guard needs no AI.** `findInventedTerms` compares each new sentence with what was
-   sent, using the match's normalization and term groups (ADR 0003): a number, a known term whose
-   group the resume does not have ("Tableau"), or a capitalized name or acronym away from the start
-   of a sentence is flagged. A synonym ("planilhas" for "Excel"), a glued spelling ("PowerBI") or a
+4. **The no-invention guard needs no AI.** `findInventedTerms` compares each new sentence with the
+   whole resume as it was read (never sent), using the match's normalization and term groups
+   (ADR 0003): a number (decimals, sums of money and spelled-out numbers included), a known term
+   whose group the resume does not have ("Tableau"), or a capitalized name or acronym away from the
+   start of a sentence is flagged. A synonym ("planilhas" for "Excel"), a glued spelling ("PowerBI") or a
    new word order is not. The person sees the warning beside the sentence before accepting it. It
    catches what is likely new, not all of it: a new lowercase word that is not a known term passes.
 5. **Two free paths.**
@@ -42,6 +48,10 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
    - **Sign in with OpenRouter**, by OAuth PKCE. No app to register and no secret of ours. The sign-in
      runs in a small window so the page keeps the resume in memory; the window comes back to this
      site with the code and hands it over on a `BroadcastChannel`, checked against a random `state`.
+     OpenRouter's guide only promises to send the code back, so the state rides in the callback
+     address itself (`?s=…`). The page does not watch for the window being closed: once the window
+     visits a sign-in page that isolates itself (Google's does), the browser reports it as closed
+     while the person is still signing in. "Cancelar" and the ten-minute limit end a sign-in instead.
      The key lives in a closure in the tab's memory and is gone on reload. OpenRouter's PKCE guide
      asks that the key never be stored in browser storage, so there is no "remember me" option.
 6. **Free models that keep no data.** Checked on 2026-12-21 in the provider list of each of the 14
