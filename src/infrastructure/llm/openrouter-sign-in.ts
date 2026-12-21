@@ -188,8 +188,8 @@ export function readCallback(search: string): CallbackMessage | undefined {
   const query = new URLSearchParams(search);
   let state = query.get(STATE_PARAM) ?? query.get('state');
   let code = query.get('code');
-  const glued = state?.split('?code=');
-  if (glued?.length === 2) [state, code] = glued;
+  const [gluedState, gluedCode] = state?.split('?code=') ?? [];
+  if (gluedState !== undefined && gluedCode !== undefined) [state, code] = [gluedState, gluedCode];
   return state && code ? { state, code } : undefined;
 }
 
