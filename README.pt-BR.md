@@ -22,8 +22,9 @@ download já funcionam. A reescrita com IA vem a seguir (veja o [plano](#plano))
 3. **Reescrita honesta (IA opcional, com a sua chave):** tópicos no formato _ação + resultado_ e um
    resumo curto para a vaga. Usa só o que já está no currículo; o que falta vira pergunta para você,
    nunca uma linha inventada.
-4. **Download (sem IA):** seu currículo em Word e PDF, no modelo BR ou US. Títulos, datas e tamanho da
-   folha seguem o modelo; o texto fica como você escreveu.
+4. **Download (sem IA):** seu currículo em Word e PDF, no modelo BR ou US. O texto é o
+   seu: só os títulos, o formato das datas e o tamanho da folha seguem o modelo, e ficam de fora os
+   dados pessoais que ele não usa (como RG e CPF).
 
 ## Privacidade
 
@@ -102,4 +103,4 @@ particular.
 
 ## Licença
 
-[MIT](LICENSE) © Victor Sestrem · [Sestrem Labs](https://sestremlabs.com.br/)
+[MIT](LICENSE) © Victor Sestrem · [Avisos de terceiros](THIRD-PARTY-NOTICES.md) · [Sestrem Labs](https://sestremlabs.com.br/)

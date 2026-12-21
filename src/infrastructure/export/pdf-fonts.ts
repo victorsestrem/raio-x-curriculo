@@ -1,6 +1,6 @@
 /**
  * Roboto, by The Roboto Project Authors, under the SIL Open Font License 1.1 (the notice is inside
- * the font files). It covers Latin, Greek and Cyrillic. Vite turns the files into text (`?inline`),
+ * the font files, and the license is published at `licenses/Roboto-OFL.txt`). It covers Latin, Greek and Cyrillic. Vite turns the files into text (`?inline`),
  * so they travel in this module and nothing is fetched.
  */
 import boldUrl from 'pdfmake/build/fonts/Roboto/Roboto-Medium.ttf?inline';

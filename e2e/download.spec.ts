@@ -86,6 +86,12 @@ test.describe('downloading the resume', () => {
     });
   }
 
+  test('publishes the license of the font that goes into the PDF', async ({ request }) => {
+    const license = await request.get('./licenses/Roboto-OFL.txt');
+    expect(license.ok()).toBe(true);
+    expect(await license.text()).toMatch(/Roboto Project Authors[\s\S]*SIL OPEN FONT LICENSE/);
+  });
+
   test('says why a PDF made of an image has no download', async ({ page }) => {
     await page.goto('./');
     await choose(page, fixture('us-image-only.pdf'));
