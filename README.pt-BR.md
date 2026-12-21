@@ -31,8 +31,8 @@ download e a reescrita com IA grátis já funcionam. Colar a chave de outros pro
 
 ## Privacidade
 
-- **Seu currículo não sai do seu computador.** Ele é lido e analisado dentro da aba do navegador.
-  Não existe servidor nem banco de dados.
+- **Seu currículo só sai do seu computador se você pedir a IA, e sem os seus contatos.** Ele é lido
+  e analisado dentro da aba do navegador. Não existe servidor nem banco de dados.
 - **A única chamada de rede é a reescrita por IA que você liga**, direto do seu navegador para a
   OpenRouter, com a sua conta grátis. Nome, e-mail, telefone, links, endereço e documentos saem
   antes, e só pedimos a modelos grátis cujo provedor não guarda nem treina com o texto

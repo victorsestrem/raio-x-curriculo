@@ -31,8 +31,8 @@ free AI rewrite already work. Pasting a key from other AI providers comes next (
 
 ## Privacy
 
-- **Your resume never leaves your computer.** It is read and analyzed inside the browser tab. There
-  is no server and no database.
+- **Your resume never leaves your computer unless you ask for the AI, and then without your contact
+  details.** It is read and analyzed inside the browser tab. There is no server and no database.
 - **The only network call is the AI rewrite you turn on yourself**, sent straight from your browser
   to OpenRouter with your own free account. Your name, e-mail, phone, links, address and ID numbers
   are taken out first, and only free models whose provider neither keeps nor trains on the text are
