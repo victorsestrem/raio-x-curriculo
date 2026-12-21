@@ -11,6 +11,7 @@ import { OTHER_TEXT_TITLE, sectionTitle, translateOtherHeading } from './section
  */
 export interface ResumeDocument {
   readonly language: ResumeFormatRules['headingLanguage'];
+  readonly pageSize: ResumeFormatRules['pageSize'];
   /** The person's name, for the file's properties. */
   readonly title?: string;
   readonly blocks: readonly DocumentBlock[];
@@ -72,7 +73,7 @@ export function buildResumeDocument(
   { resume, unclassified }: ParsedResume,
   format: ResumeFormat,
 ): BuiltDocument {
-  const language = rulesFor(format).headingLanguage;
+  const { headingLanguage: language, pageSize } = rulesFor(format);
   const { basics } = resume;
   const personalData = createPersonalDataFilter(format);
   const blocks: DocumentBlock[] = [];
@@ -166,7 +167,7 @@ export function buildResumeDocument(
 
   const title = cleanText(basics.name ?? '');
   return {
-    document: { language, ...(title && { title }), blocks },
+    document: { language, pageSize, ...(title && { title }), blocks },
     removed: personalData.removed,
   };
 }
@@ -177,12 +178,14 @@ interface Details {
 }
 
 /**
- * Text that any document can hold: accents in one piece (a PDF from a Mac has "e" + "´"), and no
- * control characters, which make a Word file that does not open, nor icons of a private font.
+ * Text that any document can hold: accents in one piece (a PDF from a Mac has "e" + "´"), letters
+ * instead of ligatures (a search for "filtro" misses one written with "ﬁ"), no control characters,
+ * which make a Word file that does not open, and no icons of a private font.
  */
 export function cleanText(value: string): string {
   return value
     .normalize('NFC')
+    .replace(/[\ufb00-\ufb06]/g, (ligature) => ligature.normalize('NFKC'))
     .replace(/\u00ad/g, '')
     .replace(/[\p{Cc}\p{Cs}\p{Co}\ufffe\uffff]/gu, ' ')
     .replace(/\s+/g, ' ')

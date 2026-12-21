@@ -197,6 +197,7 @@ describe('cleanText', () => {
       'Café e quipe <b>&amp;</b> 🙂',
     );
     expect(cleanText('a\ud800b')).toBe('a b');
+    expect(cleanText('\ufb01ltro, o\ufb03ce')).toBe('filtro, office');
   });
 });
 

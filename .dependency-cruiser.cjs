@@ -6,7 +6,8 @@
  *   infrastructure (implements application/ports)
  *
  * `src/main.tsx` is the composition root: it is the only module allowed to wire
- * the UI to concrete infrastructure adapters.
+ * the UI to concrete infrastructure adapters (with `create-exports.ts`, its part
+ * that loads on demand).
  *
  * @type {import('dependency-cruiser').IConfiguration}
  */
@@ -60,15 +61,15 @@ module.exports = {
       name: 'not-to-dev-dep',
       comment: 'Code that ships to the browser must not depend on devDependencies.',
       severity: 'error',
-      from: { path: '^src/', pathNot: '\\.test\\.tsx?$' },
+      from: { path: '^src/', pathNot: ['\\.test\\.tsx?$', '^src/test/'] },
       to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'] },
     },
     {
       name: 'not-to-test',
-      comment: 'Production code must not import test files.',
+      comment: 'Production code must not import test files or their helpers (src/test/).',
       severity: 'error',
-      from: { pathNot: '\\.test\\.tsx?$' },
-      to: { path: '\\.test\\.tsx?$' },
+      from: { pathNot: ['\\.test\\.tsx?$', '^src/test/'] },
+      to: { path: ['\\.test\\.tsx?$', '^src/test/'] },
     },
   ],
   options: {
