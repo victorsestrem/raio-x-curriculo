@@ -5,7 +5,11 @@ import { buildResumeDocument } from '../domain/export/resume-document';
 import type { DocumentKind } from '../domain/resume/document-kind';
 import type { ParsedResume } from '../domain/resume/resume';
 import type { ResumeFormat } from '../domain/resume/resume-format';
-import type { DocumentExporter } from './ports/document-exporter';
+import {
+  DocumentExportError,
+  type DocumentExporter,
+  type DocumentExportErrorCode,
+} from './ports/document-exporter';
 
 export type { DocumentKind, RemovedData };
 
@@ -28,8 +32,11 @@ export interface ExportedFile {
   readonly missingCharacters: readonly string[];
 }
 
+export type ExportError = DocumentExportErrorCode | 'failed';
+
 export type ExportResult =
-  { readonly ok: true; readonly file: ExportedFile } | { readonly ok: false };
+  | { readonly ok: true; readonly file: ExportedFile }
+  | { readonly ok: false; readonly error: ExportError };
 
 export type ExportResume = (request: ExportRequest) => Promise<ExportResult>;
 
@@ -44,15 +51,16 @@ export function createExportResume(
 ): ExportResume {
   return async ({ parsed, format, kind }) => {
     const exporter = exporters.find((candidate) => candidate.kind === kind);
-    if (!exporter) return { ok: false };
+    if (!exporter) return { ok: false, error: 'failed' };
     try {
       const { document } = buildResumeDocument(parsed, format);
       const drawn = await exporter.draw(document);
       const name = resumeFileName(parsed.resume.basics.name, format, kind);
       return { ok: true, file: { ...drawn, name, mimeType: MIME_TYPES[kind] } };
     } catch (error) {
+      if (error instanceof DocumentExportError) return { ok: false, error: error.code };
       onUnexpectedError(error);
-      return { ok: false };
+      return { ok: false, error: 'failed' };
     }
   };
 }

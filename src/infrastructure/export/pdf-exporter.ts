@@ -1,10 +1,15 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import type { DocumentExporter } from '../../application/ports/document-exporter';
+import {
+  DocumentExportError,
+  whenLoaded,
+  type DocumentExporter,
+} from '../../application/ports/document-exporter';
 import {
   keepsWithNext,
   type DocumentBlock,
   type ResumeDocument,
 } from '../../domain/export/resume-document';
+import { breakLongLines } from '../../domain/resume/text';
 import { readFontCoverage } from './font-coverage';
 import { BLOCK_STYLES, BULLET, LINE_HEIGHT, PAGE_MARGIN, PAGE_SIZES } from './layout';
 
@@ -17,21 +22,54 @@ export function createPdfExporter(): DocumentExporter {
   return {
     kind: 'pdf',
     async draw(document) {
-      const [{ default: pdfMake }, fonts] = await Promise.all([
-        import('pdfmake/build/pdfmake'),
-        import('./pdf-fonts'),
-      ]);
+      if (countCharacters(document.blocks) > PDF_LIMITS.maxCharacters) {
+        throw new DocumentExportError('too-long');
+      }
+      const [{ default: pdfMake }, fonts] = await whenLoaded(
+        Promise.all([import('pdfmake/build/pdfmake'), import('./pdf-fonts')]),
+      );
       pdfMake.addVirtualFileSystem({ 'regular.ttf': fonts.regular, 'bold.ttf': fonts.bold });
       pdfMake.addFonts({ [FONT]: { normal: 'regular.ttf', bold: 'bold.ttf' } });
       // Nothing in a resume is a link to load; this makes sure of it.
       pdfMake.setUrlAccessPolicy(() => false);
 
-      const { blocks, missing } = keepDrawable(document.blocks, fonts.regular);
+      const { blocks, missing } = keepDrawable(breakLongText(document.blocks), fonts.regular);
       const buffer = await pdfMake.createPdf(toDefinition({ ...document, blocks })).getBuffer();
       return { bytes: new Uint8Array(buffer), missingCharacters: missing };
     },
   };
 }
+
+/**
+ * pdfmake lays the text out on the page's main thread, and its time grows much faster than a word
+ * or a paragraph does: one word of 32,000 characters took 12 seconds. With these limits the worst
+ * text takes about one (ADR 0005 has the numbers).
+ */
+export const PDF_LIMITS = {
+  /** Ten dense pages, the most the app reads, have about 50 thousand. */
+  maxCharacters: 60_000,
+  /** Longer than any word and most links. Past it a space goes in; no character is lost. */
+  maxWordLength: 100,
+  /** Half a page of text. A longer paragraph becomes two. */
+  maxParagraphLength: 2_000,
+} as const;
+
+function countCharacters(blocks: readonly DocumentBlock[]): number {
+  return blocks.reduce((total, { text }) => total + text.length, 0);
+}
+
+function breakLongText(blocks: readonly DocumentBlock[]): DocumentBlock[] {
+  return blocks.flatMap(({ kind, text }) =>
+    breakLongLines([text.replace(LONG_WORD, '$& ')], PDF_LIMITS.maxParagraphLength).map(
+      (piece, index) => ({
+        kind: index > 0 && kind === 'bullet' ? 'paragraph' : kind,
+        text: piece,
+      }),
+    ),
+  );
+}
+
+const LONG_WORD = new RegExp(`\\S{${String(PDF_LIMITS.maxWordLength)}}(?=\\S)`, 'gu');
 
 const FONT = 'Roboto';
 /** The width of "• " at the size of the text, so the lines below the first align with its words. */

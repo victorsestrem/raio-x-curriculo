@@ -115,11 +115,31 @@ describe('a long resume', () => {
     expect(words(pages.flat())).toEqual(wordsOf(parsed, 'US'));
   });
 
+  it.each([
+    ['one endless word', 'W'.repeat(59_000)],
+    ['one endless paragraph', 'a é '.repeat(14_700)],
+    ['endless paragraph of long words', `${'Wç'.repeat(60)} `.repeat(480)],
+  ])('is written fast, and whole, when it is %s', async (_name, text) => {
+    const huge = textToResume(['Resumo', text], { wholeParagraphs: true });
+    const startedAt = performance.now();
+    const { bytes } = await write(huge, 'BR', 'pdf');
+    expect(performance.now() - startedAt).toBeLessThan(5_000);
+    const letters = (await pdfPages(bytes)).flat().join('').replace(/\s/g, '');
+    expect(letters).toBe(`ResumoProfissional${text.replace(/\s/g, '')}`);
+  });
+
+  it('is refused as a PDF, with the reason, and still written in Word', async () => {
+    const huge = textToResume(['Resumo', ...Array<string>(70).fill('palavra '.repeat(120))]);
+    const request = { parsed: huge, format: 'BR' } as const;
+    expect(await exportResume({ ...request, kind: 'pdf' })).toEqual({
+      ok: false,
+      error: 'too-long',
+    });
+    expect(await exportResume({ ...request, kind: 'docx' })).toMatchObject({ ok: true });
+  });
+
   it('writes far more text than any resume has in a few seconds', async () => {
-    const huge = textToResume([
-      'Resumo',
-      ...Array<string>(2_000).fill(`• ${'palavra '.repeat(12)}`),
-    ]);
+    const huge = textToResume(['Resumo', ...Array<string>(600).fill(`• ${'palavra '.repeat(12)}`)]);
     const startedAt = performance.now();
     await write(huge, 'BR', 'pdf');
     expect(performance.now() - startedAt).toBeLessThan(8_000);

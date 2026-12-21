@@ -16,13 +16,10 @@ const report = (action: string) => (error: unknown) => {
 const parseResume = createParseResume([createPdfParser(), createDocxParser()], report('reading'));
 // Loaded by the first download, so the entry page does not carry it.
 const exportResume: ExportResume = async (request) => {
-  try {
-    const { createExports } = await import('./create-exports');
-    return await createExports(report('writing'))(request);
-  } catch (error) {
-    report('loading what writes')(error);
-    return { ok: false };
-  }
+  const exports = await import('./create-exports').catch(report('loading what writes'));
+  return exports
+    ? exports.createExports(report('writing'))(request)
+    : { ok: false, error: 'not-loaded' };
 };
 
 const container = document.getElementById('root');

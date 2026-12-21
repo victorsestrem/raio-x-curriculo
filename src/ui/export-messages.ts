@@ -1,4 +1,4 @@
-import type { ExportReview } from '../application/export-resume';
+import type { ExportError, ExportReview } from '../application/export-resume';
 import type { ResumeFormat } from '../application/resume-formats';
 
 /** "modelo Brasil", "modelo EUA": the same names as in the format picker. */
@@ -25,8 +25,13 @@ export function removedMessage(removed: ExportReview['removed'], format: ResumeF
   return `O modelo ${FORMAT_LABELS[format]} não leva ${list(fields, 'nem')}: tiramos ${list(texts, 'e')}.`;
 }
 
-export const EXPORT_ERROR =
-  'Não conseguimos criar o arquivo. Confira a internet, recarregue a página e tente de novo.';
+export const EXPORT_ERRORS: Readonly<Record<ExportError, string>> = {
+  'not-loaded':
+    'Não conseguimos carregar o que cria o arquivo. Confira a internet, recarregue a página e tente de novo.',
+  'too-long':
+    'Este currículo tem texto demais para o PDF: o limite é de 60 mil letras, umas dez páginas cheias. Em Word dá para baixar.',
+  failed: 'Não conseguimos criar o arquivo com este currículo. Tente o outro formato, Word ou PDF.',
+};
 
 /** Told after the download: the file is fine, but a symbol is not in it. */
 export function missingMessage(characters: readonly string[]): string {

@@ -1,5 +1,5 @@
 import type * as Docx from 'docx';
-import type { DocumentExporter } from '../../application/ports/document-exporter';
+import { whenLoaded, type DocumentExporter } from '../../application/ports/document-exporter';
 import {
   keepsWithNext,
   type DocumentBlock,
@@ -27,7 +27,7 @@ export function createDocxExporter(): DocumentExporter {
   return {
     kind: 'docx',
     async draw(document) {
-      const docx = await import('docx');
+      const docx = await whenLoaded(import('docx'));
       const bytes = await docx.Packer.toArrayBuffer(toWordDocument(docx, document));
       // Word picks another font for the characters this one does not have.
       return { bytes: new Uint8Array(bytes), missingCharacters: [] };

@@ -3,12 +3,13 @@ import {
   reviewExport,
   type DocumentKind,
   type ExportedFile,
+  type ExportError,
   type ExportResume,
 } from '../../application/export-resume';
 import type { ParseResumeResult } from '../../application/parse-resume';
 import type { ResumeFormat } from '../../application/resume-formats';
 import {
-  EXPORT_ERROR,
+  EXPORT_ERRORS,
   FORMAT_LABELS,
   FORMAT_NOTE,
   missingMessage,
@@ -54,7 +55,7 @@ type DownloadState =
   | { readonly status: 'idle' }
   | { readonly status: 'making'; readonly kind: DocumentKind }
   | { readonly status: 'done'; readonly file: ExportedFile }
-  | { readonly status: 'error' };
+  | { readonly status: 'error'; readonly error: ExportError };
 
 function Download({
   read: { parsed, document },
@@ -72,7 +73,9 @@ function Download({
     setState({ status: 'making', kind });
     const result = await exportResume({ parsed, format, kind });
     if (result.ok) saveFile(result.file);
-    setState(result.ok ? { status: 'done', file: result.file } : { status: 'error' });
+    setState(
+      result.ok ? { status: 'done', file: result.file } : { status: 'error', error: result.error },
+    );
   }
 
   return (
@@ -131,7 +134,9 @@ function DownloadStatus({ state }: { readonly state: DownloadState }) {
         </p>
       )}
       {state.status === 'error' && (
-        <p className={`${noteClass} border-amber/25 bg-amber-bg text-amber`}>{EXPORT_ERROR}</p>
+        <p className={`${noteClass} border-amber/25 bg-amber-bg text-amber`}>
+          {EXPORT_ERRORS[state.error]}
+        </p>
       )}
     </div>
   );

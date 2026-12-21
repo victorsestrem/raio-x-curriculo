@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { textToResume } from '../domain/resume/text-to-resume';
 import { createExportResume, reviewExport } from './export-resume';
-import type { DocumentExporter } from './ports/document-exporter';
+import { DocumentExportError, type DocumentExporter } from './ports/document-exporter';
 
 const lines = ['Jane Doe', 'Software Engineer', '35 years old', 'Skills', 'SQL'];
 const parsed = textToResume(lines);
@@ -29,12 +29,29 @@ describe('createExportResume', () => {
     const onError = vi.fn();
     const broken: DocumentExporter = {
       kind: 'pdf',
-      draw: () => Promise.reject(new Error('the library did not load')),
+      draw: () => Promise.reject(new Error('the library broke')),
     };
     const exportResume = createExportResume([broken], onError);
-    expect(await exportResume({ parsed, format: 'BR', kind: 'pdf' })).toEqual({ ok: false });
+    expect(await exportResume({ parsed, format: 'BR', kind: 'pdf' })).toEqual({
+      ok: false,
+      error: 'failed',
+    });
     expect(onError).toHaveBeenCalledOnce();
-    expect(await exportResume({ parsed, format: 'BR', kind: 'docx' })).toEqual({ ok: false });
+    expect(await exportResume({ parsed, format: 'BR', kind: 'docx' })).toEqual({
+      ok: false,
+      error: 'failed',
+    });
+  });
+
+  it.each(['not-loaded', 'too-long'] as const)('passes on the reason "%s"', async (code) => {
+    const onError = vi.fn();
+    const draw = () => Promise.reject(new DocumentExportError(code));
+    const exportResume = createExportResume([{ kind: 'pdf', draw }], onError);
+    expect(await exportResume({ parsed, format: 'BR', kind: 'pdf' })).toEqual({
+      ok: false,
+      error: code,
+    });
+    expect(onError).not.toHaveBeenCalled();
   });
 });
 

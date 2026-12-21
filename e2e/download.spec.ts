@@ -108,7 +108,7 @@ test.describe('downloading the resume', () => {
     // The library is only loaded by the click: with no connection it does not arrive.
     await page.route('**/assets/**', (route) => route.abort());
     await card(page).getByRole('button', { name: 'Baixar em PDF' }).click();
-    await expect(page.locator('#download-status')).toContainText('Não conseguimos criar o arquivo');
+    await expect(page.locator('#download-status')).toContainText('Confira a internet');
 
     // Another format is another file: the message about the last one goes away.
     await page.locator('label[for="format-us"]').click();
