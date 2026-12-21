@@ -73,7 +73,7 @@ export function App({ parseResume, exportResume, connectAi }: AppProps) {
             {/* The only pill on the page: a small status badge, as in the SLabs HQ screens. */}
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue/25 bg-blue-bg/60 px-2.5 py-1 font-mono text-[11px] leading-none font-medium tracking-[0.08em] text-blue-strong uppercase">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-blue" />
-              Grátis · privado · no seu navegador
+              Grátis · no seu navegador · IA opcional
             </p>
             <h1
               className={`max-w-[24ch] text-[clamp(26px,0.9vw_+_19px,32px)] leading-[1.2] font-semibold tracking-[-0.022em] text-balance ${shortScreen}:text-[24px]`}
