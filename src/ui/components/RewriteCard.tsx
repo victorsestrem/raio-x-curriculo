@@ -205,8 +205,8 @@ function PastedAnswer({
           <p role="status" className="text-sm leading-relaxed text-ink">
             Não deu para copiar sozinho. Selecione o pedido abaixo, copie e cole no chat da IA.
           </p>
-          <label className="visually-hidden" htmlFor="ai-prompt">
-            Pedido para a IA
+          <label className={`${labelClass} mt-1 mb-0`} htmlFor="ai-prompt">
+            Texto para colar no chat
           </label>
           <textarea
             id="ai-prompt"
