@@ -36,6 +36,7 @@ test.describe('ATS readability check', () => {
     await page.goto('./');
     await choose(page, 'us-two-column.pdf');
 
+    await expect(page.getByRole('status')).toContainText('pode ler errado 1 ponto');
     const toFix = card(page).getByRole('list', { name: 'O que consertar' });
     await expect(toFix.getByRole('listitem')).toHaveCount(1);
     await expect(toFix).toContainText('Duas colunas');
@@ -54,6 +55,7 @@ test.describe('ATS readability check', () => {
     await choose(page, 'us-image-only.pdf');
 
     await expect(page.getByRole('status')).toContainText('parece uma imagem');
+    await expect(card(page)).toContainText('pode não ler nada');
     await expect(card(page)).toContainText('Texto em imagem');
     await expect(card(page)).toContainText('Salvar como PDF');
 

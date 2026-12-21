@@ -3,6 +3,7 @@ import { checkAtsReadability, type AtsReport } from '../../application/check-ats
 import { matchResumeToJob, type MatchReport } from '../../application/match-resume-to-job';
 import type { ParsedResume, ParseResume, ParseResumeResult } from '../../application/parse-resume';
 import type { ResumeFormatChoice } from '../../application/resume-formats';
+import { atsNote } from '../ats-messages';
 import { MATCH_ERROR_MESSAGES } from '../match-messages';
 import { splitFirstSentence } from '../resume-messages';
 import { AiKeyBox } from './AiKeyBox';
@@ -27,13 +28,16 @@ interface EntryFormProps {
 export function EntryForm({ formatChoice, parseResume, onReport, onAtsReport }: EntryFormProps) {
   const [resume, setResume] = useState<ParsedResume | 'reading'>();
   const [problem, setProblem] = useState<string>();
+  const [resumeNote, setResumeNote] = useState<string>();
 
   function handleRead(read: ParseResumeResult | 'reading') {
     if (read === 'reading') setResume(read);
     else setResume(read.ok ? read.parsed : undefined);
     // A PDF made of images has no resume to match, but its document still explains the problem.
     const document = read !== 'reading' && 'document' in read ? read.document : undefined;
-    onAtsReport?.(document && checkAtsReadability(document));
+    const atsReport = document && checkAtsReadability(document);
+    setResumeNote(atsReport && atsNote(atsReport));
+    onAtsReport?.(atsReport);
     // A note about the previous state ("choose your resume first") and a result for the previous
     // resume would both be stale.
     setProblem(undefined);
@@ -59,7 +63,7 @@ export function EntryForm({ formatChoice, parseResume, onReport, onAtsReport }: 
       onSubmit={handleSubmit}
       className="mt-[clamp(24px,2.6vw,32px)] grid gap-[clamp(20px,2vw,24px)] rounded-card border border-line bg-paper p-[clamp(18px,2.2vw,28px)] shadow-card"
     >
-      <ResumeDropZone parseResume={parseResume} onRead={handleRead} />
+      <ResumeDropZone parseResume={parseResume} note={resumeNote} onRead={handleRead} />
 
       <div className={stepClass}>
         <label className={labelClass} htmlFor="job-description">

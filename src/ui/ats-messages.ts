@@ -156,8 +156,19 @@ export function fixMessage({ code }: Finding): string | undefined {
 
 /** The sentence that opens the card. */
 export function atsLead({ toFix }: AtsReport): string {
+  if (toFix.some(({ code }) => code === 'image-only-file')) {
+    return 'O robô pode não ler nada deste arquivo.';
+  }
   if (toFix.length === 0) return 'Não achamos nada que costume atrapalhar a leitura.';
   return toFix.length === 1
     ? '1 ponto pode ser lido errado.'
     : `${String(toFix.length)} pontos podem ser lidos errado.`;
+}
+
+/** Said right under the file picker, because on a phone the card is a scroll away. */
+export function atsNote({ toFix }: AtsReport): string | undefined {
+  if (toFix.length === 0) return undefined;
+  return toFix.length === 1
+    ? 'O robô de RH pode ler errado 1 ponto: veja no cartão abaixo.'
+    : `O robô de RH pode ler errado ${String(toFix.length)} pontos: veja no cartão abaixo.`;
 }

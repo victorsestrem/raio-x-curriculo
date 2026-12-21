@@ -29,20 +29,10 @@ export function AtsCard({ report }: { readonly report: AtsReport }) {
           ))}
         </ul>
       )}
-      {fine.length > 0 && (
-        <QuietList
-          title={`Sem problema · ${String(fine.length)}`}
-          label="Sem problema"
-          findings={fine}
-        />
-      )}
-      {notChecked.length > 0 && (
-        <QuietList
-          title={`Não dá para conferir neste arquivo · ${String(notChecked.length)}`}
-          label="Não dá para conferir neste arquivo"
-          findings={notChecked}
-        />
-      )}
+      <div className="mt-5 -mb-3 divide-y divide-line border-t border-line">
+        <QuietList title="Sem problema" findings={fine} />
+        <QuietList title="Não dá para conferir neste arquivo" findings={notChecked} />
+      </div>
     </section>
   );
 }
@@ -86,19 +76,21 @@ function Quotes({ quotes }: { readonly quotes: readonly string[] | undefined }) 
   );
 }
 
+/** A folded list. Its title and how many there are stay in sight. */
 function QuietList({
   title,
-  label,
   findings,
 }: {
   readonly title: string;
-  readonly label: string;
   readonly findings: readonly Finding[];
 }) {
+  if (findings.length === 0) return null;
   return (
-    <details className="group mt-5 border-t border-line pt-2 last:-mb-3">
+    <details className="group">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-[13px] text-faint hover:text-ink [&::-webkit-details-marker]:hidden">
-        {title}
+        <span>
+          {title} <span className="tabular-nums">· {findings.length}</span>
+        </span>
         <span
           aria-hidden="true"
           className="text-base leading-none transition-transform group-open:rotate-45 motion-reduce:transition-none"
@@ -106,7 +98,7 @@ function QuietList({
           +
         </span>
       </summary>
-      <ul aria-label={label} className="grid gap-2 pb-3 text-[13px] leading-relaxed text-faint">
+      <ul aria-label={title} className="grid gap-2 pb-4 text-[13px] leading-relaxed text-faint">
         {findings.map((finding) => (
           <li key={finding.check}>
             <span className="font-medium text-soft">{CHECK_TITLE[finding.check]}:</span>{' '}

@@ -4,7 +4,10 @@ import { readPdf, type PdfjsLib } from './pdf-parser';
 const LIMITS = { maxPages: 10, timeoutMs: 10_000 };
 
 const OPS = { showText: 44, paintImageXObject: 85, paintImageMaskXObject: 83 };
-interface Drawing { readonly fnArray: number[]; readonly argsArray: unknown[] }
+interface Drawing {
+  readonly fnArray: number[];
+  readonly argsArray: unknown[];
+}
 const NOTHING: Drawing = { fnArray: [OPS.showText], argsArray: [[]] };
 
 /** A pdf.js stand-in whose document has `numPages` pages with one line of text each. */

@@ -21,6 +21,8 @@ type ReadState =
 interface ResumeDropZoneProps {
   /** Absent while the page is prerendered at build time; the browser build always passes it. */
   readonly parseResume?: ParseResume | undefined;
+  /** One more line under the summary of a resume that was read. */
+  readonly note?: string | undefined;
   /** Told when a read starts (`'reading'`) and how it ended. */
   readonly onRead?: ((read: ParseResumeResult | 'reading') => void) | undefined;
 }
@@ -30,7 +32,7 @@ interface ResumeDropZoneProps {
  * (transparent), so clicking anywhere or dropping a file onto it uses the browser's own
  * behavior. The file is read right away, in the browser, and a short summary is shown.
  */
-export function ResumeDropZone({ parseResume, onRead }: ResumeDropZoneProps) {
+export function ResumeDropZone({ parseResume, note, onRead }: ResumeDropZoneProps) {
   const [state, setState] = useState<ReadState>({ status: 'idle' });
   // A newer file wins: the answer for an older one that arrives late is ignored.
   const latestRead = useRef(0);
@@ -87,7 +89,7 @@ export function ResumeDropZone({ parseResume, onRead }: ResumeDropZoneProps) {
           <span className={buttonClass('ghost')}>Escolher arquivo</span>
         </label>
       </div>
-      <ReadStatus state={state} />
+      <ReadStatus state={state} note={note} />
     </div>
   );
 }
@@ -100,8 +102,14 @@ const statusClass = {
 } as const;
 
 /** Live region: screen readers announce "reading" and the result without moving focus. */
-function ReadStatus({ state }: { readonly state: ReadState }) {
-  const note = state.status === 'done' ? unclassifiedMessage(state.summary) : undefined;
+function ReadStatus({
+  state,
+  note,
+}: {
+  readonly state: ReadState;
+  readonly note: string | undefined;
+}) {
+  const notes = state.status === 'done' ? [unclassifiedMessage(state.summary), note] : [];
   const [lead, rest] = state.status === 'error' ? splitFirstSentence(state.message) : ['', ''];
 
   return (
@@ -119,7 +127,14 @@ function ReadStatus({ state }: { readonly state: ReadState }) {
               {rest && ` ${rest}`}
             </>
           )}
-          {note && <span className="mt-1 block text-[13px] text-faint">{note}</span>}
+          {notes.map(
+            (text) =>
+              text && (
+                <span key={text} className="mt-1 block text-[13px] text-faint">
+                  {text}
+                </span>
+              ),
+          )}
         </p>
       )}
     </div>
