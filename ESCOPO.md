@@ -144,7 +144,8 @@ por pessoas e não deve ter dado pessoal. A tela avisa isso ao lado do campo.
 | 3 | Aderência + nota (sem IA) | testes de domínio verdes |
 | 4 | Robô de RH / ATS | checagens com casos bons e ruins |
 | 5 | Exportar Word e PDF, BR e US | arquivo gerado é relido pelo pdf.js com o mesmo texto |
-| 6 | IA: copiar o pedido pronto, OpenRouter (com modelos grátis) e chaves coladas (Groq, Anthropic, OpenAI, Gemini pago), reescrita sem inventar | e2e com provedor falso; teste "não inventa" |
+| 6a | IA grátis (Victor, 21/12/2026 18:48, "1 dividir, 2 sem contato"): copiar o pedido pronto, OpenRouter com login (modelos grátis), reescrita sem inventar com a trava "não inventa" sem IA, nota antes e depois; à IA vai o currículo **sem dados de contato** (nome, e-mail, telefone, links, CPF/RG) | e2e com provedor falso; teste "não inventa"; teste de que nenhum dado de contato sai |
+| 6c | Chaves coladas: Groq, Anthropic, OpenAI e Gemini pago, no mesmo fluxo da 6a | e2e com provedor falso por adaptador |
 | 6b | Sem IA (Victor, 21/12/2026, "As duas primeiras"): revisor de frases (frase sem verbo de ação, sem número ou longa demais) e perguntas de entrevista a partir do que falta na vaga | testes de domínio com casos bons e ruins |
 | 7 | Acabamento: 24 tamanhos, acessibilidade, README com GIF | laudos do `/ui-ux` passando |
 | 8 | Auditoria completa: QA, pentest, retest, responsividade nos 24 tamanhos, vulnerabilidades e dependências, revisão do inglês do repositório por nativo, arquitetura e otimização de código (skill `slabs-qa`, laudo com retest) | laudo do `slabs-qa` com retest, sem achado aberto que bloqueie |
