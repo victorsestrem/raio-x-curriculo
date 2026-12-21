@@ -174,6 +174,7 @@ describe('createOpenRouterProvider', () => {
 
   it.each([
     [401, 'denied'],
+    [402, 'no-credit'],
     [404, 'no-model'],
     [408, 'timeout'],
     [429, 'rate-limited'],

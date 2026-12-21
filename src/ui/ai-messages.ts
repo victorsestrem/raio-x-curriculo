@@ -10,6 +10,8 @@ export const AI_ERRORS: Readonly<Record<RewriteErrorCode, string>> = {
     'Você chegou ao limite grátis da OpenRouter. Tente mais tarde ou use “Copiar o pedido”.',
   'no-model':
     'Nenhum modelo grátis que não guarda o seu texto está livre agora. Tente mais tarde ou use “Copiar o pedido”.',
+  'no-credit':
+    'A sua conta da OpenRouter está com saldo negativo, e assim ela recusa até os modelos grátis. Acerte o saldo lá ou use “Copiar o pedido”.',
   timeout: 'A IA demorou demais para responder. Tente de novo.',
   unavailable: 'Não deu para falar com a OpenRouter. Confira a internet e tente de novo.',
   'bad-answer':

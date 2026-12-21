@@ -29,6 +29,7 @@ const completionSchema = z.object({
 /** HTTP statuses OpenRouter documents, as what the user can do about them. */
 function codeForStatus(status: number): LlmErrorCode {
   if (status === 401 || status === 403) return 'denied';
+  if (status === 402) return 'no-credit';
   if (status === 404) return 'no-model';
   if (status === 408) return 'timeout';
   if (status === 429) return 'rate-limited';

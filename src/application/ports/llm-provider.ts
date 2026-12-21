@@ -40,6 +40,8 @@ export type LlmErrorCode =
   | 'rate-limited'
   /** No free model that keeps no data is available right now. */
   | 'no-model'
+  /** The account owes credits: OpenRouter refuses even free models then. */
+  | 'no-credit'
   /** The provider took longer than the time limit. */
   | 'timeout'
   /** No connection, or the provider failed. */
