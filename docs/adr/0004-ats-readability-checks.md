@@ -36,16 +36,16 @@ length, are our caution, not a vendor's statement.
 2. **Eight checks, each a pure function** that returns one finding: a status (`problem`, `warning`,
    `ok`, `not-applicable`), a code, and the number or the quote behind it.
 
-   | Check         | Problem                                 | Warning                                                                | Not applicable          |
-   | ------------- | --------------------------------------- | ---------------------------------------------------------------------- | ----------------------- |
-   | `images`      | no text at all; a page that is an image | an image next to text; a page with no text                             | no time to look         |
-   | `columns`     | two columns, or a table used as columns | —                                                                      | Word with no such table |
-   | `tables`      | —                                       | any table (Word)                                                       | PDF                     |
-   | `contact`     | neither e-mail nor phone in the text    | one of them missing                                                    | no text                 |
-   | `sections`    | no known section title                  | no experience or education; unknown titles in capitals                 | no text                 |
-   | `dates`       | no date in experience or education      | two-digit years; "mar/2021" mixed with "03/2021"; jobs with years only | no dated section        |
-   | `pages`       | —                                       | more than 2                                                            | Word                    |
-   | `text-volume` | —                                       | under 50 or over 1,200 words                                           | no text                 |
+   | Check         | Problem                                      | Warning                                                                | Not applicable          |
+   | ------------- | -------------------------------------------- | ---------------------------------------------------------------------- | ----------------------- |
+   | `images`      | no text at all; a page that is only an image | an image next to text; a page with little or no text                   | no time to look         |
+   | `columns`     | two columns, or a table used as columns      | —                                                                      | Word with no such table |
+   | `tables`      | —                                            | any table (Word)                                                       | PDF                     |
+   | `contact`     | neither e-mail nor phone in the text         | one of them missing                                                    | no text                 |
+   | `sections`    | no known section title                       | no experience or education; unknown titles in capitals                 | no text                 |
+   | `dates`       | no date in experience or education           | two-digit years; "mar/2021" mixed with "03/2021"; jobs with years only | no dated section        |
+   | `pages`       | —                                            | more than 2                                                            | Word                    |
+   | `text-volume` | —                                            | under 50 or over 1,200 words                                           | no text                 |
 
 3. **What cannot be seen is never `ok`.** It is `not-applicable`, listed apart on the screen, with
    the format to send if the user wants it checked.
@@ -55,7 +55,9 @@ length, are our caution, not a vendor's statement.
    `image-only`, now with the document it read, so the same card tells the user what is wrong.
 6. **Columns are found by position.** A page has two columns when at least five lines start at the
    same x, one under the other, and at least five other lines beside them end before that x. A date
-   at the right margin continues the line of its job title, so it is not a column.
+   at the right margin continues the line of its job title, so it is not a column. List markers
+   drawn apart from their text, and labels with a value beside them, do not count as lines. A page
+   with more than 20,000 pieces of text is not measured, and the check says so.
 7. **Looking for images is bounded.** pdf.js only reveals images by listing a page's drawing
    commands, which also decodes them. That runs after all the text is read, for at most 30% of the
    time left, and skips pictures over 16 million pixels. If it fails or runs out of time, the resume
@@ -73,6 +75,8 @@ length, are our caution, not a vendor's statement.
   short line. Capital lines near a date are taken for a company or a job title.
 - **Dates:** a job without a date that comes after a dated one is not told apart from its text.
 - The 2-page and the word limits are judgment calls, kept as named constants.
+- **Jobs with years only** are a caution. The one source that asks for month and year is Brazilian
+  (Gupy); we found no vendor saying the same about American resumes.
 - Fonts, colors, reading order inside a page and file size are not checked.
 
 ## Sources
