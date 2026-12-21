@@ -303,7 +303,7 @@ function Review({
 }
 
 function SuggestionItem({
-  suggestion: { kind, where, before, after, invented },
+  suggestion: { id, kind, where, before, after, invented },
   accepted,
   onDecide,
 }: {
@@ -312,6 +312,7 @@ function SuggestionItem({
   readonly onDecide: (accept: boolean) => void;
 }) {
   const title = kind === 'summary' ? 'Resumo' : where;
+  const warning = `invented-${id.replace('.', '-')}`;
   return (
     <li
       aria-label={title}
@@ -329,7 +330,7 @@ function SuggestionItem({
         </div>
       </dl>
       {invented.length > 0 && (
-        <p className={`${noteClass} border-amber/25 bg-amber-bg text-amber`}>
+        <p id={warning} className={`${noteClass} border-amber/25 bg-amber-bg text-amber`}>
           {inventedMessage(invented)}
         </p>
       )}
@@ -337,6 +338,8 @@ function SuggestionItem({
         <button
           type="button"
           aria-pressed={accepted}
+          // The warning is read with the button, so nobody accepts it unheard.
+          aria-describedby={invented.length > 0 ? warning : undefined}
           onClick={() => {
             onDecide(true);
           }}

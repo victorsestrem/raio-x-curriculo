@@ -123,6 +123,9 @@ test.describe('rewriting with AI', () => {
       'Confira antes de aceitar: “Tableau” e “40%” não estão no seu currículo.',
     );
     await expect(card(page)).toContainText('Você já usou Tableau no trabalho?');
+    await expect(invented.getByRole('button', { name: 'Aceitar' })).toHaveAccessibleDescription(
+      /Confira antes de aceitar/,
+    );
 
     const score = card(page).getByTestId('rewrite-score');
     const before = await score.innerText();
