@@ -1,6 +1,6 @@
-import { findDateRange, type DateRange } from './dates';
+import { findDateRange, type DateRange, type DateRangeMatch } from './dates';
 import { isRegion } from './contact';
-import { FIELD_SEPARATOR, isBullet, stripBullet, trimSeparators } from './text';
+import { FIELD_SEPARATOR, hasLabel, isBullet, stripBullet, trimSeparators } from './text';
 
 /**
  * Groups the lines of a dated section (experience, education) into entries.
@@ -45,9 +45,7 @@ export function groupEntries(
     if (startsEntry) {
       const titles: string[] = [];
       for (let i = index; i <= dateIndex; i++) {
-        const rest =
-          i === dateIndex ? (dateAt[i]?.rest ?? '').replace(DATE_LABEL, '') : (lines[i] ?? '');
-        titles.push(...split(rest));
+        titles.push(...split(i === dateIndex ? (dateAt[i]?.rest ?? '') : (lines[i] ?? '')));
       }
       const dates = dateAt[dateIndex]?.range;
       entries.push({ titles, ...(dates && { dates }), highlights: [], prose: [] });
@@ -64,7 +62,8 @@ export function groupEntries(
       current.dates === undefined &&
       current.highlights.length === 0 &&
       line.length <= MAX_TITLE_REST &&
-      !/[.;!]$/.test(line)
+      !/[.;!]$/.test(line) &&
+      !isLabeledText(line)
     ) {
       current.titles.push(...split(line));
     } else {
@@ -78,6 +77,15 @@ export function groupEntries(
 /** "Período: 01/2018 a 12/2022": the word only announces the dates. */
 const DATE_LABEL = /^(?:per[ií]odo|period|datas?|dates?)\s*:?$/i;
 
+/** "Empresa: Acme", "Cargo: Vendedora", "GPA: 3.8": labels that are part of a title. */
+const TITLE_LABEL =
+  /^(?:empresa|cargo|fun[cç][aã]o|local|institui[cç][aã]o|curso|company|employer|position|role|title|location|school|degree)\s*:|\bgpa\s*:/i;
+
+/** "Tecnologias: Go, Kafka": a detail of the entry above, never the title of the next one. */
+function isLabeledText(line: string): boolean {
+  return hasLabel(line) && !TITLE_LABEL.test(line);
+}
+
 /** Longest text left beside the dates for the line to still be a title ("Analyst — Acme"). */
 const MAX_TITLE_REST = 90;
 
@@ -85,15 +93,17 @@ const MAX_TITLE_REST = 90;
  * The dates of a title line. A bullet, or a sentence that merely mentions a year
  * ("Cut costs by 20% in 2022."), is not a title line.
  */
-function datedTitle(line: string) {
+function datedTitle(line: string): DateRangeMatch | undefined {
   if (isBullet(line) || /[.;!]$/.test(line)) return undefined;
   const match = findDateRange(line);
-  return match && match.rest.length <= MAX_TITLE_REST ? match : undefined;
+  return match && match.rest.length <= MAX_TITLE_REST
+    ? { ...match, rest: match.rest.replace(DATE_LABEL, '') }
+    : undefined;
 }
 
 /** The index of a date line at `from` or just below it, with only title-like lines in between. */
 function nextDateLine(
-  dateAt: readonly unknown[],
+  dateAt: readonly (DateRangeMatch | undefined)[],
   lines: readonly string[],
   from: number,
 ): number | undefined {
@@ -102,6 +112,8 @@ function nextDateLine(
     if (dateAt[i] !== undefined) return i;
     // A bullet or a full sentence belongs to the entry above, not to a title block.
     if (isBullet(line) || /[.;!]$/.test(line)) return undefined;
+    // So does a labeled line, unless dates alone are right below it: "Vendedora: Loja X" / "2019".
+    if (isLabeledText(line) && dateAt[i + 1]?.rest !== '') return undefined;
   }
   return undefined;
 }

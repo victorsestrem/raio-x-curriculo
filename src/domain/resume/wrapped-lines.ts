@@ -1,6 +1,6 @@
 import { findDateRange } from './dates';
 import { splitTitle } from './entries';
-import { isBullet } from './text';
+import { hasLabel, isBullet } from './text';
 
 /**
  * Puts back together the sentences a PDF broke at the margin. A PDF has visual lines, not
@@ -70,16 +70,13 @@ function glueBetween(at: Break): '' | ' ' | undefined {
   if (ENDS_MID_SENTENCE.test(previous)) return ' ';
   if (at.opensEntry) return undefined;
   if (startsLower) return at.inBullet || at.isFull ? ' ' : undefined;
-  if (!at.isFull || LABEL.test(line)) return undefined;
+  if (!at.isFull || hasLabel(line)) return undefined;
   return at.inProse || (at.inBullet && !/[.;!?:]$/.test(previous)) ? ' ' : undefined;
 }
 
 /** A comma, a dash or a word that asks for another one: the sentence cannot end there. */
 const ENDS_MID_SENTENCE =
   /(?:,|\s[–—-]|\s(?:d[aeo]s?|e|em|n[ao]s?|com|por|para|ao|à|o|os|a|as|of|and|or|in|at|to|for|with|the|an|by|on|from))$/u;
-
-/** "Tecnologias: React", "Stack: Go": a new piece of text, even right after a full line. */
-const LABEL = /^\p{Lu}[^:]{1,30}:\s/u;
 
 /** The first word is all in lowercase: "the", "de", but not "iFood". */
 function startsWithLowercaseWord(line: string): boolean {
