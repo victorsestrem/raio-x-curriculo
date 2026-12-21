@@ -103,6 +103,8 @@ common in a resume than a word split in two. Word files have whole paragraphs, s
 - A word split with a hyphen at the end of a line stays split ("equi-pe").
 - A resume with no dates at all has its jobs told apart only when the title has a separator
   ("Estagiária — Empresa Y") and bullets below it.
+- A job without dates between jobs that have them is still read as text of the job above it.
+- In the PDF, a link over 100 characters gets a space in it, so it cannot be copied in one piece.
 - In the US format, "35 anos" with no label is taken for an age only at the start of a line or beside
   other personal data, because it may also be time with a tool ("Java, 10 anos").
 - Roboto has no emoji, Chinese or some symbols (→, ✓). The PDF leaves them out and the screen says
