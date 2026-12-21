@@ -411,4 +411,18 @@ describe('textToResume — brackets', () => {
     expect(resume.work[0]).toMatchObject({ position: 'Engineer', name: 'Acme' });
     expect(resume.education[0]?.institution).toBe('University of Example');
   });
+
+  it('closes the parenthesis of a language level', () => {
+    const { resume } = textToResume([
+      'Idiomas',
+      'Inglês — avançado (TOEFL 100)',
+      'Libras (básico)',
+      'Alemão: B1)',
+    ]);
+    expect(resume.languages).toEqual([
+      { language: 'Inglês', fluency: 'avançado (TOEFL 100)' },
+      { language: 'Libras', fluency: 'básico' },
+      { language: 'Alemão', fluency: 'B1' },
+    ]);
+  });
 });

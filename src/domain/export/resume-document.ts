@@ -130,8 +130,9 @@ export function buildResumeDocument(
     },
     languages: () => {
       for (const { language: name, fluency } of resume.languages) {
-        // A level with a comma in it would read as two languages.
-        const level = fluency?.includes(',') ? ` (${fluency})` : fluency && ` — ${fluency}`;
+        // A level with a comma, unless in parentheses, would read as two languages.
+        const level =
+          fluency && /,(?![^(]*\))/.test(fluency) ? ` (${fluency})` : fluency && ` — ${fluency}`;
         add('paragraph', `${name}${level ?? ''}`);
       }
     },

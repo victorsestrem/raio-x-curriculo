@@ -83,7 +83,11 @@ describe('splitTitle', () => {
 
 describe('groupEntries — text with a label', () => {
   it.each([
-    ['Technologies: Go, Kafka, PostgreSQL', 'Developer — Beta | 2016 – 2019', ['Developer', 'Beta']],
+    [
+      'Technologies: Go, Kafka, PostgreSQL',
+      'Developer — Beta | 2016 – 2019',
+      ['Developer', 'Beta'],
+    ],
     ['Tecnologias: Go, Kafka', 'Desenvolvedora — Beta | 2016 – 2019', ['Desenvolvedora', 'Beta']],
     ['Stack: Go', 'Desenvolvedora', ['Desenvolvedora', 'Beta']],
   ])('leaves "%s" with the job above', (label, title, titles) => {
@@ -122,11 +126,7 @@ describe('groupEntries — order and jobs without dates', () => {
       '• Second bullet',
     ]);
     expect(job?.prose).toEqual(['Payments team.']);
-    expect(job?.highlights).toEqual([
-      'First bullet',
-      'A paragraph between them.',
-      'Second bullet',
-    ]);
+    expect(job?.highlights).toEqual(['First bullet', 'A paragraph between them.', 'Second bullet']);
   });
 
   it('opens a job without dates after the bullets of another one', () => {

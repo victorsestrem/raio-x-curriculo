@@ -276,9 +276,9 @@ function readLanguages(lines: readonly string[]): SectionRead<Language> {
   const left: string[] = [];
   const pieces = lines.flatMap((line) => stripBullet(line).split(/\s*[,;•·|]\s*(?![^(]*\))/u));
   for (const item of pieces) {
-    const match = /^([^:(–—-]+?)\s*(?:[:(–—-]\s*([^)]+?)\)?)?$/u.exec(item.trim());
+    const match = /^([^:(–—-]+)(?:\(([^()]+)\)?|[:–—-](.+))?$/u.exec(item.trim());
     const language = match?.[1]?.trim();
-    const fluency = match?.[2]?.trim();
+    const fluency = trimSeparators(match?.[2] ?? match?.[3] ?? '');
     if (language) items.push({ language, ...(fluency && { fluency }) });
     else if (item.trim() !== '') left.push(item.trim());
   }
