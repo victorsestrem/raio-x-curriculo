@@ -19,9 +19,10 @@ const EVERY_EMAIL = new RegExp(EMAIL.source, 'gu');
 
 /**
  * Phone numbers: Brazilian "(51) 99999-1234", "+55 51 99999 1234" and American
- * "(415) 555-0134", "+1 415-555-0134". At least 10 digits, at most 13.
+ * "(415) 555-0134", "+1 415-555-0134". At least 10 digits, at most 13. A CPF (the Brazilian tax ID)
+ * typed without dots has 11 digits too, so a number right after that word is not a phone.
  */
-const PHONE = /(?<![\d/])(?:\+\d{1,3}[\s.-]?)?\(?\d{2,3}\)?[\s.-]?\d{3,5}[\s.-]?\d{4}(?!\d)/u;
+const PHONE = /(?<![\d/]|\bcpf[\sn:.º°-]{0,6})(?:\+\d{1,3}[\s.-]?)?\(?\d{2,3}\)?[\s.-]?\d{3,5}[\s.-]?\d{4}(?!\d)/iu;
 
 /** Links. Capped like `EMAIL`: 63 characters a label, 10 labels, 2,000 for the path. */
 const URL_LIKE =
@@ -133,6 +134,29 @@ export function isContactPiece(piece: string): boolean {
     cityRegion(piece) !== undefined ||
     [...piece.matchAll(URL_LIKE)].some(([candidate]) => toUrl(candidate) !== undefined)
   );
+}
+
+/** What people write before a contact detail; it says nothing once the detail was read. */
+const CONTACT_LABEL =
+  /(?<![\p{L}\d])(?:tel(?:efone)?|fone|cel(?:ular)?|whats ?app|e-?mail|phone|mobile|cell|linked ?in|git ?hub|git ?lab|behance|portf[oó]lio|site|website|conta(?:to|ct)|cidade|location|localiza[cç][aã]o)(?![\p{L}\d])/giu;
+
+/** Fewer letters and digits than this is debris: the "55" of a phone number. */
+const MIN_LEFTOVER = 3;
+
+/**
+ * What a contact piece says beyond the details that were read from it: a second phone number, a
+ * street before the city. Empty when nothing is left but labels and punctuation.
+ */
+export function contactLeftover(piece: string, contact: Contact): string {
+  const { email, phone, url, location, profiles } = contact;
+  const known = new Set([url, ...profiles.map((profile) => profile.url)]);
+  let rest = piece;
+  for (const value of [email, phone]) if (value) rest = rest.replace(value, ' ');
+  rest = rest.replace(URL_LIKE, (match) => (known.has(toUrl(match)?.href) ? ' ' : match));
+  const place = cityRegion(rest.trim());
+  if (place && place.city === location?.city && place.region === location?.region) return '';
+  const words = rest.replace(CONTACT_LABEL, ' ').replace(/[^\p{L}\d]/gu, '');
+  return words.length < MIN_LEFTOVER ? '' : trimSeparators(rest.replace(/\s+/g, ' '));
 }
 
 function toUrl(candidate: string): URL | undefined {

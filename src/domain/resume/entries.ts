@@ -58,7 +58,12 @@ export function groupEntries(
       entries.push({ titles: split(line), highlights: [], prose: [] });
     } else if (isBullet(line)) {
       current.highlights.push(stripBullet(line));
-    } else if (current.dates === undefined && current.highlights.length === 0) {
+    } else if (
+      current.dates === undefined &&
+      current.highlights.length === 0 &&
+      line.length <= MAX_TITLE_REST &&
+      !/[.;!]$/.test(line)
+    ) {
       current.titles.push(...split(line));
     } else {
       current.prose.push(line);

@@ -80,6 +80,7 @@ describe('fixtures — Brazilian resume, one column', () => {
         institution: 'Universidade Estadual Exemplo (fictícia)',
         area: 'Estatística',
         studyType: 'Bacharelado',
+        degree: 'Bacharelado em Estatística',
         startDate: '2014',
         endDate: '2017',
       },

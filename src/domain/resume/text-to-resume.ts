@@ -1,4 +1,4 @@
-import { findContact, headerPieces, isContactPiece } from './contact';
+import { contactLeftover, findContact, headerPieces, isContactPiece } from './contact';
 import { groupEntries, splitFields, splitTitle, type RawEntry } from './entries';
 import {
   basicsSchema,
@@ -14,7 +14,7 @@ import {
   type Work,
 } from './resume';
 import { splitSections, type Section } from './sections';
-import { findDateRange } from './dates';
+import { findDateRange, findDates, type DateRange } from './dates';
 import { fold, isBullet, stripBullet, trimSeparators } from './text';
 import { joinWrappedLines } from './wrapped-lines';
 
@@ -47,11 +47,14 @@ export function textToResume(
   const projects: Project[] = [];
   const certificates: Certificate[] = [];
   const summary: string[] = [];
+  const leave = (section: Section, left: readonly string[]) => {
+    if (left.length > 0) unclassified.push({ heading: section.heading, lines: left });
+  };
 
   for (const section of sections) {
     switch (section.kind) {
       case 'summary':
-        summary.push(...section.lines.map(stripBullet));
+        summary.push(...readParagraphs(section.lines));
         break;
       case 'work':
         work.push(...groupEntries(section.lines).map(toWork));
@@ -59,26 +62,35 @@ export function textToResume(
       case 'education':
         education.push(...groupEntries(section.lines, splitFields).map(toEducation));
         break;
-      case 'skills':
-        skills.push(...readSkills(section.lines));
+      case 'skills': {
+        const read = readSkills(section.lines);
+        skills.push(...read.items);
+        leave(section, read.left);
         break;
-      case 'languages':
-        languages.push(...readLanguages(section.lines));
+      }
+      case 'languages': {
+        const read = readLanguages(section.lines);
+        languages.push(...read.items);
+        leave(section, read.left);
         break;
+      }
       case 'projects':
         projects.push(...readProjects(section.lines));
         break;
-      case 'certificates':
-        certificates.push(...section.lines.map(toCertificate));
+      case 'certificates': {
+        const read = readCertificates(section.lines);
+        certificates.push(...read.items);
+        leave(section, read.left);
         break;
+      }
       case 'other':
-        keep(unclassified, section);
+        leave(section, section.lines);
         break;
     }
   }
 
   const resume = resumeSchema.parse({
-    basics: { ...basics, ...(summary.length > 0 && { summary: summary.join(' ') }) },
+    basics: { ...basics, ...(summary.length > 0 && { summary: summary.join('\n') }) },
     work,
     education,
     skills: dedupeSkills(skills),
@@ -89,10 +101,23 @@ export function textToResume(
   return { resume, unclassified };
 }
 
-function keep(unclassified: UnclassifiedBlock[], section: Section): void {
-  if (section.lines.length > 0) {
-    unclassified.push({ heading: section.heading, lines: section.lines });
+/** What was read from a section and the lines, or pieces of lines, that did not fit. */
+interface SectionRead<Item> {
+  readonly items: readonly Item[];
+  readonly left: readonly string[];
+}
+
+/** Lines of prose are one paragraph; each bullet is a paragraph of its own. */
+function readParagraphs(lines: readonly string[]): string[] {
+  const paragraphs: string[] = [];
+  let afterBullet = false;
+  for (const line of lines) {
+    const bullet = isBullet(line);
+    if (bullet || afterBullet || paragraphs.length === 0) paragraphs.push(stripBullet(line));
+    else paragraphs.push(`${paragraphs.pop() ?? ''} ${line}`);
+    afterBullet = bullet;
   }
+  return paragraphs;
 }
 
 /** Name, headline and contact from the lines above the first section. */
@@ -103,21 +128,28 @@ function readHeader(lines: readonly string[]): { basics: Basics; leftover: strin
   let label: string | undefined;
 
   for (const line of lines) {
-    const pieces = headerPieces(line).filter((piece) => !isContactPiece(piece));
-    const text = pieces.join(' · ');
+    const pieces = headerPieces(line);
+    const besideContact = pieces
+      .filter(isContactPiece)
+      .map((piece) => contactLeftover(piece, contact))
+      .filter((piece) => piece !== '');
+    leftover.push(...besideContact);
+    const text = pieces.filter((piece) => !isContactPiece(piece)).join(' · ');
     if (text === '') continue;
     if (name === undefined && looksLikeName(text)) {
       name = text;
     } else if (label === undefined && name !== undefined && text.length <= 80) {
       label = text;
     } else {
-      leftover.push(line);
+      leftover.push(text);
     }
   }
 
   // A malformed address or link is left out of the model rather than failing the whole read.
   const email = basicsSchema.shape.email.safeParse(contact.email).data;
   const url = basicsSchema.shape.url.safeParse(contact.url).data;
+  if (contact.email && !email) leftover.push(contact.email);
+  if (contact.url && !url) leftover.push(contact.url);
   const basics: Basics = {
     ...(name && { name }),
     ...(label && { label }),
@@ -174,36 +206,54 @@ function toEducation(entry: RawEntry): Education {
   const prefix = degree ? DEGREE_PREFIX.exec(fold(degree)) : null;
   const studyType = degree && prefix?.[1] ? degree.slice(0, prefix[1].length) : undefined;
   const area = degree && prefix ? degree.slice(prefix[0].length).trim() : degree;
+  const isRest = (text: string) => text !== institution && text !== degree;
+  // The rest of the title is one detail ("Austin, TX"); each line below it is another.
+  const courses = [
+    entry.titles.filter(isRest).join(', '),
+    ...[...entry.prose, ...entry.highlights].filter(isRest),
+  ].filter((text) => text !== '');
   return {
     ...(institution && { institution }),
     ...(area && { area }),
-    ...(studyType && { studyType }),
+    ...(studyType && { studyType, degree }),
     ...(entry.dates?.startDate && { startDate: entry.dates.startDate }),
     ...(entry.dates?.endDate && { endDate: entry.dates.endDate }),
+    ...(courses.length > 0 && { courses }),
   };
 }
+
+/** Longer than this, an item of a skill list is a sentence: kept, but not counted as a skill. */
+const MAX_SKILL_LENGTH = 60;
 
 /**
  * "Linguagens: Python, SQL, R" → { name: "Linguagens", keywords: [...] }.
  * "Power BI, Excel avançado" → one skill per item.
  */
-function readSkills(lines: readonly string[]): Skill[] {
-  return lines.flatMap((line): Skill[] => {
+function readSkills(lines: readonly string[]): SectionRead<Skill> {
+  const items: Skill[] = [];
+  const left: string[] = [];
+  for (const line of lines) {
     const text = stripBullet(line);
-    const labeled = /^([^:]{2,40}):\s*(.+)$/u.exec(text);
-    if (labeled?.[1] && labeled[2]) {
-      const keywords = splitList(labeled[2]);
-      return keywords.length > 0 ? [{ name: labeled[1].trim(), keywords }] : [];
+    const [, label, list = text] = /^([^:]{2,40}):\s*(.+)$/u.exec(text) ?? [];
+    const pieces = splitList(list);
+    const names = pieces.filter((piece) => piece.length <= MAX_SKILL_LENGTH);
+    if (label === undefined) {
+      items.push(...names.map((name) => ({ name, keywords: [] })));
+      left.push(...pieces.filter((piece) => piece.length > MAX_SKILL_LENGTH));
+    } else if (names.length > 0 && names.length === pieces.length) {
+      items.push({ name: label.trim(), keywords: names });
+    } else {
+      left.push(text);
     }
-    return splitList(text).map((name) => ({ name, keywords: [] }));
-  });
+  }
+  return { items, left };
 }
 
 function splitList(text: string): string[] {
   return text
     .split(/\s*[,;•·|]\s*|\s+[–—-]\s+/u)
     .map(trimSeparators)
-    .filter((item) => item !== '' && item.length <= 60);
+    .filter((item) => item !== '');
 }
 
 /** Same skill written twice ("SQL" and "sql") is kept once, the first spelling wins. */
@@ -219,16 +269,17 @@ function dedupeSkills(skills: readonly Skill[]): Skill[] {
 }
 
 /** "Inglês — avançado", "English (Fluent)", "Espanhol: intermediário". */
-function readLanguages(lines: readonly string[]): Language[] {
-  return lines
-    .flatMap((line) => stripBullet(line).split(/\s*[,;•·|]\s*/u))
-    .map((item) => /^([^:(–—-]+?)\s*(?:[:(–—-]\s*([^)]+?)\)?)?$/u.exec(item.trim()))
-    .flatMap((match): Language[] => {
-      const language = match?.[1]?.trim();
-      if (!language) return [];
-      const fluency = match?.[2]?.trim();
-      return [{ language, ...(fluency && { fluency }) }];
-    });
+function readLanguages(lines: readonly string[]): SectionRead<Language> {
+  const items: Language[] = [];
+  const left: string[] = [];
+  for (const item of lines.flatMap((line) => stripBullet(line).split(/\s*[,;•·|]\s*/u))) {
+    const match = /^([^:(–—-]+?)\s*(?:[:(–—-]\s*([^)]+?)\)?)?$/u.exec(item.trim());
+    const language = match?.[1]?.trim();
+    const fluency = match?.[2]?.trim();
+    if (language) items.push({ language, ...(fluency && { fluency }) });
+    else if (item.trim() !== '') left.push(item.trim());
+  }
+  return { items, left };
 }
 
 /**
@@ -243,10 +294,10 @@ function readProjects(lines: readonly string[]): Project[] {
       current.project.highlights.push(stripBullet(line));
       continue;
     }
-    const [name, ...rest] = splitTitle(stripBullet(line));
+    const { text, dates } = cutEndDate(stripBullet(line));
+    const [name, ...rest] = splitTitle(text || stripBullet(line));
     if (!name) continue;
-    const dates = findDateRange(rest.join(' '))?.range;
-    const description = rest.filter((piece) => findDateRange(piece) === undefined).join(' — ');
+    const description = rest.join(' — ');
     projects.push({
       fromBullet: isBullet(line),
       project: {
@@ -261,15 +312,41 @@ function readProjects(lines: readonly string[]): Project[] {
   return projects.map(({ project }) => project);
 }
 
-/** "AWS Cloud Practitioner — Amazon, 2023" → name, issuer and date. */
-function toCertificate(line: string): Certificate {
-  const match = findDateRange(stripBullet(line));
-  const text = match ? match.rest : stripBullet(line);
-  const [name = text, ...issuer] = splitTitle(text);
-  const date = match?.range.endDate ?? match?.range.startDate;
-  return {
-    name,
-    ...(issuer.length > 0 && { issuer: issuer.join(', ') }),
-    ...(date && { date }),
-  };
+/**
+ * The dates that close a line ("Painel de vendas — 2021 – 2022", "Ledger Lite (2023)") and the text
+ * before them. A year in the middle is part of the text: "Análise do Censo 2022 em Python".
+ */
+function cutEndDate(line: string): { readonly text: string; readonly dates?: DateRange } {
+  const written = findDates(line)?.text;
+  const range = findDateRange(line)?.range;
+  const end = line.replace(/[)\s.]+$/, '').length;
+  const start = written ? line.lastIndexOf(written) : -1;
+  return written && range && start + written.length === end
+    ? { text: trimSeparators(line.slice(0, start)), dates: range }
+    : { text: line };
+}
+
+/** "AWS Cloud Practitioner — Amazon, 2023" → name, issuer and date. The date may come below. */
+function readCertificates(lines: readonly string[]): SectionRead<Certificate> {
+  const items: Certificate[] = [];
+  const left: string[] = [];
+  for (const line of lines) {
+    const { text, dates } = cutEndDate(stripBullet(line));
+    const date = dates?.endDate;
+    const [name, ...issuer] = splitTitle(text);
+    const above = items.at(-1);
+    // A certificate has one date, so a course with a start and an end stays as it was written.
+    if (dates?.startDate || (!name && (!above || above.date || !date))) {
+      left.push(stripBullet(line));
+    } else if (name) {
+      items.push({
+        name,
+        ...(issuer.length > 0 && { issuer: issuer.join(', ') }),
+        ...(date && { date }),
+      });
+    } else if (above && date) {
+      above.date = date;
+    }
+  }
+  return { items, left };
 }

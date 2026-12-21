@@ -24,7 +24,7 @@ export function resumeToLines({ resume, unclassified }: ParsedResume): ResumeLin
   const { basics } = resume;
   push('basics', basics.name);
   push('basics', basics.label);
-  push('basics', basics.summary);
+  for (const paragraph of basics.summary?.split('\n') ?? []) push('basics', paragraph);
 
   for (const job of resume.work) {
     push('work', job.position, job.name);
@@ -33,6 +33,7 @@ export function resumeToLines({ resume, unclassified }: ParsedResume): ResumeLin
   }
   for (const course of resume.education) {
     push('education', course.studyType, course.area, course.institution);
+    for (const detail of course.courses ?? []) push('education', detail);
   }
   for (const skill of resume.skills) {
     push('skills', [skill.name, skill.keywords.join(', ')].filter(Boolean).join(': '));
