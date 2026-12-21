@@ -22,19 +22,23 @@ const LINE_MOVE = 0.5;
 export function runsToLines(runs: readonly PdfTextRun[]): string[] {
   const lines: string[] = [];
   let line = '';
+  // Kept apart: looking at the end of `line` on every run would walk the whole line each time.
+  let lastCharacter = '';
   let previous: PdfTextRun | undefined;
 
   const flush = () => {
     const text = line.replace(/\s+/g, ' ').trim();
     if (text !== '') lines.push(text);
     line = '';
+    lastCharacter = '';
     previous = undefined;
   };
 
   for (const run of runs) {
     if (previous && movedToNewLine(previous, run)) flush();
-    if (previous && needsSpace(previous, run, line)) line += ' ';
+    if (previous && needsSpace(previous, run, lastCharacter)) line += ' ';
     line += run.str;
+    lastCharacter = run.str.at(-1) ?? lastCharacter;
     previous = run.str === '' ? previous : run;
     if (run.hasEOL) flush();
   }
@@ -49,8 +53,8 @@ function movedToNewLine(previous: PdfTextRun, run: PdfTextRun): boolean {
   return Math.abs(y1 - y0) > fontHeight(previous) * LINE_MOVE;
 }
 
-function needsSpace(previous: PdfTextRun, run: PdfTextRun, line: string): boolean {
-  if (run.str === '' || /\s$/.test(line) || /^\s/.test(run.str)) return false;
+function needsSpace(previous: PdfTextRun, run: PdfTextRun, lastCharacter: string): boolean {
+  if (run.str === '' || /\s/.test(lastCharacter) || /^\s/.test(run.str)) return false;
   const x0 = previous.transform?.[4];
   const x1 = run.transform?.[4];
   if (x0 === undefined || x1 === undefined || previous.width === undefined) return false;

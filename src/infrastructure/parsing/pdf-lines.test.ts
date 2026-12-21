@@ -55,4 +55,18 @@ describe('runsToLines', () => {
       'Beltrano da Silva',
     ]);
   });
+
+  it('does not double a space that is already at the end of a run', () => {
+    expect(runsToLines([run('Analista ', 0, 700, 40), run('de BI', 60, 700, 25)])).toEqual([
+      'Analista de BI',
+    ]);
+  });
+
+  it('joins 300 thousand runs on one line in under a second', () => {
+    const many = Array.from({ length: 300_000 }, (_, index) => run('a', index * 10, 700, 5));
+    const started = performance.now();
+    const [line] = runsToLines(many);
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(line).toHaveLength(599_999);
+  });
 });
