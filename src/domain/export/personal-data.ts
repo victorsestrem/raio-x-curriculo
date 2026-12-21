@@ -104,7 +104,8 @@ export function createPersonalDataFilter(format: ResumeFormat): PersonalDataFilt
       if (loose) {
         // Odd positions hold the separators.
         const pieces = rest.split(PIECE_SEPARATOR);
-        const besidePersonal = pieces.some((piece) => PERSONAL.test(piece.trim()));
+        const besidePersonal =
+          removed.length > before || pieces.some((piece) => PERSONAL.test(piece.trim()));
         rest = pieces
           .map((piece, index) => {
             if (index % 2 === 1) return piece;
