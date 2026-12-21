@@ -150,11 +150,19 @@ function LostLines({ lines }: { readonly lines: readonly string[] }) {
   return (
     <div className={`${noteClass} border-amber/25 bg-amber-bg text-amber`}>
       <p className="font-semibold">Estes trechos podem não estar no arquivo:</p>
-      <ul aria-label="Trechos para conferir" className="mt-1 max-h-48 overflow-y-auto">
-        {lines.map((line, index) => (
-          <li key={index}>“{line}”</li>
-        ))}
-      </ul>
+      {/* The box scrolls, so the keyboard must be able to reach it. */}
+      <div
+        role="region"
+        aria-label="Trechos para conferir"
+        tabIndex={0}
+        className="mt-1 max-h-48 overflow-y-auto"
+      >
+        <ul>
+          {lines.map((line, index) => (
+            <li key={index}>“{line}”</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

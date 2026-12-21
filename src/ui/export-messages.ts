@@ -5,8 +5,8 @@ import type { ResumeFormat } from '../application/resume-formats';
 export const FORMAT_LABELS: Readonly<Record<ResumeFormat, string>> = { BR: 'Brasil', US: 'EUA' };
 
 export const FORMAT_NOTE: Readonly<Record<ResumeFormat, string>> = {
-  BR: 'Títulos em português, folha A4. O texto é o do seu currículo, sem mudar nada.',
-  US: 'Títulos em inglês, folha Carta. O texto é o do seu currículo: não traduzimos nada.',
+  BR: 'Títulos em português, folha A4. O texto é o do seu currículo; só o formato das datas muda.',
+  US: 'Títulos em inglês, folha Carta. O texto é o do seu currículo, sem tradução; só o formato das datas muda.',
 };
 
 const FIELD_LABEL: Readonly<Record<ExportReview['removed'][number]['field'], string>> = {
