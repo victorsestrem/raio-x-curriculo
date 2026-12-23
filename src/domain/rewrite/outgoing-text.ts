@@ -84,7 +84,8 @@ export function scrubOutgoingText(text: string): {
       return ' ';
     })
     .replace(PHONE, (run, offset: number, whole: string) => {
-      if (YEARS.test(run) || SHORT_PLUS.test(run)) return run;
+      // A run with "+" or an area code in parentheses is a phone, years or not.
+      if ((YEARS.test(run) && !/^[+(]/u.test(run)) || SHORT_PLUS.test(run)) return run;
       if (CURRENCY_BEFORE.test(whole.slice(0, offset))) return run;
       removed.phones += 1;
       return ' ';
