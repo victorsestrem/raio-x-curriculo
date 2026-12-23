@@ -78,11 +78,16 @@ export function scrubOutgoingText(text: string): {
   return { text: rest.replace(/\s{2,}/gu, ' ').trim(), removed };
 }
 
-/** "https://…", "www.…", "empresa.com.br/vagas": a link, unless the word is a known term. */
+/**
+ * "https://…", "www.…", "empresa.com.br/vagas": a link, unless it is a known term. A word glued to
+ * a label ("Site:https://…", "LinkedIn:linkedin.com/in/…", "a|ana.dev") is looked at piece by piece.
+ */
 function isLink(word: string): boolean {
-  if (/^(?:https?:\/\/|www\.)/iu.test(word)) return true;
-  const host = word.split('/')[0] ?? '';
-  return DOMAIN.test(host) && !isKnownTerm(host);
+  if (/(?:https?:\/\/|www\.)/iu.test(word)) return true;
+  return word.split(/[|;,]|:(?!\/\/)/u).some((piece) => {
+    const host = piece.replace(EDGE_PUNCTUATION, '').split('/')[0] ?? '';
+    return DOMAIN.test(host) && !isKnownTerm(host);
+  });
 }
 
 /** "Node.js", "ASP.NET": the whole word is a term the match knows. */

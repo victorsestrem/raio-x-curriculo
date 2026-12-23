@@ -10,6 +10,7 @@ describe('scrubOutgoingText', () => {
     ['Celular +351 912 345 678 ou (11) 3333-4444', 'Celular ou'],
     ['Links: https://ana.dev, www.ana.com.br, linktr.ee/anasouza e ana.ai', 'Links: e'],
     ['CPF 123.456.789-00, RG 12.345.678-9, CEP 80000-000', 'CPF , RG , CEP'],
+    ['Site:https://ana.dev, LinkedIn:linkedin.com/in/ana e a|ana.dev/cv', 'e'],
   ])('takes out what has an unmistakable shape in “%s”', (text, expected) => {
     expect(scrub(text)).toBe(expected);
   });
