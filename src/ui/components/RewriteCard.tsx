@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { matchResumeToJob } from '../../application/match-resume-to-job';
 import type { ParsedResume } from '../../application/parse-resume';
 import type { ResumeFormat } from '../../application/resume-formats';
 import {
   acceptSuggestions,
+  guessName,
+  needsConfirmedName,
   prepareRewrite,
   readRewriteAnswer,
   type Rewrite,
@@ -12,7 +14,7 @@ import {
 } from '../../application/rewrite-resume';
 import { AI_ERRORS, inventedMessage } from '../ai-messages';
 import type { AiConnectionState } from '../use-ai-connection';
-import { buttonClass, fieldClass, labelClass } from './button-styles';
+import { buttonClass, controlHeight, fieldClass, labelClass } from './button-styles';
 
 interface RewriteCardProps {
   readonly parsed: ParsedResume;
@@ -29,6 +31,18 @@ type Work =
   | { readonly status: 'idle' }
   | { readonly status: 'writing'; readonly controller: AbortController }
   | { readonly status: 'error'; readonly error: RewriteErrorCode };
+
+/** A key per resume read, so the name field starts over with another resume. */
+const resumeKeys = new WeakMap<ParsedResume, number>();
+let lastResumeKey = 0;
+function resumeKey(parsed: ParsedResume): number {
+  let key = resumeKeys.get(parsed);
+  if (key === undefined) {
+    key = ++lastResumeKey;
+    resumeKeys.set(parsed, key);
+  }
+  return key;
+}
 
 const cardClass =
   'mt-[clamp(20px,2vw,24px)] rounded-card border border-line bg-paper p-[clamp(18px,2.2vw,28px)] shadow-card';
@@ -47,7 +61,23 @@ export function RewriteCard({
   ai,
   onEdited,
 }: RewriteCardProps) {
-  const prompt = useMemo(() => prepareRewrite(parsed, jobText, format), [parsed, jobText, format]);
+  // The name the person confirmed, when the reader found none: only in this tab's memory, for
+  // the resume it was typed for. Another resume starts with an empty confirmation.
+  const nameNeeded = needsConfirmedName(parsed);
+  const [nameFor, setNameFor] = useState<{
+    readonly parsed: ParsedResume;
+    readonly name: string;
+  }>();
+  const confirmedName = nameFor?.parsed === parsed ? nameFor.name : undefined;
+  const [nameMissing, setNameMissing] = useState(false);
+  const nameField = useRef<HTMLInputElement>(null);
+  const prompt = useMemo(
+    () =>
+      !nameNeeded || confirmedName
+        ? prepareRewrite(parsed, jobText, format, confirmedName)
+        : undefined,
+    [parsed, jobText, format, nameNeeded, confirmedName],
+  );
   const [work, setWork] = useState<Work>({ status: 'idle' });
   const [rewrite, setRewrite] = useState<Rewrite>();
   const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
@@ -66,14 +96,27 @@ export function RewriteCard({
     }
   }
 
+  /** The prompt, or the reason there is none: the name to cut was not confirmed yet. */
+  function readyPrompt() {
+    if (!prompt) {
+      setNameMissing(true);
+      nameField.current?.focus();
+    }
+    return prompt;
+  }
+
   async function askAi() {
     if (ai.status !== 'on' || work.status === 'writing') return;
+    const prompt = readyPrompt();
+    if (!prompt) return;
     const controller = new AbortController();
     setWork({ status: 'writing', controller });
     show(await ai.rewrite(prompt, controller.signal));
   }
 
   async function copyPrompt() {
+    const prompt = readyPrompt();
+    if (!prompt) return;
     try {
       await navigator.clipboard.writeText(prompt.copyText);
       setCopied('yes');
@@ -83,6 +126,7 @@ export function RewriteCard({
   }
 
   function readPasted() {
+    if (!prompt) return;
     show(readRewriteAnswer(prompt, answerField.current?.value ?? ''));
   }
 
@@ -116,11 +160,25 @@ export function RewriteCard({
         Nome, e-mail, telefone, links, endereço e documentos não vão para a IA.
       </p>
 
+      {nameNeeded && (
+        <NameToCut
+          key={resumeKey(parsed)}
+          guess={guessName(parsed)}
+          confirmed={confirmedName}
+          missing={nameMissing}
+          field={nameField}
+          onConfirm={(name) => {
+            setNameFor(name ? { parsed, name } : undefined);
+            setNameMissing(!name);
+          }}
+        />
+      )}
+
       <div className="mt-4 flex flex-wrap gap-2">
         {ai.status === 'on' && (
           <button
             type="button"
-            aria-disabled={work.status === 'writing'}
+            aria-disabled={!prompt || work.status === 'writing'}
             onClick={() => void askAi()}
             className={`${buttonClass('ghost')} max-sm:grow aria-disabled:cursor-default aria-disabled:text-faint`}
           >
@@ -129,8 +187,9 @@ export function RewriteCard({
         )}
         <button
           type="button"
+          aria-disabled={!prompt}
           onClick={() => void copyPrompt()}
-          className={`${buttonClass('ghost')} max-sm:grow`}
+          className={`${buttonClass('ghost')} max-sm:grow aria-disabled:cursor-default aria-disabled:text-faint`}
         >
           Copiar o pedido
         </button>
@@ -160,7 +219,7 @@ export function RewriteCard({
         )}
       </div>
 
-      {copied && (
+      {copied && prompt && (
         <PastedAnswer
           copied={copied}
           copyText={prompt.copyText}
@@ -238,6 +297,74 @@ function PastedAnswer({
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * "Seu nome, para tirar do pedido": shown only when the reader found no name. The guess fills it
+ * in, but nothing is sent until the person confirms it; the name only says what to cut.
+ */
+function NameToCut({
+  guess,
+  confirmed,
+  missing,
+  field,
+  onConfirm,
+}: {
+  readonly guess: string;
+  readonly confirmed: string | undefined;
+  readonly missing: boolean;
+  readonly field: RefObject<HTMLInputElement | null>;
+  readonly onConfirm: (name: string | undefined) => void;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState(confirmed ?? guess);
+  return (
+    <form
+      className="mt-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onConfirm(draft.trim() || undefined);
+      }}
+    >
+      <label htmlFor={`${id}-name`} className={labelClass}>
+        Seu nome, para tirar do pedido
+      </label>
+      <p id={`${id}-hint`} className="-mt-1 mb-2 text-[13px] leading-relaxed text-faint">
+        Não achamos o seu nome no currículo. Ele serve só para ser tirado do texto e não vai para a
+        IA.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <input
+          id={`${id}-name`}
+          ref={field}
+          value={draft}
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={missing || undefined}
+          aria-describedby={`${id}-hint ${id}-state`}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            if (confirmed !== undefined) onConfirm(undefined);
+          }}
+          className={`${fieldClass} ${controlHeight} min-w-0 flex-1 basis-56`}
+        />
+        <button type="submit" className={`${buttonClass('ghost')} max-sm:grow`}>
+          Confirmar o nome
+        </button>
+      </div>
+      <p id={`${id}-state`} role="status" className="mt-2 text-[13px] leading-snug">
+        {missing ? (
+          <span className="text-amber">
+            Confirme o seu nome para pedir à IA: sem ele, não dá para tirá-lo do pedido.
+          </span>
+        ) : (
+          confirmed && (
+            <span className="text-soft">Nome confirmado. Ele fica de fora do pedido.</span>
+          )
+        )}
+      </p>
+    </form>
   );
 }
 

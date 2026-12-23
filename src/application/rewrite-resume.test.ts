@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resumeSchema, type ParsedResume } from '../domain/resume/resume';
+import { textToResume } from '../domain/resume/text-to-resume';
 import {
   LlmError,
   type LlmConnector,
@@ -139,11 +140,46 @@ describe('prepareRewrite, with every leak the audit found', () => {
       leaky,
       `${JOB} Envie para ana [at] mail.com`,
       'BR',
+      'Ana Souza',
     );
     for (const sent of [request.system, request.user, copyText]) {
       for (const leak of LEAKS) expect(sent).not.toContain(leak);
     }
     expect(request.user).toContain('Analista de BI');
+  });
+});
+
+describe('prepareRewrite, when the reader found no name', () => {
+  const read = (header: string) =>
+    textToResume([
+      header,
+      'dados.analista@example.com',
+      '',
+      'Resumo',
+      'Ana Souza é Analista de BI com foco em Dados.',
+      '',
+      'Experiência',
+      'Analista de BI - Mercado Exemplo',
+      '03/2021 - atual',
+      '- Painéis de Dados para a equipe da Ana Souza',
+    ]);
+
+  it.each([
+    'Ana Souza - Analista de BI',
+    'Ana Souza | Analista de BI | Curitiba, PR',
+    'Currículo Vitae – Ana Souza',
+  ])('sends neither the confirmed name nor the e-mail, and keeps the job words (%s)', (header) => {
+    const { request, copyText } = prepareRewrite(read(header), JOB, 'BR', ' Ana Souza ');
+    for (const sent of [request.system, request.user, copyText]) {
+      expect(sent).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza|dados\.analista/u);
+    }
+    for (const sent of [request.user, copyText]) {
+      expect(sent).toContain('Analista de BI com foco em Dados');
+    }
+  });
+
+  it.each([undefined, '', '   '])('prepares nothing without a confirmed name (%j)', (name) => {
+    expect(() => prepareRewrite(read('Ana Souza - Analista de BI'), JOB, 'BR', name)).toThrow();
   });
 });
 

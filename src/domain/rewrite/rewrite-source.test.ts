@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { textToResume } from '../resume/text-to-resume';
 import { collectFacts, findInventedTerms } from './invented-terms';
 import { resumeSchema, type ParsedResume } from '../resume/resume';
 import {
   applyRewrite,
   bulletPlaces,
   buildRewriteSource,
+  guessName,
+  needsConfirmedName,
   itemsById,
   originalSentences,
   resumeFacts,
@@ -103,20 +106,6 @@ describe('buildRewriteSource', () => {
     expect(resumeFacts(parsed)).toContain('Portfólio em github.com/fulana-example');
   });
 
-  it('finds the name in the header and the e-mail when the reader did not', () => {
-    const nameless: ParsedResume = {
-      resume: resumeSchema.parse({
-        basics: { email: 'ana.souza@example.com', summary: 'Ana Souza é Analista de BI. SOUZA' },
-        work: [{ position: 'Analista', name: 'Mercado Exemplo', highlights: ['Painéis da Ana'] }],
-      }),
-      unclassified: [{ lines: ['', 'Ana Souza - Analista de BI'] }],
-    };
-    const source = buildRewriteSource(nameless);
-    expect(source.summary.text).toBe('é Analista de BI.');
-    expect(source.experiences[0]?.bullets[0]?.text).toBe('Painéis da');
-    expect(source.experiences[0]?.title).toContain('Analista');
-  });
-
   it('counts the dates of jobs, courses, projects and certificates as facts', () => {
     const dated: ParsedResume = {
       resume: resumeSchema.parse({
@@ -168,5 +157,51 @@ describe('applyRewrite', () => {
 
   it('returns the same resume when nothing was accepted', () => {
     expect(applyRewrite(parsed, new Map())).toBe(parsed);
+  });
+});
+
+/** What the real reader makes of a resume whose header it cannot read as a name. */
+function readNameless(header: string): ParsedResume {
+  return textToResume([
+    header,
+    'dados.analista@example.com',
+    '',
+    'Resumo',
+    'Ana Souza é Analista de BI com foco em Dados.',
+    '',
+    'Experiência',
+    'Analista de BI - Mercado Exemplo',
+    '03/2021 - atual',
+    '- Painéis de Dados para a equipe da Ana Souza',
+  ]);
+}
+
+describe('the name when the reader found none', () => {
+  it.each([
+    ['Ana Souza - Analista de BI', 'Ana Souza'],
+    ['Ana Souza | Analista de BI | Curitiba, PR', 'Ana Souza'],
+    ['Currículo Vitae – Ana Souza', 'Ana Souza'],
+  ])('guesses “%s” only to fill in the field', (header, guess) => {
+    const parsed = readNameless(header);
+    expect(needsConfirmedName(parsed)).toBe(true);
+    expect(guessName(parsed)).toBe(guess);
+  });
+
+  it('cuts nothing by guessing: the job title, BI and the e-mail’s words stay', () => {
+    const source = buildRewriteSource(readNameless('Ana Souza - Analista de BI'));
+    expect(source.summary.text).toContain('Analista de BI com foco em Dados');
+    expect(source.experiences[0]?.title).toContain('Analista de BI');
+  });
+
+  it('cuts the confirmed name and nothing else', () => {
+    const source = JSON.stringify(
+      buildRewriteSource(readNameless('Ana Souza | Analista de BI | Curitiba, PR'), 'Ana Souza'),
+    );
+    expect(source).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza/u);
+    expect(source).toContain('Analista de BI com foco em Dados');
+  });
+
+  it('needs no confirmation when the reader found the name', () => {
+    expect(needsConfirmedName(textToResume(['Ana Souza', 'Resumo', 'Analista de BI']))).toBe(false);
   });
 });

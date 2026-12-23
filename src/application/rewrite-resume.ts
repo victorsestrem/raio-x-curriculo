@@ -14,7 +14,9 @@ import {
   applyRewrite,
   bulletPlaces,
   buildRewriteSource,
+  guessName,
   itemsById,
+  needsConfirmedName,
   originalSentences,
   resumeFacts,
   SUMMARY_ID,
@@ -28,6 +30,7 @@ import {
 } from './ports/llm-provider';
 
 export type { InventedKind, InventedTerm, LlmErrorCode };
+export { guessName, needsConfirmedName };
 
 /** What is asked of the AI, built once per resume and job. */
 export interface RewritePrompt {
@@ -117,14 +120,21 @@ const ANSWER_SCHEMA = {
 
 /**
  * Use case: what to ask the AI about this resume and this job. The resume goes without its name,
- * contact details and personal data (`buildRewriteSource`); the job goes as pasted.
+ * contact details and personal data (`buildRewriteSource`); the job goes without what reaches
+ * someone. When the reader found no name, the person's confirmed name is what is cut: without it
+ * nothing is prepared, so a name is never sent by mistake. The name itself is never sent.
  */
 export function prepareRewrite(
   parsed: ParsedResume,
   jobText: string,
   format: ResumeFormat,
+  confirmedName?: string,
 ): RewritePrompt {
-  const source = buildRewriteSource(parsed);
+  const name = confirmedName?.trim();
+  if (needsConfirmedName(parsed) && !name) {
+    throw new Error('The reader found no name: confirm one before preparing the request');
+  }
+  const source = buildRewriteSource(parsed, name);
   // The job goes through the same sweep, cut to the size the match accepts.
   const job = scrubJobText(jobText.slice(0, JOB_TEXT_MAX_CHARACTERS));
   const user = JSON.stringify({ format, job, resume: source }, null, 1);

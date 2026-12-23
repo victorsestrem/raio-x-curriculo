@@ -34,13 +34,17 @@ export const SUMMARY_ID = 'summary';
 
 const bulletId = (job: number, bullet: number) => `w${String(job)}.${String(bullet)}`;
 
-/** Builds what is sent to the AI. Pure: the same resume always gives the same source. */
-export function buildRewriteSource(parsed: ParsedResume): RewriteSource {
+/**
+ * Builds what is sent to the AI. Pure: the same resume always gives the same source. The name cut
+ * out is the one the reader found or, when it found none, the one the person confirmed
+ * (`confirmedName`): a guess could cut a job title ("Analista") from the whole resume.
+ */
+export function buildRewriteSource(parsed: ParsedResume, confirmedName?: string): RewriteSource {
   const { resume } = parsed;
   const { basics } = resume;
   // The strictest rules of both formats: personal data never goes to the AI, in any format.
   const personalData = createPersonalDataFilter('US');
-  const names = nameVariants(nameWords(parsed));
+  const names = nameVariants(nameWords(basics.name ?? confirmedName ?? ''));
   const clean = (text: string | undefined): string => {
     if (!text) return '';
     let rest = scrubOutgoingText(personalData.strip(text, { loose: false }));
@@ -175,24 +179,34 @@ const NAME_PARTICLES = new Set([
   'von',
 ]);
 
+/** True when the reader found no name: the person must confirm one before anything is sent. */
+export function needsConfirmedName({ resume }: ParsedResume): boolean {
+  return resume.basics.name === undefined;
+}
+
+/** "Currículo Vitae · Ana Souza": a title, not a name. */
+const RESUME_TITLE = /^(?:curr[ií]culo|curriculum|resume|résumé|cv)(?:\s+vitae)?$/iu;
+
 /**
- * The words of the person's name. When the reader did not find the name, they come from the first
- * line of the header, before " - ", "|" or "–" ("Ana Souza - Analista de BI"), and from the e-mail
- * before the "@" ("ana.souza@…"): both lists are cut.
+ * A guess at the name, to fill in the field the person confirms, never to cut on its own: the first
+ * piece of the header's first line, split where the reader joins pieces (" · ") or the resume did
+ * (" - ", "–", "|"), skipping a title such as "Currículo Vitae". Empty when there is no header.
  */
-function nameWords({ resume, unclassified }: ParsedResume): string[] {
-  const { name, email } = resume.basics;
+export function guessName({ unclassified }: ParsedResume): string {
   const header = unclassified
     .find((block) => block.heading === undefined)
     ?.lines.find((line) => line.trim() !== '');
-  const fromHeader = name ?? header?.split(/\s[-–]\s|\|/u)[0] ?? '';
-  const fromEmail = (email?.split('@')[0] ?? '')
-    .split(/[._+\d-]+/u)
-    .filter((part) => part.length >= 3)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase());
-  return [...fromHeader.split(/[\s.,]+/u), ...fromEmail].filter(
-    (word) => word.length >= 2 && !NAME_PARTICLES.has(word.toLowerCase()),
-  );
+  const pieces = (header ?? '')
+    .split(/\s[·\-–]\s|\|/u)
+    .map((piece) => piece.trim())
+    .filter((piece) => piece !== '' && !RESUME_TITLE.test(piece));
+  return pieces[0] ?? '';
+}
+
+function nameWords(name: string): string[] {
+  return name
+    .split(/[\s.,]+/u)
+    .filter((word) => word.length >= 2 && !NAME_PARTICLES.has(word.toLowerCase()));
 }
 
 /**

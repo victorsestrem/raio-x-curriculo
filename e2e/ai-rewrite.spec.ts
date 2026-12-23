@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { Document, Packer, Paragraph } from 'docx';
 
 const fixture = (name: string) => fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
 
@@ -199,4 +200,69 @@ test.describe('rewriting with AI', () => {
     await expect(card(page)).toContainText('A resposta não veio no formato pedido.');
     expect(outside).toEqual([]);
   });
+
+  test('asks for the name when the reader found none, and sends nothing before it is confirmed', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('./');
+    await page.getByLabel(/Escolher arquivo/).setInputFiles({
+      name: 'sem-nome.docx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      buffer: await namelessDocx(),
+    });
+    await expect(
+      page.getByRole('complementary', { name: 'Seu currículo, como foi lido' }),
+    ).toContainText('Analista de BI com foco em Dados');
+    await page.getByLabel('Texto da vaga').fill(JOB);
+    await page.getByRole('button', { name: 'Ver meu raio-x' }).click();
+
+    const name = card(page).getByLabel('Seu nome, para tirar do pedido');
+    await expect(name).toHaveValue('Ana Souza');
+    const copy = card(page).getByRole('button', { name: 'Copiar o pedido' });
+    await expect(copy).toHaveAttribute('aria-disabled', 'true');
+    // aria-disabled only tells a screen reader; the click still arrives and says why.
+    await copy.click({ force: true });
+    await expect(card(page).getByRole('status')).toContainText('Confirme o seu nome');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(card(page)).not.toContainText('Pedido copiado.');
+
+    await name.fill('   ');
+    await card(page).getByRole('button', { name: 'Confirmar o nome' }).click();
+    await expect(card(page).getByRole('status')).toContainText('Confirme o seu nome');
+
+    await name.fill('Ana Souza');
+    await card(page).getByRole('button', { name: 'Confirmar o nome' }).click();
+    await expect(card(page).getByRole('status')).toContainText('Nome confirmado.');
+    await copy.click();
+    await expect(card(page)).toContainText('Pedido copiado.');
+    const copied = await page.evaluate<string>('navigator.clipboard.readText()');
+    expect(copied).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza|dados\.analista/u);
+    expect(copied).toContain('Analista de BI');
+  });
+
+  test('shows no name field when the reader found the name', async ({ page }) => {
+    await compare(page);
+    await expect(card(page).getByLabel('Seu nome, para tirar do pedido')).toHaveCount(0);
+  });
 });
+
+/** A made-up resume whose header the reader does not take as a name. */
+async function namelessDocx(): Promise<Buffer> {
+  const lines = [
+    'Ana Souza - Analista de BI',
+    'dados.analista@example.com',
+    'Resumo',
+    'Analista de BI com foco em Dados e painéis.',
+    'Experiência Profissional',
+    'Analista de BI — Mercado Exemplo (fictícia)',
+    'mar/2021 – atual',
+    'Painéis de vendas no Power BI usados por 30 gerentes',
+  ];
+  const doc = new Document({
+    sections: [{ children: lines.map((text) => new Paragraph({ text })) }],
+  });
+  return Packer.toBuffer(doc);
+}
