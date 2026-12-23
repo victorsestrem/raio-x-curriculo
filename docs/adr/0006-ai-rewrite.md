@@ -20,8 +20,8 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
 2. **What goes out: a list of allowed fields, then a sweep.** `buildRewriteSource`
    (`src/domain/rewrite/`) sends only the summary, each job's position, company, dates and bullets,
    the courses and the skills. Never the headline nor text the reader could not place: when the
-   reader does not recognize the name, the header lands there, name and all. Every text sent, the
-   job included, then goes through `scrubOutgoingText`, which does not try to recognize contact
+   reader does not recognize the name, the header lands there, name and all. Every resume text
+   sent then goes through `scrubOutgoingText`, which does not try to recognize contact
    details one by one: it removes every word with "@", with a slash or shaped like a domain of any
    ending, every run of seven digits or more, spelled-out e-mails, labeled contacts, streets and
    "City, ST"; the personal data the stricter format (US) forbids and the person's name, word by word,
@@ -31,7 +31,22 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
    The cost is paid on purpose: "Curitiba/PR", a company named after the person and a shared word
    with a slash are lost to the AI, which then rewrites without them. Known limits, not caught
    today: a lot address with no street word ("Quadra 5 Lote 3"), a "PO Box", a UK postcode, age
-   and marital status with no label ("35 anos, casada") and a name written in lowercase.
+   and marital status with no label ("35 anos, casada"), a name written in lowercase, a
+   neighborhood with no keyword after the street ("…, Bela Vista") and a handle written as one
+   capitalized word ("GitHub Anasouza"). A short street stops at its number and its named
+   complements ("apto 32", "bairro batel"), so a phrase that looks like one is still cut
+   ("Avenida de vendas 2020"). The job ad is not the person's: `scrubJobText` takes out only what
+   reaches someone (e-mails, phones, links, domains) and keeps its vocabulary with a slash
+   ("React/Next.js").
+
+   **The name is asked, never guessed.** When the reader finds the name, it is cut word by word.
+   When it finds none, the AI box asks "Seu nome, para tirar do pedido", filled in with a guess
+   (the header's first piece), and nothing can be sent or copied until the person confirms it. A
+   guess was tried first and failed an audit: the reader joins the header's pieces with " · ", so
+   "Ana Souza - Analista de BI" became one name and cut "Analista" and "BI" from the whole resume,
+   and an e-mail such as "dados.analista@…" cut "Dados". A wrong cut quietly damages every
+   sentence; one question costs a few seconds. The confirmed name only says what to cut: it stays
+   in the tab's memory, is never part of the request, and another resume starts over.
 3. **JSON in, JSON out.** The request carries the rules, the data as JSON and a strict JSON Schema; the
    answer is validated with zod (`parseRewriteAnswer`), with every size capped. Only sentences the
    resume has can be replaced, by id. The same reader takes an answer pasted back from a chat, so it
