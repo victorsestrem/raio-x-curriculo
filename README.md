@@ -10,8 +10,9 @@
 > an applicant tracking system (ATS) cannot read, and get a version in the Brazilian or American
 > format. Everything runs in your browser.
 
-🚧 **Work in progress.** Reading the resume, the match score, the ATS check and the download
-already work. The AI rewrite comes next (see [Roadmap](#roadmap)).
+🚧 **Work in progress.** Reading the resume, the match score, the ATS check, the download and the
+free AI rewrite already work. Pasting a key from other AI providers comes next (see
+[Roadmap](#roadmap)).
 
 ## What it does
 
@@ -19,22 +20,27 @@ already work. The AI rewrite comes next (see [Roadmap](#roadmap)).
    it_, _missing_ and _you have it under another name_, with a score from 0 to 100.
 2. **ATS check (no AI):** two columns, tables, text inside images, non-standard section names, dates,
    contact details and length.
-3. **Honest rewrite (optional AI, your own key):** bullets in the _action + result_ shape and a short
-   summary for the job. It only uses what is already in your resume; anything missing becomes a
-   question for you, never an invented line.
+3. **Honest rewrite (optional AI, free, your own account):** bullets in the _action + result_ shape
+   and a short summary for the job. It only uses what is already in your resume; anything missing
+   becomes a question for you, never an invented line. Every number or name in a new sentence that
+   your resume does not have is flagged before you accept it, and the score is shown before and
+   after. Sign in with OpenRouter (free models only), or copy the prompt into any chat you use.
 4. **Download (no AI):** your resume in Word and PDF, in the BR or US format. The text is your
    own: only the titles, the way dates are written and the page size follow the format, and personal
    data it does not use (such as ID numbers) stays out.
 
 ## Privacy
 
-- **Your resume never leaves your computer.** It is read and analyzed inside the browser tab. There
-  is no server and no database.
+- **Your resume leaves your computer only if you send it to the AI, and you see the exact text
+  first.** It is read and analyzed inside the browser tab. There is no server and no database.
 - **The only network call is the AI rewrite you turn on yourself**, sent straight from your browser
-  to the provider you chose (OpenRouter, Anthropic, OpenAI or Google Gemini), with your own key.
-- **Your key stays in memory** by default and disappears when you close the tab.
-- The page's [Content-Security-Policy](index.html) only allows connections to those four AI
-  providers. No analytics, no trackers, no third-party scripts or fonts.
+  to OpenRouter with your own free account. E-mails, phones, links and ID numbers in known shapes
+  are taken out, and the words of the name field where they appear as a name; you check the rest,
+  the job ad included, and edit the resume before it goes. Only free models whose provider neither
+  keeps nor trains on the text are asked ([ADR 0006](docs/adr/0006-ai-rewrite.md)).
+- **Your key stays in memory** and disappears when you close or reload the tab.
+- The page's [Content-Security-Policy](index.html) only allows connections to OpenRouter. No
+  analytics, no trackers, no third-party scripts or fonts.
 
 ## Run it locally
 
@@ -97,17 +103,19 @@ commit SHA; Dependabot and CodeQL watch the supply chain.
 
 ## Roadmap
 
-| Phase | Delivers                                                        |
-| ----- | --------------------------------------------------------------- |
-| 1     | Skeleton: tooling, tests, CI, GitHub Pages, entry screen ✅     |
-| 2     | Reading: PDF and DOCX into a structured resume (JSON Resume)    |
-| 3     | Match score, no AI                                              |
-| 4     | ATS readability checks                                          |
-| 5     | Word and PDF export, BR and US formats                          |
-| 6     | AI rewrite with your own key, never inventing experience        |
-| 7     | Polish: 24 screen sizes, accessibility, README with a demo      |
-| 8     | Full audit: QA, pentest, retest, 24 sizes, dependencies, review |
-| 9     | Launch, after the audit passes                                  |
+| Phase | Delivers                                                         |
+| ----- | ---------------------------------------------------------------- |
+| 1     | Skeleton: tooling, tests, CI, GitHub Pages, entry screen ✅      |
+| 2     | Reading: PDF and DOCX into a structured resume (JSON Resume)     |
+| 3     | Match score, no AI                                               |
+| 4     | ATS readability checks                                           |
+| 5     | Word and PDF export, BR and US formats                           |
+| 6a    | Free AI rewrite (OpenRouter or a copied prompt), never inventing |
+| 6b    | Sentence checker and interview questions, no AI                  |
+| 6c    | Pasted keys: Groq, Anthropic, OpenAI and paid Gemini             |
+| 7     | Polish: 24 screen sizes, accessibility, README with a demo       |
+| 8     | Full audit: QA, pentest, retest, 24 sizes, dependencies, review  |
+| 9     | Launch, after the audit passes                                   |
 
 ## Contributing
 

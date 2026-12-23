@@ -4,19 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!--
-      The resume never leaves the browser. connect-src lists only the AI providers the user
-      can turn on with their own key; nothing else may be fetched. See SECURITY.md.
+      The resume leaves the browser only when the person sends it to the AI. connect-src lists only the AI provider the user can
+      sign in to with their own account (OpenRouter); nothing else may be fetched. Phase 6c adds
+      the providers of pasted keys. See SECURITY.md and docs/adr/0006-ai-rewrite.md.
       worker-src: the PDF and Word readers run in Web Workers served by this site.
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src https://openrouter.ai https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Raio-X do Currículo · compare seu currículo com a vaga</title>
     <meta
       name="description"
-      content="Solte seu currículo, cole a vaga e veja a nota de aderência, o que o robô de RH não lê e uma versão no modelo brasileiro ou americano. Grátis, de código aberto e sem sair do seu navegador."
+      content="Solte seu currículo, cole a vaga e veja a nota de aderência, o que o robô de RH não lê e uma versão no modelo brasileiro ou americano. Grátis, de código aberto e no seu navegador; a IA é opcional e você vê o texto antes de enviar."
     />
     <meta name="theme-color" content="#F8F8F6" />
     <link rel="canonical" href="https://victorsestrem.github.io/raio-x-curriculo/" />
@@ -33,7 +34,7 @@
     />
     <meta
       property="og:description"
-      content="Compare seu currículo com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler. Tudo no seu navegador."
+      content="Compare seu currículo com a vaga, veja a nota de aderência e o que o robô de RH não consegue ler. No seu navegador, com IA só se você pedir."
     />
     <meta property="og:url" content="https://victorsestrem.github.io/raio-x-curriculo/" />
     <meta

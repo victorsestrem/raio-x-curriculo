@@ -17,6 +17,24 @@ export type SectionKind =
   | 'other';
 
 /** Headings by section, folded (lowercase, no accents). */
+/**
+ * Personal and contact data, which never go to the AI: after another section, a section of their
+ * own keeps them out of Habilidades, with the other leftovers for the score, the robot check and the
+ * download.
+ */
+const PERSONAL_HEADINGS = [
+  'dados pessoais',
+  'informacoes pessoais',
+  'contato',
+  'contatos',
+  'personal information',
+  'personal details',
+  'contact',
+  'informacoes de contato',
+  'contact information',
+  'dados pessoais e contato',
+] as const;
+
 const HEADINGS: Readonly<Record<SectionKind, readonly string[]>> = {
   summary: [
     'resumo',
@@ -114,8 +132,11 @@ const HEADINGS: Readonly<Record<SectionKind, readonly string[]>> = {
     'references',
     'additional information',
     'activities',
+    ...PERSONAL_HEADINGS,
   ],
 };
+
+const PERSONAL = new Set<string>(PERSONAL_HEADINGS);
 
 const BY_HEADING: ReadonlyMap<string, SectionKind> = new Map(
   (Object.entries(HEADINGS) as [SectionKind, readonly string[]][]).flatMap(([kind, names]) =>
@@ -126,12 +147,21 @@ const BY_HEADING: ReadonlyMap<string, SectionKind> = new Map(
 /** Headings are short; a long line that starts with "Experience" is a sentence, not a heading. */
 const MAX_HEADING_LENGTH = 45;
 
+function headingKey(line: string): string {
+  return fold(line)
+    .replace(/[:.]+$/, '')
+    .trim();
+}
+
 /** The section a line opens, if the line is a heading. Ignores case, accents and a final colon. */
 export function headingKind(line: string): SectionKind | undefined {
   if (line.trim().length > MAX_HEADING_LENGTH) return undefined;
-  const key = fold(line)
-    .replace(/[:.]+$/, '')
-    .trim();
+  const key = headingKey(line);
+  // "…os / dados pessoais." ending a broken sentence is no heading: these need a capital and no
+  // final period. An all-lowercase heading is rare, and the preview shows where it went.
+  if (PERSONAL.has(key) && (!/^\p{Lu}/u.test(line.trim()) || /\.\s*$/u.test(line))) {
+    return undefined;
+  }
   return BY_HEADING.get(key);
 }
 
@@ -156,7 +186,8 @@ export function splitSections(lines: readonly string[]): SplitResume {
     const line = raw.trim();
     if (line === '') continue;
     const kind = headingKind(line);
-    if (kind) {
+    // At the top, these headings are part of the header, where the name and contact are read.
+    if (kind && !(sections.length === 0 && PERSONAL.has(headingKey(line)))) {
       sections.push({ kind, heading: line.replace(/:$/, ''), lines: [] });
     } else {
       (sections.at(-1)?.lines ?? header).push(line);

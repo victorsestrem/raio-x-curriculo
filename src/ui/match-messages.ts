@@ -12,8 +12,7 @@ const JOB_LIMIT_TEXT = `${String(JOB_LIMITS.maxCharacters / 1_000)} mil`;
 export const MATCH_ERROR_MESSAGES: Readonly<
   Record<MatchErrorCode | 'no-resume' | 'reading', string>
 > = {
-  'no-resume':
-    'Escolha seu currículo primeiro. Ele é lido aqui mesmo, no seu navegador, e não vai para lugar nenhum.',
+  'no-resume': 'Escolha seu currículo primeiro. Ele é lido aqui mesmo, no seu navegador.',
   reading: 'Espere a leitura do currículo terminar. Leva só alguns segundos.',
   'job-empty': 'Cole o texto da vaga. Sem ele não temos com o que comparar o seu currículo.',
   'job-too-long': `O texto da vaga passa de ${JOB_LIMIT_TEXT} caracteres. Cole só a descrição da vaga: requisitos, tarefas e diferenciais.`,

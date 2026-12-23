@@ -19,6 +19,14 @@ describe('headingKind', () => {
     ['Licenses & Certifications', 'certificates'],
     ['Interesses', 'other'],
     ['Volunteer Experience', 'other'],
+    ['Dados Pessoais', 'other'],
+    ['Informações pessoais:', 'other'],
+    ['Contatos', 'other'],
+    ['Personal Details', 'other'],
+    ['Contact', 'other'],
+    ['Informações de contato', 'other'],
+    ['Contact information', 'other'],
+    ['Dados pessoais e contato', 'other'],
   ] as const)('reads %j as %s', (line, kind) => {
     expect(headingKind(line)).toBe(kind);
   });
@@ -49,4 +57,13 @@ describe('splitSections', () => {
       { kind: 'skills', heading: 'Habilidades', lines: ['SQL, Power BI'] },
     ]);
   });
+});
+
+describe('a personal heading at the end of a broken sentence', () => {
+  it.each(['dados pessoais.', 'informações de contato', 'Contact information.'])(
+    'is no heading: %s',
+    (line) => {
+      expect(headingKind(line)).toBeUndefined();
+    },
+  );
 });

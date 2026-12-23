@@ -4,7 +4,8 @@ import type { ParsedResume, ParseResume, ParseResumeResult } from '../../applica
 import type { ResumeFormat, ResumeFormatChoice } from '../../application/resume-formats';
 import { MATCH_ERROR_MESSAGES } from '../match-messages';
 import { splitFirstSentence } from '../resume-messages';
-import { AiKeyBox } from './AiKeyBox';
+import type { AiConnection } from '../use-ai-connection';
+import { AiBox } from './AiBox';
 import { buttonClass, fieldClass, labelClass, stepClass } from './button-styles';
 import { FormatPicker } from './FormatPicker';
 import { ArrowRightIcon, LockIcon } from './icons';
@@ -14,12 +15,16 @@ interface EntryFormProps {
   readonly formatChoice: ResumeFormatChoice;
   readonly onFormat: (format: ResumeFormat) => void;
   readonly parseResume?: ParseResume | undefined;
-  /** Receives the result of "Ver meu raio-x", or `undefined` when there is none to show. */
-  readonly onReport?: ((report: MatchReport | undefined) => void) | undefined;
+  /**
+   * Receives the result of "Ver meu raio-x" with the job it was compared with, or `undefined` when
+   * there is none to show.
+   */
+  readonly onReport?: ((report: MatchReport | undefined, jobText: string) => void) | undefined;
   /** Told when a read starts (`'reading'`) and how it ended. */
   readonly onRead?: ((read: ParseResumeResult | 'reading') => void) | undefined;
   /** One more line under the summary of a resume that was read. */
   readonly resumeNote?: string | undefined;
+  readonly aiConnection: AiConnection;
 }
 
 /**
@@ -33,6 +38,7 @@ export function EntryForm({
   onReport,
   onRead,
   resumeNote,
+  aiConnection,
 }: EntryFormProps) {
   const [resume, setResume] = useState<ParsedResume | 'reading'>();
   const [problem, setProblem] = useState<string>();
@@ -44,20 +50,21 @@ export function EntryForm({
     // A note about the previous state ("choose your resume first") and a result for the previous
     // resume would both be stale.
     setProblem(undefined);
-    onReport?.(undefined);
+    onReport?.(undefined, '');
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const jobText = new FormData(event.currentTarget).get('jobDescription');
+    const field = new FormData(event.currentTarget).get('jobDescription');
+    const jobText = typeof field === 'string' ? field : '';
     const outcome =
       resume === undefined
         ? ({ ok: false, error: 'no-resume' } as const)
         : resume === 'reading'
           ? ({ ok: false, error: 'reading' } as const)
-          : matchResumeToJob(resume, typeof jobText === 'string' ? jobText : '');
+          : matchResumeToJob(resume, jobText);
     setProblem(outcome.ok ? undefined : MATCH_ERROR_MESSAGES[outcome.error]);
-    onReport?.(outcome.ok ? outcome.report : undefined);
+    onReport?.(outcome.ok ? outcome.report : undefined, jobText);
   }
 
   return (
@@ -92,7 +99,7 @@ export function EntryForm({
           selected={formatChoice.selected}
           onSelect={onFormat}
         />
-        <AiKeyBox />
+        <AiBox connection={aiConnection} />
       </div>
 
       {problem !== undefined && <ProblemNote message={problem} />}
@@ -105,7 +112,7 @@ export function EntryForm({
         </button>
         <p className="flex items-center gap-2 text-[13px] text-faint">
           <LockIcon className="size-3.5 flex-none text-faint" />
-          Seu currículo não sai do seu computador.
+          Seu currículo só sai do seu computador se você pedir a IA, e você vê o texto antes.
         </p>
       </div>
     </form>

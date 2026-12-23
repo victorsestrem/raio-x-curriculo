@@ -6,7 +6,7 @@ import {
   type ExportError,
   type ExportResume,
 } from '../../application/export-resume';
-import type { ParseResumeResult } from '../../application/parse-resume';
+import type { ParsedResume, ParseResumeResult } from '../../application/parse-resume';
 import type { ResumeFormat } from '../../application/resume-formats';
 import {
   EXPORT_ERRORS,
@@ -24,13 +24,15 @@ interface DownloadCardProps {
   readonly read: Extract<ParseResumeResult, { readonly document: unknown }>;
   readonly format: ResumeFormat;
   readonly exportResume: ExportResume;
+  /** The resume with the sentences accepted in the AI rewrite, when there is one. */
+  readonly edited?: ParsedResume | undefined;
 }
 
 const cardClass =
   'mt-[clamp(20px,2vw,24px)] rounded-card border border-line bg-paper p-[clamp(18px,2.2vw,28px)] shadow-card';
 
 /** "Baixar o currículo": the resume that was read, in Word or PDF, in the chosen format. */
-export function DownloadCard({ read, format, exportResume }: DownloadCardProps) {
+export function DownloadCard({ read, format, exportResume, edited }: DownloadCardProps) {
   return (
     <section aria-labelledby="download-title" className={cardClass}>
       <h2 id="download-title" className={`${labelClass} mb-3`}>
@@ -38,7 +40,13 @@ export function DownloadCard({ read, format, exportResume }: DownloadCardProps) 
       </h2>
       {read.ok ? (
         // A new format is another file: what was said about the last one goes away.
-        <Download key={format} read={read} format={format} exportResume={exportResume} />
+        <Download
+          key={format}
+          read={read}
+          format={format}
+          exportResume={exportResume}
+          edited={edited}
+        />
       ) : (
         <p className="text-sm leading-relaxed text-soft">
           Não dá para baixar: o seu PDF é uma imagem e não tem texto para passar ao modelo. Envie um
@@ -61,8 +69,11 @@ function Download({
   read: { parsed, document },
   format,
   exportResume,
+  edited,
 }: DownloadCardProps & { readonly read: { readonly ok: true } }) {
+  const changed = edited !== undefined && edited !== parsed;
   const [state, setState] = useState<DownloadState>({ status: 'idle' });
+  // What may be lost is about reading the original; the accepted sentences replace it on purpose.
   const review = useMemo(
     () => reviewExport(parsed, document.lines, format),
     [parsed, document, format],
@@ -71,7 +82,7 @@ function Download({
   async function download(kind: DocumentKind) {
     if (state.status === 'making') return;
     setState({ status: 'making', kind });
-    const result = await exportResume({ parsed, format, kind });
+    const result = await exportResume({ parsed: edited ?? parsed, format, kind });
     if (result.ok) saveFile(result.file);
     setState(
       result.ok ? { status: 'done', file: result.file } : { status: 'error', error: result.error },
@@ -81,7 +92,8 @@ function Download({
   return (
     <>
       <p className="text-[15px] text-ink">
-        Seu currículo em uma coluna, no modelo {FORMAT_LABELS[format]}.
+        Seu currículo em uma coluna, no modelo {FORMAT_LABELS[format]}
+        {changed ? ', com as frases que você aceitou.' : '.'}
       </p>
       <p className="mt-1 text-[13px] leading-relaxed text-faint">{FORMAT_NOTE[format]}</p>
 

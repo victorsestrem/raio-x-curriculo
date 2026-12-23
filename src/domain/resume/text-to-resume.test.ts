@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { buildResumeDocument } from '../export/resume-document';
+import { resumeToLines } from '../matching/resume-lines';
 import { textToResume } from './text-to-resume';
 
 const brazilian = `
@@ -425,4 +427,70 @@ describe('textToResume — brackets', () => {
       { language: 'Alemão', fluency: 'B1' },
     ]);
   });
+});
+
+describe('textToResume — personal data after the skills', () => {
+  const parsed = textToResume([
+    'Fulana de Tal',
+    'Habilidades',
+    'SQL, Power BI',
+    'Dados pessoais',
+    'Brasileira, 35 anos',
+    'Contato',
+    'Rua Exemplo, 100',
+  ]);
+
+  it('keeps them out of the skills, and loses no line', () => {
+    expect(parsed.resume.skills.flatMap((skill) => [skill.name, ...skill.keywords])).toEqual([
+      'SQL',
+      'Power BI',
+    ]);
+    expect(parsed.unclassified).toEqual([
+      { heading: 'Dados pessoais', lines: ['Brasileira, 35 anos'] },
+      { heading: 'Contato', lines: ['Rua Exemplo, 100'] },
+    ]);
+    const read = resumeToLines(parsed).map((line) => line.text);
+    const document = JSON.stringify(buildResumeDocument(parsed, 'BR'));
+    for (const line of ['Brasileira, 35 anos', 'Rua Exemplo, 100']) {
+      expect(read).toContain(line);
+      expect(document).toContain(line);
+    }
+  });
+});
+
+describe('textToResume — personal data at the top', () => {
+  it('still reads the name and contact from the header', () => {
+    const parsed = textToResume([
+      'Contato',
+      'Fulana de Tal',
+      'fulana@example.com',
+      'Resumo',
+      'Analista de BI.',
+    ]);
+    expect(parsed.resume.basics.name).toBe('Fulana de Tal');
+    expect(parsed.resume.basics.email).toBe('fulana@example.com');
+  });
+});
+
+describe('textToResume — a sentence broken before "contato"', () => {
+  it.each(['contato.', 'Contato.', 'dados pessoais.', 'informações de contato'])(
+    'keeps the next bullets and jobs in work (%s)',
+    (end) => {
+      const parsed = textToResume([
+        'Fulana de Tal',
+        'Experiência',
+        'Vendedora - Loja Exemplo',
+        '2019 - 2021',
+        '- Abri 40 contas novas, sendo o ponto de',
+        end,
+        '- Treinei 5 vendedores',
+        'Gerente - Mercado Exemplo',
+        '2021 - 2023',
+        '- Cuidei do estoque',
+      ]);
+      expect(parsed.resume.work.map((job) => job.position)).toEqual(['Vendedora', 'Gerente']);
+      expect(parsed.resume.work[0]?.highlights).toContain('Treinei 5 vendedores');
+      expect(parsed.resume.work.flatMap((job) => job.highlights)).toHaveLength(3);
+    },
+  );
 });
