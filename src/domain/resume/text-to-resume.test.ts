@@ -457,3 +457,17 @@ describe('textToResume — personal data after the skills', () => {
     }
   });
 });
+
+describe('textToResume — personal data at the top', () => {
+  it('still reads the name and contact from the header', () => {
+    const parsed = textToResume([
+      'Contato',
+      'Fulana de Tal',
+      'fulana@example.com',
+      'Resumo',
+      'Analista de BI.',
+    ]);
+    expect(parsed.resume.basics.name).toBe('Fulana de Tal');
+    expect(parsed.resume.basics.email).toBe('fulana@example.com');
+  });
+});
