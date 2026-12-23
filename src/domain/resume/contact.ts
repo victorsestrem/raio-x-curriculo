@@ -110,10 +110,11 @@ const STREET =
 /**
  * A street written short or in lowercase, when a number follows its name: "R. das Flores 120",
  * "rua das flores 120", "Av Paulista 1000", "Estr. do Mato 50". Without the number, or when a
- * joining word follows ("rua com 10000 clientes"), "trabalho de rua" stays.
+ * joining word follows ("rua com 10000 clientes"), "trabalho de rua" stays. It stops at the number,
+ * so the rest of the sentence stays.
  */
 const SHORT_STREET =
-  /(?<![\p{L}\d])(?:rua|r\.|avenida|av\.?|estrada|estr\.|alameda|al\.|travessa|tv\.|rodovia|rod\.|pra[çc]a)\s+(?:d[aeo]s?\s+)?(?!(?:com|e|em|para|sem|por|que|a|o|os|as|no|na|um|uma|with|and|for)\s)[\p{L}'.]+(?:\s+[\p{L}'.]+){0,3},?\s+\d{1,5}(?!\d)[^|·•;\n]{0,80}/giu;
+  /(?<![\p{L}\d])(?:rua|r\.|avenida|av\.?|estrada|estr\.|alameda|al\.|travessa|tv\.|rodovia|rod\.|pra[çc]a)\s+(?:d[aeo]s?\s+)?(?!(?:com|e|em|para|sem|por|que|a|o|os|as|no|na|um|uma|with|and|for)\s)[\p{L}'.]+(?:\s+[\p{L}'.]+){0,3},?\s+\d{1,5}(?!\d)/giu;
 
 /** "Porto Alegre, RS", "São Paulo - SP" or "Curitiba/PR" anywhere, when the letters are a state. */
 const EVERY_CITY_REGION =
