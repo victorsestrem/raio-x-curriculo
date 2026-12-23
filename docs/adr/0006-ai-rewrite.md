@@ -38,7 +38,9 @@ the person sees exactly what goes before it goes (decision of 2026-12-23, "1 mos
    OpenRouter" and "Copiar o pedido" exist only in that step: using one is the confirmation. The
    preview, the request and the text to paste are built from the same object (`RewritePreview`), and
    a unit test proves they are equal, before and after edits. Edits change only what goes to the AI,
-   never the resume nor the download; another resume or job starts over and drops them.
+   never the resume nor the download; another resume or job starts over and drops them. A piece the
+   person edited stays as typed when the name field changes later: the field shows it, and what the
+   screen shows is what goes.
 
    **The risk that remains** is a person who confirms without reading: an address, a neighborhood
    or a name the field does not hold then goes to the AI. The screen says what is taken out and
