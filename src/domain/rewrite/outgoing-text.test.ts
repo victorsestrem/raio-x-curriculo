@@ -36,6 +36,7 @@ describe('scrubOutgoingText', () => {
     'Promovido em 2012 2016 2019',
     'Atendi +500 clientes, +150% em vendas, +100 projetos e +10.000 usuários',
     'São +1.500.000 acessos, +1500 atendimentos, +200 unidades e 10-15 pessoas',
+    'Foram +10.000.000 de acessos e +15,000,000 de linhas',
     'Analista desde 2019\n2020 – coordenadora',
     'Entre 2018-2021 e 2019–2023, com R$ 1.200.000 e 1,500,000 usuários',
     'Migrei 12 serviços para Node.js, ASP.NET e CI/CD',
