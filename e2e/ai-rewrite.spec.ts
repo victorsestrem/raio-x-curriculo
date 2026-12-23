@@ -195,6 +195,12 @@ test.describe('rewriting with AI', () => {
     expect(copied).toContain('Analista de dados, resumo editado na prévia.');
     expect(copied).toContain('Redução de 18% na ruptura de estoque');
     for (const piece of CONTACT) expect(copied).not.toContain(piece);
+    // A change after copying makes the clipboard old, and the screen says so.
+    const summary = card(page).getByLabel('Resumo');
+    await summary.fill('Outro resumo.');
+    await expect(card(page)).toContainText('O texto mudou. Copie de novo.');
+    await summary.fill('Analista de dados, resumo editado na prévia.');
+    await expect(card(page)).toContainText('Pedido copiado.');
 
     const id = /"id": "(w\d+\.\d+)",\s*"text": "Redução de 18%/u.exec(copied)?.[1];
     const pasted = `Aqui está:\n\`\`\`json\n${JSON.stringify({

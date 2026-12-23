@@ -90,7 +90,8 @@ function RewriteSteps({ parsed, jobText, format, scoreBefore, ai, onEdited }: Re
   const [work, setWork] = useState<Work>({ status: 'idle' });
   const [rewrite, setRewrite] = useState<Rewrite>();
   const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
-  const [copied, setCopied] = useState<'yes' | 'failed'>();
+  // What was put on the clipboard, to tell when the preview changed after it.
+  const [copied, setCopied] = useState<{ readonly ok: boolean; readonly text: string }>();
   const answerField = useRef<HTMLTextAreaElement>(null);
 
   function show(outcome: ReturnType<typeof readRewriteAnswer>) {
@@ -115,9 +116,9 @@ function RewriteSteps({ parsed, jobText, format, scoreBefore, ai, onEdited }: Re
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt.copyText);
-      setCopied('yes');
+      setCopied({ ok: true, text: prompt.copyText });
     } catch {
-      setCopied('failed');
+      setCopied({ ok: false, text: prompt.copyText });
     }
   }
 
@@ -214,7 +215,7 @@ function RewriteSteps({ parsed, jobText, format, scoreBefore, ai, onEdited }: Re
 
       {copied && (
         <PastedAnswer
-          copied={copied}
+          copied={!copied.ok ? 'failed' : copied.text === prompt.copyText ? 'yes' : 'stale'}
           copyText={prompt.copyText}
           field={answerField}
           onRead={readPasted}
@@ -241,7 +242,7 @@ function PastedAnswer({
   field,
   onRead,
 }: {
-  readonly copied: 'yes' | 'failed';
+  readonly copied: 'yes' | 'stale' | 'failed';
   readonly copyText: string;
   readonly field: RefObject<HTMLTextAreaElement | null>;
   readonly onRead: () => void;
@@ -251,6 +252,10 @@ function PastedAnswer({
       {copied === 'yes' ? (
         <p role="status" className="text-sm leading-relaxed text-ink">
           Pedido copiado. Cole no ChatGPT, no Claude ou no Gemini e traga a resposta de volta aqui.
+        </p>
+      ) : copied === 'stale' ? (
+        <p role="status" className="text-sm leading-relaxed text-amber">
+          O texto mudou. Copie de novo.
         </p>
       ) : (
         <>
