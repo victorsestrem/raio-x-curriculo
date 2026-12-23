@@ -7,11 +7,13 @@ describe('scrubOutgoingText', () => {
   it.each([
     ['Escreva para ana@mail.com, ana＠mail.com ou ana%40mail.com', 'Escreva para ou'],
     ['Escreva para ana [at] mail.com ou ana (at) mail.com', 'Escreva para ou'],
-    ['Celular +351 912 345 678 ou (11) 3333-4444', 'Celular ou'],
-    ['Links: https://ana.dev, www.ana.com.br, linktr.ee/anasouza e ana.ai', 'Links: e'],
+    ['Celular +351 912 345 678 ou +55 11 98888-7777', 'Celular ou'],
+    ['Fone (11) 3333-4444, 11 98888 7777, 41988887777 e 3333‑4444', 'Fone , , e'],
+    ['Recado 99999-4444 ou (555) 123-4567 ou 555.123.4567', 'Recado ou ou'],
+    ['Links: https://ana.dev, www.ana.com.br e linktr.ee/anasouza', 'Links: e'],
+    ['Site: ana.dev · Portfólio:ana.dev · LinkedIn:linkedin.com/in/ana · a|ana.dev/cv', 'Site: · · ·'],
     ['CPF 123.456.789-00, RG 12.345.678-9, CEP 80000-000', 'CPF , RG , CEP'],
-    ['Site:https://ana.dev, LinkedIn:linkedin.com/in/ana e a|ana.dev/cv', 'e'],
-  ])('takes out what has an unmistakable shape in “%s”', (text, expected) => {
+  ])('takes out “%s”', (text, expected) => {
     expect(scrub(text)).toBe(expected);
   });
 
@@ -23,12 +25,17 @@ describe('scrubOutgoingText', () => {
   });
 
   it.each([
-    'Migrei 12 serviços para Node.js, ASP.NET e CI/CD entre 2018-2021, com R$ 1.200.000 de economia',
+    'Atendi 1.500.000 clientes e migrei 10 000 000 de linhas',
+    'Promovido em 2012 2016 2019',
+    'Analista desde 2019\n2020 – coordenadora',
+    'Entre 2018-2021 e 2019–2023, com R$ 1.200.000 e 1,500,000 usuários',
+    'Migrei 12 serviços para Node.js, ASP.NET e CI/CD',
     'Buscamos React/Next.js, SQL/NoSQL e Power BI/Tableau',
+    'Integrei Booking.com, Three.js, Socket.io e draw.io para o Sr.João',
     'Gerente da loja da Avenida Paulista, responsável por 12 vendedores.',
     'Gestão do Instagram orgânico e do GitHub Actions',
     'Atendi lojas em Curitiba/PR e São Paulo - SP desde 12/03/2019',
-  ])('leaves the rest for the person to check: “%s”', (line) => {
+  ])('keeps “%s”', (line) => {
     expect(scrub(line)).toBe(line);
   });
 });

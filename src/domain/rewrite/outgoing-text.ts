@@ -26,20 +26,35 @@ export function addRemoved(a: RemovedCounts, b: RemovedCounts): RemovedCounts {
 const DISGUISED_AT = /＠|%40/gu;
 /** "ana [at] mail.com", "ana (arroba) mail.com". */
 const SPELLED_EMAIL = /\S+\s*[[(]\s*(?:at|arroba)\s*[\])]\s*\S+/giu;
-/** Seven digits or more, with spaces, dots, dashes or parentheses between them. */
-const DIGIT_RUN = /(?<![\d$€£])\+?\(?\d[\d\s().-]{5,}\d(?!\d)/gu;
+/** Spaces, dots and every kind of dash between the blocks of a phone, never a line break. */
+const SEP = String.raw`[ \t.\-\u2010-\u2015\u2212]`;
+const DASH = String.raw`[\-\u2010-\u2015\u2212]`;
+/**
+ * Phones by their known shapes only: international with "+"; Brazilian with area code (10 or 11
+ * digits, blocks 4-4 or 5-4); Brazilian without area code, with a dash (3333-4444); US 3-3-4.
+ * A number with thousands separators ("1.500.000", "10 000 000") or a list of years stays.
+ */
+const PHONE = new RegExp(
+  String.raw`(?<![\d\p{L}])(?:\+\d{1,3}(?:${SEP}?\(?\d{1,5}\)?){2,5}|\(?\d{3}\)?${SEP}\d{3}${SEP}\d{4}|\(?\d{2}\)?${SEP}?\d{4,5}${SEP}?\d{4}|\d{4,5}${DASH}\d{4})(?![\d\p{L}])`,
+  'gu',
+);
 const CURRENCY_BEFORE = /(?:R\$|US\$|U\$|\$|€|£)\s*$/u;
-/** Runs of digits that are never a phone: "2018-2021", "2021-03-15". */
-const NOT_A_PHONE = /^(?:(?:19|20)\d{2}\s*[-–]\s*(?:19|20)\d{2}|\d{4}-\d{2}-\d{2})$/u;
-/** CPF "000.000.000-00", RG "00.000.000-0" and CEP "00000-000", by their shape. */
-const DOCUMENT = /^(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.\d{3}\.\d{3}-?\d|\d{5}-\d{3})$/u;
+/** Two years with a dash between them ("2018-2021") are a period, not a phone. */
+const YEARS = new RegExp(String.raw`^(?:19|20)\d{2}${DASH}(?:19|20)\d{2}$`, 'u');
+/** CPF "000.000.000-00", RG "00.000.000-0" and CEP "00000-000", by their full shape. */
+const DOCUMENT = new RegExp(
+  String.raw`(?<![\d\p{L}])(?:\d{3}\.\d{3}\.\d{3}${DASH}\d{2}|\d{1,2}\.\d{3}\.\d{3}${DASH}[\dxX]|\d{5}${DASH}\d{3})(?![\d\p{L}])`,
+  'gu',
+);
+/** Labels after which a bare domain is a contact: "Site: ana.dev", "LinkedIn:ana". */
+const CONTACT_LABEL = /^(?:site|website|web|portf[oó]lio|linkedin|github|gitlab|behance|blog|instagram)$/iu;
 const DOMAIN = /^[\p{L}\d_-]+(?:\.[\p{L}\d_-]+)*\.\p{L}{2,}$/u;
 const EDGE_PUNCTUATION = /^[("'“‘[]+|[)"'”’\],.;:!?]+$/gu;
 
 /**
  * The sweep over every text sent to an AI, resume and job alike. It takes out only what has a shape
- * nothing else has: e-mails (also written "＠", "%40" or "[at]"), phones, links and domains, and
- * CPF, RG and CEP. Everything else stays, words with a slash included ("CI/CD", "React/Next.js"):
+ * nothing else has: e-mails (also written "＠", "%40" or "[at]"), phones, links, and CPF, RG
+ * and CEP. Everything else stays, words with a slash included ("CI/CD", "React/Next.js"):
  * the person sees the exact text before it goes, and that is where the rest is checked.
  */
 export function scrubOutgoingText(text: string): {
@@ -53,22 +68,23 @@ export function scrubOutgoingText(text: string): {
       removed.emails += 1;
       return ' ';
     })
-    .replace(DIGIT_RUN, (run, offset: number, whole: string) => {
-      const digits = run.replace(/\D/gu, '').length;
-      if (digits < 7 || NOT_A_PHONE.test(run.trim())) return run;
-      if (CURRENCY_BEFORE.test(whole.slice(0, offset))) return run;
-      if (DOCUMENT.test(run.trim())) removed.documents += 1;
-      else removed.phones += 1;
+    .replace(DOCUMENT, () => {
+      removed.documents += 1;
+      return ' ';
+    })
+    .replace(PHONE, (run, offset: number, whole: string) => {
+      if (YEARS.test(run) || CURRENCY_BEFORE.test(whole.slice(0, offset))) return run;
+      removed.phones += 1;
       return ' ';
     })
     .split(/(\s+)/u)
-    .map((word) => {
+    .map((word, index, words) => {
       const bare = word.replace(EDGE_PUNCTUATION, '');
       if (bare.includes('@')) {
         removed.emails += 1;
         return ' ';
       }
-      if (isLink(bare)) {
+      if (isLink(bare, words[index - 2] ?? '')) {
         removed.links += 1;
         return ' ';
       }
@@ -79,14 +95,19 @@ export function scrubOutgoingText(text: string): {
 }
 
 /**
- * "https://…", "www.…", "empresa.com.br/vagas": a link, unless it is a known term. A word glued to
- * a label ("Site:https://…", "LinkedIn:linkedin.com/in/…", "a|ana.dev") is looked at piece by piece.
+ * A link: "https://…", "www.…", a domain with a path ("linkedin.com/in/ana") or a domain right after
+ * a contact label ("Site: ana.dev", "Portfólio:ana.dev"). A bare domain in a sentence stays
+ * ("Booking.com", "Three.js", "draw.io"): the person sees it in the preview.
  */
-function isLink(word: string): boolean {
-  if (/(?:https?:\/\/|www\.)/iu.test(word)) return true;
-  return word.split(/[|;,]|:(?!\/\/)/u).some((piece) => {
-    const host = piece.replace(EDGE_PUNCTUATION, '').split('/')[0] ?? '';
-    return DOMAIN.test(host) && !isKnownTerm(host);
+function isLink(word: string, before: string): boolean {
+  if (/https?:\/\/|www\./iu.test(word)) return true;
+  const pieces = word.split(/[|;,]|:(?!\/\/)/u);
+  const labeled = (index: number) =>
+    index === 0 ? /:$/u.test(before) && CONTACT_LABEL.test(before.slice(0, -1)) : CONTACT_LABEL.test(pieces[index - 1] ?? '');
+  return pieces.some((piece, index) => {
+    const [host = '', ...path] = piece.split('/');
+    if (!DOMAIN.test(host) || isKnownTerm(host)) return false;
+    return path.some((part) => part !== '') || labeled(index);
   });
 }
 
