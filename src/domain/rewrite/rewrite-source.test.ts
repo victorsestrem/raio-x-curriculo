@@ -222,7 +222,31 @@ describe('the name when the reader found none', () => {
     expect(needsConfirmedName(parsed)).toBe(true);
   });
 
-  it.each(['', '  ', 'de', '. ,'])('does not take “%s” as a name', (typed) => {
+  it('cuts hyphenated and apostrophe names, read or typed, and a lowercase name', () => {
+    const parsed = textToResume([
+      'Currículo Vitae',
+      'Resumo',
+      "Ana Souza-Lima D'Ávila, ana souza no BI",
+    ]);
+    const typed = buildRewriteSource(parsed, "ana souza-lima d'avila").summary.text;
+    expect(typed).not.toMatch(/ana|souza|lima|ávila/iu);
+    expect(typed).toContain('no BI');
+    const read = textToResume(['Ana Souza-Lima', 'Resumo', 'Lima e Souza, analista']);
+    expect(buildRewriteSource(read).summary.text).toBe('e , analista');
+  });
+
+  it('takes a name with a title word for no name, and cuts both names', () => {
+    const parsed = {
+      resume: resumeSchema.parse({
+        basics: { name: 'Currículo de Ana Souza', summary: 'Ana Souza, Analista' },
+      }),
+      unclassified: [],
+    };
+    expect(needsConfirmedName(parsed)).toBe(true);
+    expect(buildRewriteSource(parsed, 'Ana Souza').summary.text).toBe(', Analista');
+  });
+
+  it.each(['', '  ', 'de', '. ,', '--', '12', '??'])('does not take “%s” as a name', (typed) => {
     expect(isUsableName(typed)).toBe(false);
   });
 

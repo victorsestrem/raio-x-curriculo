@@ -44,7 +44,10 @@ export function buildRewriteSource(parsed: ParsedResume, confirmedName?: string)
   const { basics } = resume;
   // The strictest rules of both formats: personal data never goes to the AI, in any format.
   const personalData = createPersonalDataFilter('US');
-  const names = new Set(nameWords(readName(parsed) ?? confirmedName ?? '').map(foldWord));
+  // Both, when there are both: a confirmed name never replaces the one the reader found.
+  const names = new Set(
+    [...nameWords(readName(parsed) ?? ''), ...nameWords(confirmedName ?? '')].map(foldWord),
+  );
   const clean = (text: string | undefined): string => {
     if (!text) return '';
     const rest = removeName(scrubOutgoingText(personalData.strip(text, { loose: false })), names);
@@ -180,11 +183,13 @@ const NAME_PARTICLES = new Set([
 
 /** "Currículo Vitae · Ana Souza": a title, not a name. */
 const RESUME_TITLE = /^(?:curr[ií]culo|curriculum|resume|résumé|cv)(?:\s+vitae)?$/iu;
+/** A read "name" with one of these words in it is a title: "Currículo de Ana Souza". */
+const TITLE_WORD = /(?<![\p{L}\p{M}])(?:curriculo|curriculum|resume|cv)(?![\p{L}\p{M}])/u;
 
-/** The name the reader found, unless it is a title such as "Currículo Vitae". */
+/** The name the reader found, unless it is or has a title word such as "Currículo". */
 function readName({ resume }: ParsedResume): string | undefined {
   const { name } = resume.basics;
-  return name && !RESUME_TITLE.test(name.trim()) ? name : undefined;
+  return name && !TITLE_WORD.test(foldWord(name)) ? name : undefined;
 }
 
 /** True when the reader found no name: the person must confirm one before anything is sent. */
@@ -213,11 +218,14 @@ export function guessName({ unclassified }: ParsedResume): string {
   return pieces[0] ?? '';
 }
 
+/** The words of a name, split as `removeName` reads text: "Souza-Lima" is "Souza" and "Lima". */
 function nameWords(name: string): string[] {
-  return name
-    .split(/[\s.,]+/u)
-    .filter((word) => word.length >= 2 && !NAME_PARTICLES.has(word.toLowerCase()));
+  return (name.match(NAME_WORD) ?? []).filter(
+    (word) => word.length >= 2 && !NAME_PARTICLES.has(word.toLowerCase()),
+  );
 }
+
+const NAME_WORD = /[\p{L}\p{M}]+/gu;
 
 /** A word without accents and in lowercase: "José" and "jose" are the same name. */
 function foldWord(word: string): string {
@@ -227,12 +235,22 @@ function foldWord(word: string): string {
 /**
  * The text without the person's name, word by word, wherever it is written as a name (starting with
  * a capital), however it was typed or accented, so "Fulana de Tal" goes even when the name is
- * "Fulana Maria de Tal" and "José" goes when "jose" was typed. The same word in lowercase stays
- * ("tal"); a company that shares a word with the person's name loses it, a price paid on purpose.
+ * "Fulana Maria de Tal" and "José" goes when "jose" was typed. Two name words in a row go in any
+ * case ("ana souza"); one alone in lowercase stays ("tal"); a company that shares a word with the person's name loses it, a price paid on purpose.
  */
 function removeName(text: string, names: ReadonlySet<string>): string {
   if (names.size === 0) return text;
-  return text.replace(/(?<![\p{L}\p{M}\d])[\p{L}\p{M}]+(?![\p{L}\p{M}\d])/gu, (word) =>
-    /^\p{Lu}/u.test(word) && names.has(foldWord(word)) ? ' ' : word,
-  );
+  // Words and what is between them, alternating: ["", "Ana", " ", "souza", "."].
+  const pieces = text.split(/([\p{L}\p{M}]+)/u);
+  const isName = (index: number) => names.has(foldWord(pieces[index] ?? ''));
+  const between = (index: number) => /^\s+$/u.test(pieces[index] ?? '');
+  return pieces
+    .map((piece, index) => {
+      if (index % 2 === 0 || !isName(index)) return piece;
+      // Two name words in a row are the name in any case ("ana souza"); one alone only with a capital.
+      const inRun =
+        (between(index - 1) && isName(index - 2)) || (between(index + 1) && isName(index + 2));
+      return inRun || /^\p{Lu}/u.test(piece) ? ' ' : piece;
+    })
+    .join('');
 }
