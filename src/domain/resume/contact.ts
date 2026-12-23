@@ -91,66 +91,6 @@ export function findEmailAndPhone(text: string): {
   return { email, phone: PHONE.exec(rest)?.[0].trim(), rest };
 }
 
-const EVERY_PHONE = new RegExp(PHONE.source, 'giu');
-
-/**
- * An address: a labeled one ("Endereço: …", "CEP: …") or a street name ("Rua Exemplo, 100") up to
- * the next separator, and a CEP written "00000-000". "Rua" must be followed by a name or a number,
- * so "trabalho de rua" stays.
- */
-const ADDRESS =
-  /(?<![\p{L}\d])(?:(?:endere[cç]o|address)\s*:|(?:cep|zip(?: code)?)\s*:?\s*(?=\d))[^|·•;\n]{0,120}|(?<!\d)\d{5}-\d{3}(?!\d)/giu;
-/**
- * A street: "Rua das Flores, 120", "Av. Brasil 500" or "123 Main St, Austin", up to the next
- * separator. Case matters here: with the `i` flag, `\p{Lu}` would also take a lowercase letter.
- */
-const STREET =
-  /(?<![\p{L}\d])(?:[Rr]ua|[Aa]venida|[Aa]v\.|[Aa]lameda|[Tt]ravessa|[Rr]odovia|[Pp]ra[çc]a|[Ss]treet|[Aa]venue)\s+(?:(?:d[aeo]s?|de)\s+)?(?=[\p{Lu}\d])[^|·•;\n]{0,120}|(?<![\p{L}\d])\d{1,6}\s+(?:[\p{Lu}][\p{L}.']*\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Way|Ct|Court)\b\.?[^|·•;\n]{0,80}/gu;
-
-/**
- * A street written short or in lowercase, when a number follows its name: "R. das Flores 120",
- * "rua das flores 120", "Av Paulista 1000", "Estr. do Mato 50". Without the number, or when a
- * joining word follows ("rua com 10000 clientes"), "trabalho de rua" stays. It stops at the number
- * and the complements named after it ("apto 32", "bairro batel"), so the rest of the sentence stays.
- */
-const SHORT_STREET =
-  /(?<![\p{L}\d])(?:rua|r\.|avenida|av\.?|estrada|estr\.|alameda|al\.|travessa|tv\.|rodovia|rod\.|pra[çc]a)\s+(?:d[aeo]s?\s+)?(?!(?:com|e|em|para|sem|por|que|a|o|os|as|no|na|um|uma|with|and|for)\s)[\p{L}'.]+(?:\s+[\p{L}'.]+){0,3},?\s+\d{1,5}(?!\d)(?:\s*[,–-]?\s*(?:apto?\.?|apartamento|bloco|bl\.|casa|sala|conjunto|cj\.?|andar|fundos|lote|quadra|bairro)(?!\p{L})\s*[\p{L}\d]*){0,5}/giu;
-
-/** "Porto Alegre, RS", "São Paulo - SP" or "Curitiba/PR" anywhere, when the letters are a state. */
-const EVERY_CITY_REGION =
-  /(?<![\p{L}\d])[\p{Lu}][\p{L}'.]*(?:\s+(?:d[aeo]s?|[\p{Lu}][\p{L}'.]*)){0,4}\s*[,/–-]\s*([A-Z]{2})(?![\p{L}\d])/gu;
-
-/**
- * A link written without "https://": with "www.", a path, or a lowercase domain. "ASP.NET" also
- * ends in a common domain, but nobody types a link with the domain ending in capitals.
- */
-function isLink(candidate: string): boolean {
-  if (!toUrl(candidate)) return false;
-  if (/^(?:https?:\/\/|www\.)/i.test(candidate) || candidate.includes('/')) return true;
-  return !/\p{Lu}/u.test(candidate.split('.').at(-1) ?? '');
-}
-
-/**
- * The text with every e-mail, phone number, link, address and "City, ST" cut out, wherever they are
- * written: what may be sent to an AI provider. Text with none of them comes back unchanged. A
- * company followed by its state ("Mercado Exemplo, SP") goes too: a price paid on purpose.
- */
-export function removeContactDetails(text: string): string {
-  let found = false;
-  const cut = () => {
-    found = true;
-    return ' ';
-  };
-  const rest = findEmailAndPhone(text)
-    .rest.replace(EVERY_PHONE, cut)
-    .replace(URL_LIKE, (match) => (isLink(match) ? cut() : match))
-    .replace(ADDRESS, cut)
-    .replace(STREET, cut)
-    .replace(SHORT_STREET, cut)
-    .replace(EVERY_CITY_REGION, (match, region: string) => (REGIONS.has(region) ? cut() : match));
-  return found || rest !== text ? rest.replace(/[ \t]{2,}/g, ' ').trim() : text;
-}
-
 export function findContact(lines: readonly string[]): Contact {
   const text = lines.join('\n');
   const { email, phone, rest } = findEmailAndPhone(text);

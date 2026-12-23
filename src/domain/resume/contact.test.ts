@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findContact, isContactPiece, removeContactDetails } from './contact';
+import { findContact, isContactPiece } from './contact';
 
 describe('findContact', () => {
   it('reads a Brazilian header', () => {
@@ -70,29 +70,5 @@ describe('findContact on a hostile line', () => {
     const started = performance.now();
     findContact([line]);
     expect(performance.now() - started).toBeLessThan(1_000);
-  });
-});
-
-describe('removeContactDetails', () => {
-  it('cuts every e-mail, phone number and link out of a line', () => {
-    expect(
-      removeContactDetails(
-        'Fale comigo: fulana@example.com, (11) 90000-0000 ou +55 11 98888 7777 · linkedin.com/in/fulana · https://fulana.dev/portfolio',
-      ),
-    ).toBe('Fale comigo: , ou · ·');
-  });
-
-  it('cuts addresses, a city with its state and links written with capitals', () => {
-    expect(
-      removeContactDetails(
-        'Endereço: Rua Exemplo, 100, apto 2 | CEP 90000-000 · Mora em Porto Alegre, RS · Fulana.com.br',
-      ),
-    ).toBe('| · Mora em ·');
-  });
-
-  it('leaves a line with no contact details alone, names of tools included', () => {
-    const line =
-      'Migrei 12 serviços para Node.js e ASP.NET em 2021-2023, com 35% menos custo, no trabalho de rua com 10000 clientes';
-    expect(removeContactDetails(line)).toBe(line);
   });
 });
