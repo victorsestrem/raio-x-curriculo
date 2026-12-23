@@ -5,6 +5,7 @@ import type { ResumeFormat } from '../../application/resume-formats';
 import {
   acceptSuggestions,
   guessName,
+  isUsableName,
   needsConfirmedName,
   prepareRewrite,
   readRewriteAnswer,
@@ -324,7 +325,7 @@ function NameToCut({
       className="mt-4"
       onSubmit={(event) => {
         event.preventDefault();
-        onConfirm(draft.trim() || undefined);
+        onConfirm(isUsableName(draft) ? draft.trim() : undefined);
       }}
     >
       <label htmlFor={`${id}-name`} className={labelClass}>

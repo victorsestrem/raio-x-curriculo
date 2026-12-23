@@ -44,11 +44,10 @@ export function buildRewriteSource(parsed: ParsedResume, confirmedName?: string)
   const { basics } = resume;
   // The strictest rules of both formats: personal data never goes to the AI, in any format.
   const personalData = createPersonalDataFilter('US');
-  const names = nameVariants(nameWords(basics.name ?? confirmedName ?? ''));
+  const names = new Set(nameWords(readName(parsed) ?? confirmedName ?? '').map(foldWord));
   const clean = (text: string | undefined): string => {
     if (!text) return '';
-    let rest = scrubOutgoingText(personalData.strip(text, { loose: false }));
-    for (const name of names) rest = rest.replace(name, ' ');
+    const rest = removeName(scrubOutgoingText(personalData.strip(text, { loose: false })), names);
     return rest.replace(/\s{2,}/g, ' ').trim();
   };
   const joined = (...parts: (string | undefined)[]) => clean(parts.filter(Boolean).join(' · '));
@@ -179,13 +178,24 @@ const NAME_PARTICLES = new Set([
   'von',
 ]);
 
-/** True when the reader found no name: the person must confirm one before anything is sent. */
-export function needsConfirmedName({ resume }: ParsedResume): boolean {
-  return resume.basics.name === undefined;
-}
-
 /** "Currículo Vitae · Ana Souza": a title, not a name. */
 const RESUME_TITLE = /^(?:curr[ií]culo|curriculum|resume|résumé|cv)(?:\s+vitae)?$/iu;
+
+/** The name the reader found, unless it is a title such as "Currículo Vitae". */
+function readName({ resume }: ParsedResume): string | undefined {
+  const { name } = resume.basics;
+  return name && !RESUME_TITLE.test(name.trim()) ? name : undefined;
+}
+
+/** True when the reader found no name: the person must confirm one before anything is sent. */
+export function needsConfirmedName(parsed: ParsedResume): boolean {
+  return readName(parsed) === undefined;
+}
+
+/** True when a typed name has a word to cut: "de" or "." alone do not confirm anything. */
+export function isUsableName(name: string | undefined): boolean {
+  return nameWords(name ?? '').length > 0;
+}
 
 /**
  * A guess at the name, to fill in the field the person confirms, never to cut on its own: the first
@@ -209,17 +219,20 @@ function nameWords(name: string): string[] {
     .filter((word) => word.length >= 2 && !NAME_PARTICLES.has(word.toLowerCase()));
 }
 
+/** A word without accents and in lowercase: "José" and "jose" are the same name. */
+function foldWord(word: string): string {
+  return word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 /**
- * The person's name, word by word, as a name is written (capitalized or in capitals), so "Fulana de
- * Tal" goes even when the resume's name is "Fulana Maria de Tal". The same word in lowercase stays
+ * The text without the person's name, word by word, wherever it is written as a name (starting with
+ * a capital), however it was typed or accented, so "Fulana de Tal" goes even when the name is
+ * "Fulana Maria de Tal" and "José" goes when "jose" was typed. The same word in lowercase stays
  * ("tal"); a company that shares a word with the person's name loses it, a price paid on purpose.
  */
-function nameVariants(words: readonly string[]): RegExp[] {
-  return [...new Set(words)].map((word) => {
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(
-      `(?<![\\p{L}\\d])(?:${escaped}|${escaped.toUpperCase()})(?![\\p{L}\\d])`,
-      'gu',
-    );
-  });
+function removeName(text: string, names: ReadonlySet<string>): string {
+  if (names.size === 0) return text;
+  return text.replace(/(?<![\p{L}\p{M}\d])[\p{L}\p{M}]+(?![\p{L}\p{M}\d])/gu, (word) =>
+    /^\p{Lu}/u.test(word) && names.has(foldWord(word)) ? ' ' : word,
+  );
 }

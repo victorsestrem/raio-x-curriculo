@@ -15,6 +15,7 @@ import {
   bulletPlaces,
   buildRewriteSource,
   guessName,
+  isUsableName,
   itemsById,
   needsConfirmedName,
   originalSentences,
@@ -30,7 +31,7 @@ import {
 } from './ports/llm-provider';
 
 export type { InventedKind, InventedTerm, LlmErrorCode };
-export { guessName, needsConfirmedName };
+export { guessName, isUsableName, needsConfirmedName };
 
 /** What is asked of the AI, built once per resume and job. */
 export interface RewritePrompt {
@@ -131,7 +132,7 @@ export function prepareRewrite(
   confirmedName?: string,
 ): RewritePrompt {
   const name = confirmedName?.trim();
-  if (needsConfirmedName(parsed) && !name) {
+  if (needsConfirmedName(parsed) && !isUsableName(name)) {
     throw new Error('The reader found no name: confirm one before preparing the request');
   }
   const source = buildRewriteSource(parsed, name);

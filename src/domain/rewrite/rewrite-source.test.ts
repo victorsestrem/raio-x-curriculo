@@ -7,6 +7,7 @@ import {
   bulletPlaces,
   buildRewriteSource,
   guessName,
+  isUsableName,
   needsConfirmedName,
   itemsById,
   originalSentences,
@@ -199,6 +200,30 @@ describe('the name when the reader found none', () => {
     );
     expect(source).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza/u);
     expect(source).toContain('Analista de BI com foco em Dados');
+  });
+
+  it.each(['ana souza', 'ANA SOUZA', 'Ana Souza'])(
+    'cuts the name however it was typed (%s)',
+    (typed) => {
+      const source = JSON.stringify(
+        buildRewriteSource(readNameless('Ana Souza - Analista'), typed),
+      );
+      expect(source).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza/u);
+    },
+  );
+
+  it('cuts an accented name typed without accents', () => {
+    const parsed = textToResume(['Currículo Vitae', 'Resumo', 'José Antônio, analista de BI']);
+    expect(buildRewriteSource(parsed, 'jose antonio').summary.text).toBe(', analista de BI');
+  });
+
+  it('takes a title read as the name for no name', () => {
+    const parsed = textToResume(['Currículo Vitae', 'Resumo', 'Analista de BI']);
+    expect(needsConfirmedName(parsed)).toBe(true);
+  });
+
+  it.each(['', '  ', 'de', '. ,'])('does not take “%s” as a name', (typed) => {
+    expect(isUsableName(typed)).toBe(false);
   });
 
   it('needs no confirmation when the reader found the name', () => {

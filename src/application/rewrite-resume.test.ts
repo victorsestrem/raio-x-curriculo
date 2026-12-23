@@ -178,9 +178,12 @@ describe('prepareRewrite, when the reader found no name', () => {
     }
   });
 
-  it.each([undefined, '', '   '])('prepares nothing without a confirmed name (%j)', (name) => {
-    expect(() => prepareRewrite(read('Ana Souza - Analista de BI'), JOB, 'BR', name)).toThrow();
-  });
+  it.each([undefined, '', '   ', 'de'])(
+    'prepares nothing without a confirmed name (%j)',
+    (name) => {
+      expect(() => prepareRewrite(read('Ana Souza - Analista de BI'), JOB, 'BR', name)).toThrow();
+    },
+  );
 });
 
 describe('readRewriteAnswer', () => {
