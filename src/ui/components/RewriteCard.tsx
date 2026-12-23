@@ -1,14 +1,17 @@
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { matchResumeToJob } from '../../application/match-resume-to-job';
 import type { ParsedResume } from '../../application/parse-resume';
 import type { ResumeFormat } from '../../application/resume-formats';
 import {
   acceptSuggestions,
-  guessName,
-  isUsableName,
-  needsConfirmedName,
+  editPreview,
   prepareRewrite,
+  previewRewrite,
   readRewriteAnswer,
+  suggestedName,
+  type RemovedFromSource,
+  type RewriteItem,
+  type RewritePreview,
   type Rewrite,
   type RewriteErrorCode,
   type Suggestion,
@@ -33,7 +36,7 @@ type Work =
   | { readonly status: 'writing'; readonly controller: AbortController }
   | { readonly status: 'error'; readonly error: RewriteErrorCode };
 
-/** A key per resume read, so the name field starts over with another resume. */
+/** A key per resume read, so another resume starts over from the first step. */
 const resumeKeys = new WeakMap<ParsedResume, number>();
 let lastResumeKey = 0;
 function resumeKey(parsed: ParsedResume): number {
@@ -50,35 +53,40 @@ const cardClass =
 const noteClass = 'mt-3 rounded-control border px-3.5 py-3 text-sm leading-snug break-words';
 
 /**
- * "Melhorar com IA": two free ways to get new sentences (the user's OpenRouter account, or a
- * prompt to paste into any chat), then a review where each one is accepted or refused, with what
- * the resume does not say marked, and the score with the accepted ones.
+ * "Melhorar com IA", in two steps: first the person sees exactly what would go to the AI, with the
+ * name field and every piece editable; then two free ways to get new sentences (the user's
+ * OpenRouter account, or a prompt to paste into any chat), and a review where each one is accepted
+ * or refused, with what the resume does not say marked, and the score with the accepted ones.
+ * Another resume starts over from the first step; another job remounts the card.
  */
-export function RewriteCard({
-  parsed,
-  jobText,
-  format,
-  scoreBefore,
-  ai,
-  onEdited,
-}: RewriteCardProps) {
-  // The name the person confirmed, when the reader found none: only in this tab's memory, for
-  // the resume it was typed for. Another resume starts with an empty confirmation.
-  const nameNeeded = needsConfirmedName(parsed);
-  const [nameFor, setNameFor] = useState<{
-    readonly parsed: ParsedResume;
-    readonly name: string;
-  }>();
-  const confirmedName = nameFor?.parsed === parsed ? nameFor.name : undefined;
-  const [nameMissing, setNameMissing] = useState(false);
-  const nameField = useRef<HTMLInputElement>(null);
-  const prompt = useMemo(
-    () =>
-      !nameNeeded || confirmedName
-        ? prepareRewrite(parsed, jobText, format, confirmedName)
-        : undefined,
-    [parsed, jobText, format, nameNeeded, confirmedName],
+export function RewriteCard(props: RewriteCardProps) {
+  return (
+    <section aria-labelledby="rewrite-title" className={cardClass}>
+      <h2 id="rewrite-title" className={`${labelClass} mb-3`}>
+        Melhorar com IA
+      </h2>
+      <p className="text-[15px] leading-relaxed text-ink">
+        A IA reescreve as frases do seu currículo para esta vaga: o que você fez e o resultado. Ela
+        não pode inventar: o que falta vira pergunta, e marcamos os números e nomes novos que
+        encontrarmos.
+      </p>
+      <p className="mt-1 text-[13px] leading-relaxed text-faint">
+        Tiramos e-mail, telefone, links e documentos. Confira o resto antes de enviar.
+      </p>
+      <RewriteSteps key={resumeKey(props.parsed)} {...props} />
+    </section>
   );
+}
+
+function RewriteSteps({ parsed, jobText, format, scoreBefore, ai, onEdited }: RewriteCardProps) {
+  // Only in this tab's memory: the name to cut and the edits change what goes to the AI, never
+  // the resume or the download.
+  const [step, setStep] = useState<'start' | 'preview'>('start');
+  const [name, setName] = useState(() => suggestedName(parsed));
+  const [edits, setEdits] = useState<ReadonlyMap<string, string>>(new Map());
+  const base = useMemo(() => previewRewrite(parsed, jobText, name), [parsed, jobText, name]);
+  const preview = useMemo(() => editPreview(base, edits), [base, edits]);
+  const prompt = useMemo(() => prepareRewrite(parsed, preview, format), [parsed, preview, format]);
   const [work, setWork] = useState<Work>({ status: 'idle' });
   const [rewrite, setRewrite] = useState<Rewrite>();
   const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
@@ -97,27 +105,14 @@ export function RewriteCard({
     }
   }
 
-  /** The prompt, or the reason there is none: the name to cut was not confirmed yet. */
-  function readyPrompt() {
-    if (!prompt) {
-      setNameMissing(true);
-      nameField.current?.focus();
-    }
-    return prompt;
-  }
-
   async function askAi() {
     if (ai.status !== 'on' || work.status === 'writing') return;
-    const prompt = readyPrompt();
-    if (!prompt) return;
     const controller = new AbortController();
     setWork({ status: 'writing', controller });
     show(await ai.rewrite(prompt, controller.signal));
   }
 
   async function copyPrompt() {
-    const prompt = readyPrompt();
-    if (!prompt) return;
     try {
       await navigator.clipboard.writeText(prompt.copyText);
       setCopied('yes');
@@ -127,7 +122,6 @@ export function RewriteCard({
   }
 
   function readPasted() {
-    if (!prompt) return;
     show(readRewriteAnswer(prompt, answerField.current?.value ?? ''));
   }
 
@@ -147,39 +141,38 @@ export function RewriteCard({
     return outcome.ok ? outcome.report.score : scoreBefore;
   }, [edited, jobText, scoreBefore]);
 
-  return (
-    <section aria-labelledby="rewrite-title" className={cardClass}>
-      <h2 id="rewrite-title" className={`${labelClass} mb-3`}>
-        Melhorar com IA
-      </h2>
-      <p className="text-[15px] leading-relaxed text-ink">
-        A IA reescreve as frases do seu currículo para esta vaga: o que você fez e o resultado. Ela
-        não pode inventar: o que falta vira pergunta, e marcamos os números e nomes novos que
-        encontrarmos.
-      </p>
-      <p className="mt-1 text-[13px] leading-relaxed text-faint">
-        Nome, e-mail, telefone, links, endereço e documentos não vão para a IA.
-      </p>
-
-      {nameNeeded && (
-        <NameToCut
-          key={resumeKey(parsed)}
-          guess={guessName(parsed)}
-          confirmed={confirmedName}
-          missing={nameMissing}
-          field={nameField}
-          onConfirm={(name) => {
-            setNameFor(name ? { parsed, name } : undefined);
-            setNameMissing(!name);
+  if (step === 'start') {
+    return (
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={() => {
+            setStep('preview');
           }}
-        />
-      )}
+          className={`${buttonClass('ghost')} max-sm:w-full`}
+        >
+          Ver o que vai para a IA
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <NameToCut name={name} removed={preview.removed} onName={setName} />
+      <PreviewText
+        base={base}
+        edits={edits}
+        onEdit={(id, text) => {
+          setEdits(new Map(edits).set(id, text));
+        }}
+      />
 
       <div className="mt-4 flex flex-wrap gap-2">
         {ai.status === 'on' && (
           <button
             type="button"
-            aria-disabled={!prompt || work.status === 'writing'}
+            aria-disabled={work.status === 'writing'}
             onClick={() => void askAi()}
             className={`${buttonClass('ghost')} max-sm:grow aria-disabled:cursor-default aria-disabled:text-faint`}
           >
@@ -188,9 +181,8 @@ export function RewriteCard({
         )}
         <button
           type="button"
-          aria-disabled={!prompt}
           onClick={() => void copyPrompt()}
-          className={`${buttonClass('ghost')} max-sm:grow aria-disabled:cursor-default aria-disabled:text-faint`}
+          className={`${buttonClass('ghost')} max-sm:grow`}
         >
           Copiar o pedido
         </button>
@@ -220,7 +212,7 @@ export function RewriteCard({
         )}
       </div>
 
-      {copied && prompt && (
+      {copied && (
         <PastedAnswer
           copied={copied}
           copyText={prompt.copyText}
@@ -238,7 +230,7 @@ export function RewriteCard({
           onChoose={setAccepted}
         />
       )}
-    </section>
+    </>
   );
 }
 
@@ -301,71 +293,120 @@ function PastedAnswer({
   );
 }
 
-/**
- * "Seu nome, para tirar do pedido": shown only when the reader found no name. The guess fills it
- * in, but nothing is sent until the person confirms it; the name only says what to cut.
- */
+/** "Tiramos: Ana, Souza, 1 e-mail": what the sweep and the name field took out. */
+function removedText({ names, emails, phones, links, documents }: RemovedFromSource): string {
+  const count = (n: number, one: string, many: string) =>
+    n === 0 ? [] : [`${String(n)} ${n === 1 ? one : many}`];
+  const parts = [
+    ...names,
+    ...count(emails, 'e-mail', 'e-mails'),
+    ...count(phones, 'telefone', 'telefones'),
+    ...count(links, 'link', 'links'),
+    ...count(documents, 'documento', 'documentos'),
+  ];
+  return parts.length > 0 ? `Tiramos: ${parts.join(', ')}.` : 'Não tiramos nada.';
+}
+
+/** The name field: only its words are cut as a name. Empty is allowed: the person sees the text. */
 function NameToCut({
-  guess,
-  confirmed,
-  missing,
-  field,
-  onConfirm,
+  name,
+  removed,
+  onName,
 }: {
-  readonly guess: string;
-  readonly confirmed: string | undefined;
-  readonly missing: boolean;
-  readonly field: RefObject<HTMLInputElement | null>;
-  readonly onConfirm: (name: string | undefined) => void;
+  readonly name: string;
+  readonly removed: RemovedFromSource;
+  readonly onName: (name: string) => void;
 }) {
   const id = useId();
-  const [draft, setDraft] = useState(confirmed ?? guess);
   return (
-    <form
-      className="mt-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onConfirm(isUsableName(draft) ? draft.trim() : undefined);
-      }}
-    >
+    <div className="mt-4">
       <label htmlFor={`${id}-name`} className={labelClass}>
-        Seu nome, para tirar do pedido
+        Seu nome, para tirar do texto
       </label>
       <p id={`${id}-hint`} className="-mt-1 mb-2 text-[13px] leading-relaxed text-faint">
-        Não achamos o seu nome no currículo. Ele serve só para ser tirado do texto e não vai para a
-        IA.
+        Só as palavras deste campo saem como nome. Ele não vai para a IA.
       </p>
-      <div className="flex flex-wrap gap-2">
-        <input
-          id={`${id}-name`}
-          ref={field}
-          value={draft}
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={missing || undefined}
-          aria-describedby={`${id}-hint ${id}-state`}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            if (confirmed !== undefined) onConfirm(undefined);
-          }}
-          className={`${fieldClass} ${controlHeight} min-w-0 flex-1 basis-56`}
-        />
-        <button type="submit" className={`${buttonClass('ghost')} max-sm:grow`}>
-          Confirmar o nome
-        </button>
-      </div>
-      <p id={`${id}-state`} role="status" className="mt-2 text-[13px] leading-snug">
-        {missing ? (
-          <span className="text-amber">
-            Confirme o seu nome para pedir à IA: sem ele, não dá para tirá-lo do pedido.
-          </span>
-        ) : (
-          confirmed && (
-            <span className="text-soft">Nome confirmado. Ele fica de fora do pedido.</span>
-          )
+      <input
+        id={`${id}-name`}
+        value={name}
+        autoComplete="off"
+        spellCheck={false}
+        aria-describedby={`${id}-hint ${id}-removed`}
+        onChange={(event) => {
+          onName(event.target.value);
+        }}
+        className={`${fieldClass} ${controlHeight}`}
+      />
+      <p id={`${id}-removed`} role="status" className="mt-2 text-[13px] leading-snug text-soft">
+        {removedText(removed)}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The exact text that goes to the AI, by section, each piece editable. The fields come from the
+ * text before the edits, so an emptied piece stays on the screen while it is left out of the request.
+ */
+function PreviewText({
+  base,
+  edits,
+  onEdit,
+}: {
+  readonly base: RewritePreview;
+  readonly edits: ReadonlyMap<string, string>;
+  readonly onEdit: (id: string, text: string) => void;
+}) {
+  const { summary, experiences, education, skills } = base.source;
+  const field = (item: RewriteItem, label: string) => (
+    <textarea
+      key={item.id}
+      aria-label={label}
+      value={edits.get(item.id) ?? item.text}
+      rows={1}
+      onChange={(event) => {
+        onEdit(item.id, event.target.value);
+      }}
+      className={`${fieldClass} field-sizing-content min-h-11 resize-none text-[15px]`}
+    />
+  );
+  const section = (title: string, children: ReactNode) => (
+    <div className="mt-4">
+      <h3 className="mb-1.5 text-sm font-medium text-ink">{title}</h3>
+      <div className="flex flex-col gap-2">{children}</div>
+    </div>
+  );
+  return (
+    <div className="mt-5 border-t border-line pt-4">
+      <p className="text-sm text-soft">Isto é o que vai para a IA. Corrija o que quiser.</p>
+      {section('Resumo', field(summary, 'Resumo'))}
+      {experiences.length > 0 &&
+        section(
+          'Experiência',
+          experiences.map((job, index) => (
+            <div key={job.title.id} className="flex flex-col gap-2">
+              {field(job.title, `Experiência ${String(index + 1)}, cargo e empresa`)}
+              {job.bullets.map((bullet, line) =>
+                field(bullet, `Experiência ${String(index + 1)}, frase ${String(line + 1)}`),
+              )}
+            </div>
+          )),
         )}
-      </p>
-    </form>
+      {education.length > 0 &&
+        section(
+          'Formação',
+          education.map((course, index) => field(course, `Formação ${String(index + 1)}`)),
+        )}
+      {skills.length > 0 &&
+        section(
+          'Habilidades',
+          skills.map((skill, index) => field(skill, `Habilidades ${String(index + 1)}`)),
+        )}
+      <details className="mt-4 text-sm">
+        <summary className="cursor-pointer text-soft">Texto da vaga que vai junto</summary>
+        <p className="mt-2 whitespace-pre-wrap text-faint">{base.job}</p>
+      </details>
+    </div>
   );
 }
 

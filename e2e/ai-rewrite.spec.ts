@@ -111,12 +111,24 @@ test.describe('rewriting with AI', () => {
     await popup.waitForEvent('close');
     await expect(page.getByText('Conectado à OpenRouter.')).toBeVisible();
 
+    // Step 1 only offers the preview; nothing can be sent before it is seen.
+    await expect(
+      card(page).getByRole('button', { name: 'Reescrever com a OpenRouter' }),
+    ).toHaveCount(0);
+    await card(page).getByRole('button', { name: 'Ver o que vai para a IA' }).click();
+    await expect(card(page).getByLabel('Seu nome, para tirar do texto')).toHaveValue(
+      'Fulana de Tal',
+    );
+    await expect(card(page).getByRole('status')).toContainText('Não tiramos nada.');
+    const edited = 'Painéis de vendas no Power BI para 30 gerentes, editado na prévia';
+    await card(page).getByLabel('Experiência 1, frase 1').fill(edited);
     await card(page).getByRole('button', { name: 'Reescrever com a OpenRouter' }).click();
     const review = card(page).getByRole('list', { name: 'Frases novas' });
     await expect(review.getByRole('listitem')).toHaveCount(2);
 
-    // The resume went without its contact details.
+    // What went is what the preview showed: the edited text, without the contact details.
     expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain(edited);
     for (const piece of CONTACT) expect(sent[0]).not.toContain(piece);
 
     const invented = review.getByRole('listitem').filter({ hasText: 'Tableau' });
@@ -173,11 +185,14 @@ test.describe('rewriting with AI', () => {
     });
     await compare(page);
 
+    await card(page).getByRole('button', { name: 'Ver o que vai para a IA' }).click();
+    await card(page).getByLabel('Resumo').fill('Analista de dados, resumo editado na prévia.');
     await card(page).getByRole('button', { name: 'Copiar o pedido' }).click();
     await expect(card(page)).toContainText('Pedido copiado.');
     // A string, so the e2e project (no DOM types) still compiles.
     const copied = await page.evaluate<string>('navigator.clipboard.readText()');
     expect(copied).toContain('Never add a fact that is not in the resume');
+    expect(copied).toContain('Analista de dados, resumo editado na prévia.');
     expect(copied).toContain('Redução de 18% na ruptura de estoque');
     for (const piece of CONTACT) expect(copied).not.toContain(piece);
 
@@ -201,7 +216,7 @@ test.describe('rewriting with AI', () => {
     expect(outside).toEqual([]);
   });
 
-  test('asks for the name when the reader found none, and sends nothing before it is confirmed', async ({
+  test('fills the name field with a guess when the reader found no name', async ({
     page,
     context,
   }) => {
@@ -218,34 +233,16 @@ test.describe('rewriting with AI', () => {
     await page.getByLabel('Texto da vaga').fill(JOB);
     await page.getByRole('button', { name: 'Ver meu raio-x' }).click();
 
-    const name = card(page).getByLabel('Seu nome, para tirar do pedido');
+    await card(page).getByRole('button', { name: 'Ver o que vai para a IA' }).click();
+    const name = card(page).getByLabel('Seu nome, para tirar do texto');
     await expect(name).toHaveValue('Ana Souza');
-    const copy = card(page).getByRole('button', { name: 'Copiar o pedido' });
-    await expect(copy).toHaveAttribute('aria-disabled', 'true');
-    // aria-disabled only tells a screen reader; the click still arrives and says why.
-    await copy.click({ force: true });
-    await expect(card(page).getByRole('status')).toContainText('Confirme o seu nome');
-    await expect(name).toBeFocused();
-    await expect(name).toHaveAttribute('aria-invalid', 'true');
-    await expect(card(page)).not.toContainText('Pedido copiado.');
-
-    await name.fill('   ');
-    await card(page).getByRole('button', { name: 'Confirmar o nome' }).click();
-    await expect(card(page).getByRole('status')).toContainText('Confirme o seu nome');
-
-    await name.fill('Ana Souza');
-    await card(page).getByRole('button', { name: 'Confirmar o nome' }).click();
-    await expect(card(page).getByRole('status')).toContainText('Nome confirmado.');
-    await copy.click();
-    await expect(card(page)).toContainText('Pedido copiado.');
+    await expect(card(page).getByLabel('Resumo')).toHaveValue(
+      'Analista de BI com foco em Dados e painéis.',
+    );
+    await card(page).getByRole('button', { name: 'Copiar o pedido' }).click();
     const copied = await page.evaluate<string>('navigator.clipboard.readText()');
     expect(copied).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza|dados\.analista/u);
     expect(copied).toContain('Analista de BI');
-  });
-
-  test('shows no name field when the reader found the name', async ({ page }) => {
-    await compare(page);
-    await expect(card(page).getByLabel('Seu nome, para tirar do pedido')).toHaveCount(0);
   });
 });
 

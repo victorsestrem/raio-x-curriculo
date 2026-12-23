@@ -6,9 +6,8 @@ import {
   applyRewrite,
   bulletPlaces,
   buildRewriteSource,
-  guessName,
-  isUsableName,
-  needsConfirmedName,
+  editRewriteSource,
+  suggestedName,
   itemsById,
   originalSentences,
   resumeFacts,
@@ -68,7 +67,7 @@ const CONTACT = [
 ];
 
 describe('buildRewriteSource', () => {
-  const source = buildRewriteSource(parsed);
+  const { source, removed } = buildRewriteSource(parsed, 'Fulana Maria de Tal');
 
   it('sends no contact or personal data, from any field of the resume', () => {
     const sent = JSON.stringify(source);
@@ -77,27 +76,52 @@ describe('buildRewriteSource', () => {
 
   it('sends only the allowed fields: summary, jobs, bullets, courses and skills', () => {
     expect(source).toEqual({
-      summary: { id: 'summary', text: 'de , analista de BI. ou .' },
+      summary: { id: 'summary', text: 'de , analista de BI. Contato: ou' },
       experiences: [
         {
-          title: 'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
+          title: {
+            id: 'w0',
+            text: 'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
+          },
           bullets: [
             { id: 'w0.0', text: 'Criei painéis de vendas no Power BI para 12 lojas' },
             { id: 'w0.1', text: 'Portfólio em' },
           ],
         },
       ],
-      education: ['Bacharelado em Administração · Universidade Exemplo'],
-      skills: ['Ferramentas: SQL, Power BI'],
+      education: [{ id: 'e0', text: 'Bacharelado em Administração · Universidade Exemplo' }],
+      skills: [{ id: 's0', text: 'Ferramentas: SQL, Power BI' }],
+    });
+    expect(removed).toEqual({
+      names: ['Fulana', 'Tal'],
+      emails: 1,
+      phones: 1,
+      links: 1,
+      documents: 0,
     });
   });
 
   it('writes a skill with no keywords without a colon', () => {
-    const lone = buildRewriteSource({
-      ...parsed,
-      resume: { ...parsed.resume, skills: [{ name: 'Negociação', keywords: [] }] },
-    });
-    expect(lone.skills).toEqual(['Negociação']);
+    const lone = buildRewriteSource(
+      { ...parsed, resume: { ...parsed.resume, skills: [{ name: 'Negociação', keywords: [] }] } },
+      '',
+    );
+    expect(lone.source.skills).toEqual([{ id: 's0', text: 'Negociação' }]);
+  });
+
+  it('applies the person’s edits, leaving an emptied bullet out', () => {
+    const edited = editRewriteSource(
+      source,
+      new Map([
+        ['summary', 'Analista de BI.'],
+        ['w0.1', '  '],
+        ['s0', 'SQL e Power BI'],
+      ]),
+    );
+    expect(edited.summary.text).toBe('Analista de BI.');
+    expect(edited.experiences[0]?.bullets.map((bullet) => bullet.id)).toEqual(['w0.0']);
+    expect(edited.skills).toEqual([{ id: 's0', text: 'SQL e Power BI' }]);
+    expect([...itemsById(edited).keys()]).toEqual(['summary', 'w0.0']);
   });
 
   it('lists every rewritable sentence, and the facts of the whole resume', () => {
@@ -161,116 +185,67 @@ describe('applyRewrite', () => {
   });
 });
 
-/** What the real reader makes of a resume whose header it cannot read as a name. */
-function readNameless(header: string): ParsedResume {
+/** What the real reader makes of a resume with this header and a made-up body. */
+function readWithHeader(header: readonly string[]): ParsedResume {
   return textToResume([
-    header,
+    ...header,
     'dados.analista@example.com',
     '',
     'Resumo',
-    'Ana Souza é Analista de BI com foco em Dados.',
+    'Ana Souza é Analista de Dados com foco em BI e Dados.',
     '',
     'Experiência',
-    'Analista de BI - Mercado Exemplo',
+    'Analista de Dados - Mercado Exemplo',
     '03/2021 - atual',
     '- Painéis de Dados para a equipe da Ana Souza',
   ]);
 }
 
-describe('the name when the reader found none', () => {
+describe('the name field', () => {
   it.each([
-    ['Ana Souza - Analista de BI', 'Ana Souza'],
-    ['Ana Souza | Analista de BI | Curitiba, PR', 'Ana Souza'],
-    ['Currículo Vitae – Ana Souza', 'Ana Souza'],
-  ])('guesses “%s” only to fill in the field', (header, guess) => {
-    const parsed = readNameless(header);
-    expect(needsConfirmedName(parsed)).toBe(true);
-    expect(guessName(parsed)).toBe(guess);
+    [['Ana Souza | 28 anos', 'Analista de Dados']],
+    [['Nome: Ana Souza', 'Analista de Dados']],
+    [['Currículo', 'Dados Pessoais', 'Nome: Ana Souza']],
+    [['Ana Souza - Analista de BI', 'Porto Alegre']],
+    [['Curriculum Vitae', 'Ana Souza', 'Analista de Dados']],
+  ])('cuts only the name and keeps the body’s words (%j)', (header) => {
+    const { source, removed } = buildRewriteSource(readWithHeader(header), 'Ana Souza');
+    const sent = JSON.stringify(source);
+    expect(sent).not.toMatch(/(?<!\p{L})(?:Ana|Souza)(?!\p{L})/u);
+    expect(sent).toContain('Analista de Dados com foco em BI e Dados');
+    expect(sent).toContain('Painéis de Dados para a equipe da');
+    expect(removed.names).toEqual(['Ana', 'Souza']);
   });
 
-  it('cuts nothing by guessing: the job title, BI and the e-mail’s words stay', () => {
-    const source = buildRewriteSource(readNameless('Ana Souza - Analista de BI'));
-    expect(source.summary.text).toContain('Analista de BI com foco em Dados');
-    expect(source.experiences[0]?.title).toContain('Analista de BI');
+  it('cuts nothing as a name when the field is empty', () => {
+    const { source } = buildRewriteSource(readWithHeader(['Ana Souza - Analista de BI']), '');
+    expect(source.summary.text).toContain('Ana Souza é Analista de Dados');
   });
 
-  it('cuts the confirmed name and nothing else', () => {
-    const source = JSON.stringify(
-      buildRewriteSource(readNameless('Ana Souza | Analista de BI | Curitiba, PR'), 'Ana Souza'),
-    );
-    expect(source).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza/u);
-    expect(source).toContain('Analista de BI com foco em Dados');
-  });
-
-  it.each(['ana souza', 'ANA SOUZA', 'Ana Souza'])(
-    'cuts the name however it was typed (%s)',
+  it.each(['ana souza', 'ANA SOUZA', 'ana de souza'])(
+    'cuts the name however it is typed (%s)',
     (typed) => {
-      const source = JSON.stringify(
-        buildRewriteSource(readNameless('Ana Souza - Analista'), typed),
-      );
-      expect(source).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza/u);
+      const { source } = buildRewriteSource(readWithHeader(['Ana Souza - Analista de BI']), typed);
+      expect(JSON.stringify(source)).not.toMatch(/(?<!\p{L})(?:Ana|Souza)(?!\p{L})/u);
     },
   );
 
-  it('cuts an accented name typed without accents', () => {
-    const parsed = textToResume(['Currículo Vitae', 'Resumo', 'José Antônio, analista de BI']);
-    expect(buildRewriteSource(parsed, 'jose antonio').summary.text).toBe(', analista de BI');
-  });
-
-  it('takes a title read as the name for no name', () => {
-    const parsed = textToResume(['Currículo Vitae', 'Resumo', 'Analista de BI']);
-    expect(needsConfirmedName(parsed)).toBe(true);
-  });
-
-  it('cuts hyphenated and apostrophe names, read or typed, and a lowercase name', () => {
+  it('cuts an accented, hyphenated name typed plainly, and a lowercase one in a row', () => {
     const parsed = textToResume([
       'Currículo Vitae',
       'Resumo',
-      "Ana Souza-Lima D'Ávila, ana souza no BI",
+      "José Souza-Lima D'Ávila, jose souza no BI",
     ]);
-    const typed = buildRewriteSource(parsed, "ana souza-lima d'avila").summary.text;
-    expect(typed).not.toMatch(/ana|souza|lima|ávila/iu);
-    expect(typed).toContain('no BI');
-    const read = textToResume(['Ana Souza-Lima', 'Resumo', 'Lima e Souza, analista']);
-    expect(buildRewriteSource(read).summary.text).toBe('e , analista');
+    const text = buildRewriteSource(parsed, "jose souza-lima d'avila").source.summary.text;
+    expect(text).not.toMatch(/jos[eé]|souza|lima|ávila/iu);
+    expect(text).toContain('no BI');
   });
 
-  it('takes a name with a title word for no name, and cuts both names', () => {
-    const parsed = {
-      resume: resumeSchema.parse({
-        basics: { name: 'Currículo de Ana Souza', summary: 'Ana Souza, Analista' },
-      }),
-      unclassified: [],
-    };
-    expect(needsConfirmedName(parsed)).toBe(true);
-    expect(buildRewriteSource(parsed, 'Ana Souza').summary.text).toBe(', Analista');
-  });
-
-  it.each(['ana de souza', 'maria da silva', 'ana souza-lima'])(
-    'cuts “%s” in lowercase',
-    (name) => {
-      const parsed = textToResume(['Currículo Vitae', 'Resumo', `Sou ${name}, analista de BI`]);
-      const text = buildRewriteSource(parsed, name).summary.text;
-      expect(text).not.toMatch(/(?<!\p{L})(?:ana|souza|maria|silva|lima)(?!\p{L})/u);
-      expect(text).toContain('analista de BI');
-    },
-  );
-
-  it('cuts the read name with its title, even when only part of it is confirmed', () => {
-    const parsed = {
-      resume: resumeSchema.parse({
-        basics: { name: 'Currículo Ana Maria Souza', summary: 'Ana Maria Souza, Analista' },
-      }),
-      unclassified: [],
-    };
-    expect(buildRewriteSource(parsed, 'Ana').summary.text).toBe(', Analista');
-  });
-
-  it.each(['', '  ', 'de', '. ,', '--', '12', '??'])('does not take “%s” as a name', (typed) => {
-    expect(isUsableName(typed)).toBe(false);
-  });
-
-  it('needs no confirmation when the reader found the name', () => {
-    expect(needsConfirmedName(textToResume(['Ana Souza', 'Resumo', 'Analista de BI']))).toBe(false);
+  it('starts with the name the reader found, or a guess from the header', () => {
+    expect(suggestedName(textToResume(['Ana Souza', 'Resumo', 'Analista de BI']))).toBe(
+      'Ana Souza',
+    );
+    expect(suggestedName(readWithHeader(['Ana Souza - Analista de BI']))).toBe('Ana Souza');
+    expect(suggestedName(readWithHeader(['Currículo Vitae – Ana Souza']))).toBe('Ana Souza');
   });
 });

@@ -8,19 +8,20 @@ import {
   type SourceFacts,
 } from '../domain/rewrite/invented-terms';
 import { JOB_TEXT_MAX_CHARACTERS } from '../domain/matching/job-terms';
-import { scrubJobText } from '../domain/rewrite/outgoing-text';
+import { addRemoved, scrubOutgoingText } from '../domain/rewrite/outgoing-text';
 import { ANSWER_LIMITS, parseRewriteAnswer } from '../domain/rewrite/rewrite-answer';
 import {
   applyRewrite,
   bulletPlaces,
   buildRewriteSource,
-  guessName,
-  isUsableName,
+  editRewriteSource,
   itemsById,
-  needsConfirmedName,
   originalSentences,
   resumeFacts,
+  suggestedName,
   SUMMARY_ID,
+  type RemovedFromSource,
+  type RewriteItem,
   type RewriteSource,
 } from '../domain/rewrite/rewrite-source';
 import {
@@ -31,9 +32,20 @@ import {
 } from './ports/llm-provider';
 
 export type { InventedKind, InventedTerm, LlmErrorCode };
-export { guessName, isUsableName, needsConfirmedName };
+export { suggestedName };
+export type { RemovedFromSource, RewriteItem, RewriteSource };
 
-/** What is asked of the AI, built once per resume and job. */
+/**
+ * What the person sees before anything goes: the resume as the AI will get it, the job, and what
+ * was taken out. The request and the text to paste are built from this same object.
+ */
+export interface RewritePreview {
+  readonly source: RewriteSource;
+  readonly job: string;
+  readonly removed: RemovedFromSource;
+}
+
+/** What is asked of the AI, built from the preview the person confirmed. */
 export interface RewritePrompt {
   readonly request: LlmRequest;
   /** Ready to paste into any chat: the rules, the data and the shape of the answer. */
@@ -92,7 +104,7 @@ Rules:
 3. Write a summary of at most 3 lines (350 characters) for this job, with facts from the resume only.
 4. When the job asks for something the resume does not show, do not write it in: ask the person a
    short question about it instead (at most ${String(ANSWER_LIMITS.maxQuestions)} questions).
-5. Write in the language the resume is written in. Contact details were removed on purpose.
+5. Write in the language the resume is written in. The name and contact details were removed on purpose.
 6. Answer with JSON only, in this shape:
 {"summary": "…", "bullets": [{"id": "w0.0", "text": "…"}], "questions": ["…"]}`;
 
@@ -120,29 +132,48 @@ const ANSWER_SCHEMA = {
 } as const;
 
 /**
- * Use case: what to ask the AI about this resume and this job. The resume goes without its name,
- * contact details and personal data (`buildRewriteSource`); the job goes without what reaches
- * someone. When the reader found no name, the person's confirmed name is what is cut: without it
- * nothing is prepared, so a name is never sent by mistake. The name itself is never sent.
+ * Use case: what would go to the AI, for the person to read and edit. The resume goes from a list of
+ * allowed fields, without the words of `nameToCut` (the name field) and without e-mails, phones,
+ * links and documents; the job goes through the same sweep, cut to the size the match accepts.
+ */
+export function previewRewrite(
+  parsed: ParsedResume,
+  jobText: string,
+  nameToCut: string,
+): RewritePreview {
+  const { source, removed } = buildRewriteSource(parsed, nameToCut);
+  const job = scrubOutgoingText(jobText.slice(0, JOB_TEXT_MAX_CHARACTERS));
+  return {
+    source,
+    job: job.text,
+    removed: { ...addRemoved(removed, job.removed), names: removed.names },
+  };
+}
+
+/** Use case: the preview with the person's edits, by item id. Only what goes to the AI changes. */
+export function editPreview(
+  preview: RewritePreview,
+  edits: ReadonlyMap<string, string>,
+): RewritePreview {
+  return edits.size === 0
+    ? preview
+    : { ...preview, source: editRewriteSource(preview.source, edits) };
+}
+
+/**
+ * Use case: the request and the text to paste, both from the preview the person saw, so what the
+ * screen shows is what goes. New sentences are still checked against the resume as it was read.
  */
 export function prepareRewrite(
   parsed: ParsedResume,
-  jobText: string,
+  preview: RewritePreview,
   format: ResumeFormat,
-  confirmedName?: string,
 ): RewritePrompt {
-  const name = confirmedName?.trim();
-  if (needsConfirmedName(parsed) && !isUsableName(name)) {
-    throw new Error('The reader found no name: confirm one before preparing the request');
-  }
-  const source = buildRewriteSource(parsed, name);
-  // The job goes through the same sweep, cut to the size the match accepts.
-  const job = scrubJobText(jobText.slice(0, JOB_TEXT_MAX_CHARACTERS));
-  const user = JSON.stringify({ format, job, resume: source }, null, 1);
+  const user = JSON.stringify({ format, job: preview.job, resume: preview.source }, null, 1);
   return {
     request: { system: RULES, user, schema: ANSWER_SCHEMA },
     copyText: `${RULES}\n\nResume and job (JSON):\n${user}\n`,
-    source,
+    source: preview.source,
     originals: originalSentences(parsed),
     places: bulletPlaces(parsed, format),
     facts: collectFacts(resumeFacts(parsed)),

@@ -1,11 +1,15 @@
-import { createPersonalDataFilter } from '../export/personal-data';
 import { formatDates } from '../export/resume-document';
 import { resumeToLines } from '../matching/resume-lines';
 import type { ParsedResume } from '../resume/resume';
 import { rulesFor, type ResumeFormat } from '../resume/resume-format';
-import { scrubOutgoingText } from './outgoing-text';
+import {
+  addRemoved,
+  NOTHING_REMOVED,
+  scrubOutgoingText,
+  type RemovedCounts,
+} from './outgoing-text';
 
-/** A sentence the AI may rewrite, with the id its answer must give back. */
+/** A piece of the resume as the AI sees it, with the id its answer, or an edit, refers to. */
 export interface RewriteItem {
   readonly id: string;
   readonly text: string;
@@ -13,21 +17,25 @@ export interface RewriteItem {
 
 export interface RewriteExperience {
   /** Position, company and dates: "Analista de BI · Mercado Exemplo · 2021-03 – present". */
-  readonly title: string;
+  readonly title: RewriteItem;
   readonly bullets: readonly RewriteItem[];
 }
 
 /**
  * The resume as the AI sees it, built from a list of allowed fields: the summary, each job's
  * position, company, dates and bullets, each course and the skills. Never the header, the headline
- * or text the reader could not place, where the name and the contact details live. Every text then
- * goes through `scrubOutgoingText`, and the person's name, word by word, is taken out.
+ * or text the reader could not place. The screen shows exactly this, and the person may edit it.
  */
 export interface RewriteSource {
   readonly summary: RewriteItem;
   readonly experiences: readonly RewriteExperience[];
-  readonly education: readonly string[];
-  readonly skills: readonly string[];
+  readonly education: readonly RewriteItem[];
+  readonly skills: readonly RewriteItem[];
+}
+
+/** What was taken out, to say so on the screen: the name's words as written, and the rest by kind. */
+export interface RemovedFromSource extends RemovedCounts {
+  readonly names: readonly string[];
 }
 
 export const SUMMARY_ID = 'summary';
@@ -35,52 +43,85 @@ export const SUMMARY_ID = 'summary';
 const bulletId = (job: number, bullet: number) => `w${String(job)}.${String(bullet)}`;
 
 /**
- * Builds what is sent to the AI. Pure: the same resume always gives the same source. The name cut
- * out is the one the reader found or, when it found none, the one the person confirmed
- * (`confirmedName`): a guess could cut a job title ("Analista") from the whole resume.
+ * Builds what is shown and then sent to the AI. Pure: the same resume and name always give the same
+ * source. Only the words in `nameToCut`, the name the person sees in the field, are cut as a name,
+ * plus what `scrubOutgoingText` takes out; the person checks the rest on the screen.
  */
-export function buildRewriteSource(parsed: ParsedResume, confirmedName?: string): RewriteSource {
-  const { resume } = parsed;
-  const { basics } = resume;
-  // The strictest rules of both formats: personal data never goes to the AI, in any format.
-  const personalData = createPersonalDataFilter('US');
-  // Both, when there are both: a confirmed name never replaces the one the reader found.
-  const names = new Set(
-    [...nameWords(basics.name ?? ''), ...nameWords(confirmedName ?? '')]
-      .map(foldWord)
-      .filter((word) => !TITLE_WORDS.has(word)),
-  );
-  const clean = (text: string | undefined): string => {
-    if (!text) return '';
-    const rest = removeName(scrubOutgoingText(personalData.strip(text, { loose: false })), names);
-    return rest.replace(/\s{2,}/g, ' ').trim();
+export function buildRewriteSource(
+  { resume }: ParsedResume,
+  nameToCut: string,
+): { readonly source: RewriteSource; readonly removed: RemovedFromSource } {
+  const names = new Set(nameWords(nameToCut).map(foldWord));
+  let counts = NOTHING_REMOVED;
+  const cutNames = new Set<string>();
+  const clean = (id: string, text: string | undefined): RewriteItem => {
+    const swept = scrubOutgoingText(text ?? '');
+    counts = addRemoved(counts, swept.removed);
+    const named = removeName(swept.text, names);
+    for (const word of named.removed) cutNames.add(word);
+    return { id, text: named.text.replace(/\s{2,}/g, ' ').trim() };
   };
-  const joined = (...parts: (string | undefined)[]) => clean(parts.filter(Boolean).join(' · '));
+  const joined = (id: string, ...parts: (string | undefined)[]) =>
+    clean(id, parts.filter(Boolean).join(' · '));
+  const filled = (item: RewriteItem) => item.text !== '';
 
-  return {
-    summary: { id: SUMMARY_ID, text: clean(basics.summary) },
+  const source: RewriteSource = {
+    summary: clean(SUMMARY_ID, resume.basics.summary),
     experiences: resume.work.map((job, jobIndex) => ({
-      title: joined(job.position, job.name, dateRange(job.startDate, job.endDate)),
+      title: joined(
+        `w${String(jobIndex)}`,
+        job.position,
+        job.name,
+        dateRange(job.startDate, job.endDate),
+      ),
       bullets: job.highlights
-        .map((text, index) => ({ id: bulletId(jobIndex, index), text: clean(text) }))
-        .filter((item) => item.text !== ''),
+        .map((text, index) => clean(bulletId(jobIndex, index), text))
+        .filter(filled),
     })),
     education: resume.education
-      .map((course) =>
+      .map((course, index) =>
         joined(
+          `e${String(index)}`,
           course.degree ?? [course.studyType, course.area].filter(Boolean).join(', '),
           course.institution,
           dateRange(course.startDate, course.endDate),
         ),
       )
-      .filter(Boolean),
+      .filter(filled),
     skills: resume.skills
-      .map((skill) =>
+      .map((skill, index) =>
         clean(
+          `s${String(index)}`,
           skill.keywords.length > 0 ? `${skill.name}: ${skill.keywords.join(', ')}` : skill.name,
         ),
       )
-      .filter(Boolean),
+      .filter(filled),
+  };
+  return { source, removed: { ...counts, names: [...cutNames] } };
+}
+
+/**
+ * The source with the person's edits, by item id. An emptied bullet, course or skill is left out,
+ * so it is not sent and gets no new sentence; the summary may be emptied.
+ */
+export function editRewriteSource(
+  source: RewriteSource,
+  edits: ReadonlyMap<string, string>,
+): RewriteSource {
+  const edit = (item: RewriteItem): RewriteItem => ({
+    id: item.id,
+    text: edits.get(item.id) ?? item.text,
+  });
+  const kept = (items: readonly RewriteItem[]) =>
+    items.map(edit).filter((item) => item.text.trim() !== '');
+  return {
+    summary: edit(source.summary),
+    experiences: source.experiences.map((job) => ({
+      title: edit(job.title),
+      bullets: kept(job.bullets),
+    })),
+    education: kept(source.education),
+    skills: kept(source.skills),
   };
 }
 
@@ -188,31 +229,23 @@ const RESUME_TITLE = /^(?:curr[ií]culo|curriculum|resume|résumé|cv)(?:\s+vita
 /** A read "name" with one of these words in it is a title: "Currículo de Ana Souza". */
 const TITLE_WORD = /(?<![\p{L}\p{M}])(?:curriculo|curriculum|resume|cv)(?![\p{L}\p{M}])/u;
 
-/** Words of a title, never cut as a name even when the reader took the title for one. */
-const TITLE_WORDS = new Set(['curriculo', 'curriculum', 'resume', 'cv', 'vitae']);
-
 /** The name the reader found, unless it is or has a title word such as "Currículo". */
 function readName({ resume }: ParsedResume): string | undefined {
   const { name } = resume.basics;
   return name && !TITLE_WORD.test(foldWord(name)) ? name : undefined;
 }
 
-/** True when the reader found no name: the person must confirm one before anything is sent. */
-export function needsConfirmedName(parsed: ParsedResume): boolean {
-  return readName(parsed) === undefined;
-}
-
-/** True when a typed name has a word to cut: "de" or "." alone do not confirm anything. */
-export function isUsableName(name: string | undefined): boolean {
-  return nameWords(name ?? '').length > 0;
+/** What the name field starts with: the name the reader found, or a guess from the header. */
+export function suggestedName(parsed: ParsedResume): string {
+  return readName(parsed) ?? guessName(parsed);
 }
 
 /**
- * A guess at the name, to fill in the field the person confirms, never to cut on its own: the first
+ * A guess at the name, to fill in the field the person checks, never to cut on its own: the first
  * piece of the header's first line, split where the reader joins pieces (" · ") or the resume did
  * (" - ", "–", "|"), skipping a title such as "Currículo Vitae". Empty when there is no header.
  */
-export function guessName({ unclassified }: ParsedResume): string {
+function guessName({ unclassified }: ParsedResume): string {
   const header = unclassified
     .find((block) => block.heading === undefined)
     ?.lines.find((line) => line.trim() !== '');
@@ -243,8 +276,12 @@ function foldWord(word: string): string {
  * "Fulana Maria de Tal" and "José" goes when "jose" was typed. Two name words in a row go in any
  * case ("ana souza"); one alone in lowercase stays ("tal"); a company that shares a word with the person's name loses it, a price paid on purpose.
  */
-function removeName(text: string, names: ReadonlySet<string>): string {
-  if (names.size === 0) return text;
+function removeName(
+  text: string,
+  names: ReadonlySet<string>,
+): { readonly text: string; readonly removed: readonly string[] } {
+  if (names.size === 0) return { text, removed: [] };
+  const removed: string[] = [];
   // Words and what is between them, alternating: ["", "Ana", " ", "souza", "."].
   const pieces = text.split(/([\p{L}\p{M}]+)/u);
   const isName = (index: number) => names.has(foldWord(pieces[index] ?? ''));
@@ -258,12 +295,15 @@ function removeName(text: string, names: ReadonlySet<string>): string {
     }
     return false;
   };
-  return pieces
+  const rest = pieces
     .map((piece, index) => {
       if (index % 2 === 0 || !isName(index)) return piece;
       // Two name words together are the name in any case ("ana souza"); one alone only with a capital.
       const inRun = nameBeside(index, -2) || nameBeside(index, 2);
-      return inRun || /^\p{Lu}/u.test(piece) ? ' ' : piece;
+      if (!inRun && !/^\p{Lu}/u.test(piece)) return piece;
+      removed.push(piece);
+      return ' ';
     })
     .join('');
+  return { text: rest, removed };
 }

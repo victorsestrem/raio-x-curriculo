@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { resumeSchema, type ParsedResume } from '../domain/resume/resume';
-import { textToResume } from '../domain/resume/text-to-resume';
 import {
   LlmError,
   type LlmConnector,
@@ -10,7 +9,9 @@ import {
 import {
   acceptSuggestions,
   createConnectAi,
+  editPreview,
   prepareRewrite,
+  previewRewrite,
   readRewriteAnswer,
 } from './rewrite-resume';
 
@@ -35,6 +36,10 @@ const parsed: ParsedResume = {
   unclassified: [{ lines: ['CPF 123.456.789-09 · fulana.de.tal@example.com'] }],
 };
 const JOB = 'Requisitos: Power BI, SQL e Tableau.';
+
+/** The prompt for the preview as it is, or with the person's edits. */
+const promptFor = (format: 'BR' | 'US' = 'BR', edits = new Map<string, string>()) =>
+  prepareRewrite(parsed, editPreview(previewRewrite(parsed, JOB, 'Fulana de Tal'), edits), format);
 
 /** Answers with what it is given, and keeps what it was sent. */
 function fakeProvider(answer: string | Error): LlmProvider & { readonly sent: LlmRequest[] } {
@@ -65,7 +70,7 @@ const ANSWER = JSON.stringify({
 
 describe('prepareRewrite', () => {
   it('sends no contact or personal data of the resume to the AI', () => {
-    const { request, copyText } = prepareRewrite(parsed, JOB, 'BR');
+    const { request, copyText } = promptFor();
     for (const sent of [request.system, request.user, copyText]) {
       for (const piece of [
         'Fulana',
@@ -84,110 +89,61 @@ describe('prepareRewrite', () => {
   });
 
   it('asks for JSON in a strict schema, and the pasted prompt has the same rules', () => {
-    const { request, copyText } = prepareRewrite(parsed, JOB, 'US');
+    const { request, copyText } = promptFor('US');
     expect(request.schema.schema).toMatchObject({ additionalProperties: false });
     expect(copyText.startsWith(request.system)).toBe(true);
     expect(copyText).toContain('"format": "US"');
   });
 });
 
-describe('prepareRewrite, with every leak the audit found', () => {
-  /** A header the reader could not place, and contact details in every field that is sent. */
-  const leaky: ParsedResume = {
-    resume: resumeSchema.parse({
-      basics: {
-        label: 'Ana Souza | Analista de BI | Curitiba, PR',
-        summary:
-          'Analista de BI. Rua das Flores, 120. 123 Main St, Austin. Curitiba/PR, São Paulo - SP.',
-      },
-      work: [
-        {
-          position: 'Analista de BI',
-          name: 'Mercado Exemplo (fictícia)',
-          highlights: [
-            'Fale comigo: +351 912 345 678, Tel: 3333-4444, ana [at] mail.com',
-            'Portfólio: linktr.ee/anasouza, bit.ly/3xYzAbc, ana.ai e in/ana-souza',
-          ],
-        },
-      ],
-      education: [{ degree: 'Estatística', institution: 'LinkedIn: ana-souza' }],
-      skills: [{ name: 'Redes', keywords: ['github: ana-souza', '@ana_dev'] }],
-    }),
-    unclassified: [{ lines: ['Ana Souza - Analista de BI', 'Currículo Vitae – Ana Souza'] }],
-  };
-  const LEAKS = [
-    'Souza',
-    'Flores',
-    'Main St',
-    'Austin',
-    'Curitiba',
-    'São Paulo',
-    '351',
-    '912',
-    '3333',
-    'linktr',
-    'bit.ly',
-    'ana.ai',
-    'in/ana',
-    'ana-souza',
-    'ana_dev',
-    'mail.com',
-    '[at]',
-  ];
-
-  it('sends none of them, in the request or in the text to paste', () => {
-    const { request, copyText } = prepareRewrite(
-      leaky,
-      `${JOB} Envie para ana [at] mail.com`,
-      'BR',
-      'Ana Souza',
-    );
-    for (const sent of [request.system, request.user, copyText]) {
-      for (const leak of LEAKS) expect(sent).not.toContain(leak);
-    }
-    expect(request.user).toContain('Analista de BI');
-  });
-});
-
-describe('prepareRewrite, when the reader found no name', () => {
-  const read = (header: string) =>
-    textToResume([
-      header,
-      'dados.analista@example.com',
-      '',
-      'Resumo',
-      'Ana Souza é Analista de BI com foco em Dados.',
-      '',
-      'Experiência',
-      'Analista de BI - Mercado Exemplo',
-      '03/2021 - atual',
-      '- Painéis de Dados para a equipe da Ana Souza',
-    ]);
+describe('what the screen shows is what goes', () => {
+  const preview = previewRewrite(
+    parsed,
+    `${JOB} Envie para rh@loja.example, (41) 3333-4444`,
+    'Fulana de Tal',
+  );
 
   it.each([
-    'Ana Souza - Analista de BI',
-    'Ana Souza | Analista de BI | Curitiba, PR',
-    'Currículo Vitae – Ana Souza',
-  ])('sends neither the confirmed name nor the e-mail, and keeps the job words (%s)', (header) => {
-    const { request, copyText } = prepareRewrite(read(header), JOB, 'BR', ' Ana Souza ');
-    for (const sent of [request.system, request.user, copyText]) {
-      expect(sent).not.toMatch(/(?<!\p{L})Ana(?!\p{L})|Souza|dados\.analista/u);
-    }
-    for (const sent of [request.user, copyText]) {
-      expect(sent).toContain('Analista de BI com foco em Dados');
-    }
+    ['as read', new Map<string, string>()],
+    [
+      'after edits',
+      new Map([
+        ['w0.0', 'Relatórios de vendas no Power BI para 12 lojas'],
+        ['w0.1', ''],
+      ]),
+    ],
+  ])('sends and copies exactly the preview, %s', (_, edits) => {
+    const shown = editPreview(preview, edits);
+    const { request, copyText } = prepareRewrite(parsed, shown, 'BR');
+    expect(JSON.parse(request.user)).toEqual({
+      format: 'BR',
+      job: shown.job,
+      resume: shown.source,
+    });
+    expect(copyText).toContain(request.user);
   });
 
-  it.each([undefined, '', '   ', 'de'])(
-    'prepares nothing without a confirmed name (%j)',
-    (name) => {
-      expect(() => prepareRewrite(read('Ana Souza - Analista de BI'), JOB, 'BR', name)).toThrow();
-    },
-  );
+  it('sends the edited text, never the old one, and drops an emptied bullet', () => {
+    const { request } = promptFor(
+      'BR',
+      new Map([
+        ['w0.0', 'Relatórios no Power BI'],
+        ['w0.1', ''],
+      ]),
+    );
+    expect(request.user).toContain('Relatórios no Power BI');
+    expect(request.user).not.toContain('Fiz relatórios');
+    expect(request.user).not.toContain('planilhas');
+  });
+
+  it('takes the job’s e-mail and phone out and says so', () => {
+    expect(preview.job).toBe('Requisitos: Power BI, SQL e Tableau. Envie para');
+    expect(preview.removed).toMatchObject({ names: [], emails: 1, phones: 1 });
+  });
 });
 
 describe('readRewriteAnswer', () => {
-  const prompt = prepareRewrite(parsed, JOB, 'BR');
+  const prompt = promptFor();
 
   it('turns the answer into suggestions, marking what the resume does not have', () => {
     const outcome = readRewriteAnswer(prompt, ANSWER);
@@ -212,6 +168,22 @@ describe('readRewriteAnswer', () => {
     expect(outcome.rewrite.questions).toEqual(['Você já usou Tableau ou SQL no trabalho?']);
   });
 
+  it('ties a sentence to its bullet when the bullet was edited, and skips an emptied one', () => {
+    const edited = promptFor(
+      'BR',
+      new Map([
+        ['w0.0', 'Relatórios no Power BI'],
+        ['w0.1', ''],
+      ]),
+    );
+    const outcome = readRewriteAnswer(edited, ANSWER);
+    if (!outcome.ok) throw new Error(outcome.error);
+    const bullets = outcome.rewrite.suggestions.filter((item) => item.kind === 'bullet');
+    expect(bullets.map(({ id, before }) => [id, before])).toEqual([
+      ['w0.0', 'Fiz relatórios de vendas no Power BI'],
+    ]);
+  });
+
   it('refuses an answer that is not the JSON asked for', () => {
     expect(readRewriteAnswer(prompt, 'Desculpe, não posso.')).toEqual({
       ok: false,
@@ -222,7 +194,7 @@ describe('readRewriteAnswer', () => {
 
 describe('acceptSuggestions', () => {
   it('writes only the accepted sentences into the resume', () => {
-    const outcome = readRewriteAnswer(prepareRewrite(parsed, JOB, 'BR'), ANSWER);
+    const outcome = readRewriteAnswer(promptFor(), ANSWER);
     if (!outcome.ok) throw new Error(outcome.error);
     const [summary] = outcome.rewrite.suggestions;
     const edited = acceptSuggestions(parsed, summary ? [summary] : []);
@@ -240,7 +212,7 @@ describe('createConnectAi', () => {
     const connected = await createConnectAi(connector(provider))();
     if (!connected.ok) throw new Error(connected.error);
     expect(connected.name).toBe('Falso');
-    const prompt = prepareRewrite(parsed, JOB, 'BR');
+    const prompt = promptFor();
     const outcome = await connected.rewrite(prompt);
     expect(outcome.ok).toBe(true);
     expect(provider.sent).toEqual([prompt.request]);
@@ -249,7 +221,7 @@ describe('createConnectAi', () => {
   it('answers with the error code, never an exception', async () => {
     const limited = await createConnectAi(connector(fakeProvider(new LlmError('rate-limited'))))();
     if (!limited.ok) throw new Error(limited.error);
-    expect(await limited.rewrite(prepareRewrite(parsed, JOB, 'BR'))).toEqual({
+    expect(await limited.rewrite(promptFor())).toEqual({
       ok: false,
       error: 'rate-limited',
     });
@@ -259,7 +231,7 @@ describe('createConnectAi', () => {
       unexpected.push(error),
     )();
     if (!broken.ok) throw new Error(broken.error);
-    expect(await broken.rewrite(prepareRewrite(parsed, JOB, 'BR'))).toEqual({
+    expect(await broken.rewrite(promptFor())).toEqual({
       ok: false,
       error: 'unavailable',
     });
