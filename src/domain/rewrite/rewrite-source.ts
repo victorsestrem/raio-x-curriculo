@@ -1,6 +1,7 @@
 import { formatDates } from '../export/resume-document';
 import { resumeToLines } from '../matching/resume-lines';
-import { buildIndex, findTerms } from '../matching/term-index';
+import { tokenize } from '../matching/normalize';
+import { buildIndex, findInTokens } from '../matching/term-index';
 import { TERM_GROUPS } from '../matching/term-table';
 import { isCityRegion } from '../resume/contact';
 import type { ParsedResume } from '../resume/resume';
@@ -241,6 +242,12 @@ function readName({ resume }: ParsedResume): string | undefined {
 
 const TERMS = buildIndex(TERM_GROUPS);
 
+/** "Analista de Dados" is all known terms; "Ruby Costa" is a name with one in it. */
+function allKnownTerms(candidate: string): boolean {
+  const { found, leftover } = findInTokens(candidate, tokenize(candidate), TERMS);
+  return found.length > 0 && leftover.every((token) => NAME_PARTICLES.has(token.key));
+}
+
 /**
  * What the name field starts with: the name the reader found, or a guess from the header, whichever
  * looks like a name. Empty when neither does: a heading ("Dados Pessoais"), a known term ("Analista
@@ -257,7 +264,7 @@ export function suggestedName(parsed: ParsedResume): string {
     candidate !== '' &&
     !RESUME_TITLE.test(candidate) &&
     headingKind(candidate) === undefined &&
-    findTerms(candidate, TERMS).length === 0 &&
+    !allKnownTerms(candidate) &&
     !taken.has(foldWord(candidate)) &&
     !isCityRegion(candidate);
   return [readName(parsed) ?? '', guessName(parsed)].find(looksLikeName) ?? '';

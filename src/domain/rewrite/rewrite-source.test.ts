@@ -246,6 +246,7 @@ describe('the name field', () => {
     [['Dados Pessoais', 'Ana Souza'], ''],
     [['Curriculum Vitae', 'Ana Souza', 'Analista de Dados'], ''],
     [['Curitiba, PR', 'Analista de Dados'], ''],
+    [['Ruby Costa | Analista de Dados'], 'Ruby Costa'],
   ])('leaves the field empty when the guess is no name (%j)', (header, expected) => {
     expect(suggestedName(readWithHeader(header))).toBe(expected);
   });
