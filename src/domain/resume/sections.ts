@@ -114,6 +114,15 @@ const HEADINGS: Readonly<Record<SectionKind, readonly string[]>> = {
     'references',
     'additional information',
     'activities',
+    // Personal and contact data never go to the AI: a section of their own keeps them out of
+    // Habilidades, and with the other leftovers for the score, the robot check and the download.
+    'dados pessoais',
+    'informacoes pessoais',
+    'contato',
+    'contatos',
+    'personal information',
+    'personal details',
+    'contact',
   ],
 };
 

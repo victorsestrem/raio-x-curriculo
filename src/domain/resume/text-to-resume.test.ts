@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { buildResumeDocument } from '../export/resume-document';
+import { resumeToLines } from '../matching/resume-lines';
 import { textToResume } from './text-to-resume';
 
 const brazilian = `
@@ -424,5 +426,34 @@ describe('textToResume — brackets', () => {
       { language: 'Libras', fluency: 'básico' },
       { language: 'Alemão', fluency: 'B1' },
     ]);
+  });
+});
+
+describe('textToResume — personal data after the skills', () => {
+  const parsed = textToResume([
+    'Fulana de Tal',
+    'Habilidades',
+    'SQL, Power BI',
+    'Dados pessoais',
+    'Brasileira, 35 anos',
+    'Contato',
+    'Rua Exemplo, 100',
+  ]);
+
+  it('keeps them out of the skills, and loses no line', () => {
+    expect(parsed.resume.skills.flatMap((skill) => [skill.name, ...skill.keywords])).toEqual([
+      'SQL',
+      'Power BI',
+    ]);
+    expect(parsed.unclassified).toEqual([
+      { heading: 'Dados pessoais', lines: ['Brasileira, 35 anos'] },
+      { heading: 'Contato', lines: ['Rua Exemplo, 100'] },
+    ]);
+    const read = resumeToLines(parsed).map((line) => line.text);
+    const document = JSON.stringify(buildResumeDocument(parsed, 'BR'));
+    for (const line of ['Brasileira, 35 anos', 'Rua Exemplo, 100']) {
+      expect(read).toContain(line);
+      expect(document).toContain(line);
+    }
   });
 });

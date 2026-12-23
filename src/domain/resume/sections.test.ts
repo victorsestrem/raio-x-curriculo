@@ -19,6 +19,11 @@ describe('headingKind', () => {
     ['Licenses & Certifications', 'certificates'],
     ['Interesses', 'other'],
     ['Volunteer Experience', 'other'],
+    ['Dados Pessoais', 'other'],
+    ['Informações pessoais:', 'other'],
+    ['Contatos', 'other'],
+    ['Personal Details', 'other'],
+    ['Contact', 'other'],
   ] as const)('reads %j as %s', (line, kind) => {
     expect(headingKind(line)).toBe(kind);
   });
