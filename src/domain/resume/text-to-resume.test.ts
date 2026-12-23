@@ -473,20 +473,24 @@ describe('textToResume — personal data at the top', () => {
 });
 
 describe('textToResume — a sentence broken before "contato"', () => {
-  it.each(['contato.', 'Contato.'])('keeps the next bullets and jobs in work (%s)', (end) => {
-    const parsed = textToResume([
-      'Fulana de Tal',
-      'Experiência',
-      'Vendedora - Loja Exemplo',
-      '2019 - 2021',
-      '- Abri 40 contas novas, sendo o ponto de',
-      end,
-      '- Treinei 5 vendedores',
-      'Gerente - Mercado Exemplo',
-      '2021 - 2023',
-      '- Cuidei do estoque',
-    ]);
-    expect(parsed.resume.work.map((job) => job.position)).toEqual(['Vendedora', 'Gerente']);
-    expect(parsed.resume.work[0]?.highlights).toContain('Treinei 5 vendedores');
-  });
+  it.each(['contato.', 'Contato.', 'dados pessoais.', 'informações de contato'])(
+    'keeps the next bullets and jobs in work (%s)',
+    (end) => {
+      const parsed = textToResume([
+        'Fulana de Tal',
+        'Experiência',
+        'Vendedora - Loja Exemplo',
+        '2019 - 2021',
+        '- Abri 40 contas novas, sendo o ponto de',
+        end,
+        '- Treinei 5 vendedores',
+        'Gerente - Mercado Exemplo',
+        '2021 - 2023',
+        '- Cuidei do estoque',
+      ]);
+      expect(parsed.resume.work.map((job) => job.position)).toEqual(['Vendedora', 'Gerente']);
+      expect(parsed.resume.work[0]?.highlights).toContain('Treinei 5 vendedores');
+      expect(parsed.resume.work.flatMap((job) => job.highlights)).toHaveLength(3);
+    },
+  );
 });

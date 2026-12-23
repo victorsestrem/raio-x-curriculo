@@ -48,7 +48,10 @@ that a name or an address never goes.
 
    **The risk that remains** is a person who confirms without reading: an address, a neighborhood
    or a name the field does not hold then goes to the AI. The screen says what is taken out and
-   asks to check the rest, and no screen, README or ADR promises more than that.
+   asks to check the rest, and no screen, README or ADR promises more than that. A personal data
+   heading counts only with a capital and no final period, so a sentence broken before "dados
+   pessoais." keeps the next job; an all-lowercase heading falls into the section above, where the
+   preview shows it.
 
 3. **JSON in, JSON out.** The request carries the rules, the data as JSON and a strict JSON Schema; the
    answer is validated with zod (`parseRewriteAnswer`), with every size capped. Only sentences the
