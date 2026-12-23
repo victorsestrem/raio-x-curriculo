@@ -16,6 +16,8 @@ describe('scrubOutgoingText', () => {
       'Site: · · ·',
     ],
     ['CPF 123.456.789-00, RG 12.345.678-9, CEP 80000-000', 'CPF , RG , CEP'],
+    ['Fone (11) 90000 - 0000, (555)010-0000, 5511900000000 e 0800 000 0000', 'Fone , , e'],
+    ['CEP 01.310-100 ou CEP 01310100', 'CEP ou CEP'],
     ['Perfil LinkedIn:(linkedin.com/in/ana) e Site: (ana.dev)', 'Perfil e Site:'],
   ])('takes out “%s”', (text, expected) => {
     expect(scrub(text)).toBe(expected);
@@ -31,6 +33,8 @@ describe('scrubOutgoingText', () => {
   it.each([
     'Atendi 1.500.000 clientes e migrei 10 000 000 de linhas',
     'Promovido em 2012 2016 2019',
+    'Atendi +500 clientes, +150% em vendas, +100 projetos e +10.000 usuários',
+    'São +1.500.000 acessos, +1500 atendimentos, +200 unidades e 10-15 pessoas',
     'Analista desde 2019\n2020 – coordenadora',
     'Entre 2018-2021 e 2019–2023, com R$ 1.200.000 e 1,500,000 usuários',
     'Migrei 12 serviços para Node.js, ASP.NET e CI/CD',

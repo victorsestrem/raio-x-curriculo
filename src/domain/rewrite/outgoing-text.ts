@@ -27,20 +27,26 @@ const DISGUISED_AT = /＠|%40/gu;
 /** "ana [at] mail.com", "ana (arroba) mail.com". */
 const SPELLED_EMAIL = /\S+\s*[[(]\s*(?:at|arroba)\s*[\])]\s*\S+/giu;
 /** Spaces, dots and every kind of dash between the blocks of a phone, never a line break. */
-const SEP = String.raw`[ \t.\-\u2010-\u2015\u2212]`;
 const DASH = String.raw`[\-\u2010-\u2015\u2212]`;
+/** Spaces, or a dot or a dash with spaces around it: "90000 - 0000". */
+const SEP = String.raw`(?:[ \t]*[.\-\u2010-\u2015\u2212][ \t]*|[ \t]+)`;
 /**
  * Phones by their known shapes only: international with "+"; Brazilian with area code (10 or 11
- * digits, blocks 4-4 or 5-4); Brazilian without area code, with a dash (3333-4444); US 3-3-4.
+ * digits, blocks 4-4 or 5-4, or 55 and the number); 0800; Brazilian without area code, with a dash
+ * (3333-4444); US 3-3-4. A "+" needs eight digits or more.
  * A number with thousands separators ("1.500.000", "10 000 000") or a list of years stays.
  */
 const PHONE = new RegExp(
-  String.raw`(?<![\d\p{L}])(?:\+\d{1,3}(?:${SEP}?\(?\d{1,5}\)?){2,5}|\(?\d{3}\)?${SEP}\d{3}${SEP}\d{4}|\(?\d{2}\)?${SEP}?\d{4,5}${SEP}?\d{4}|\d{4,5}${DASH}\d{4})(?![\d\p{L}])`,
+  String.raw`(?<![\d\p{L}])(?:\+\d{1,3}(?:${SEP}?\(?\d{1,5}\)?){2,5}|55\d{10,11}|0800${SEP}?\d{3}${SEP}?\d{4}|(?:\(\d{3}\)${SEP}?|\d{3}${SEP})\d{3}${SEP}\d{4}|\(?\d{2}\)?${SEP}?\d{4,5}${SEP}?\d{4}|\d{4,5}${DASH}\d{4})(?![\d\p{L}])`,
   'gu',
 );
 const CURRENCY_BEFORE = /(?:R\$|US\$|U\$|\$|€|£)\s*$/u;
 /** Two years with a dash between them ("2018-2021") are a period, not a phone. */
-const YEARS = new RegExp(String.raw`^(?:19|20)\d{2}${DASH}(?:19|20)\d{2}$`, 'u');
+const YEARS = new RegExp(String.raw`(?:^|\D)(?:19|20)\d{2}${SEP}(?:19|20)\d{2}$`, 'u');
+/** "+500 clientes", "+150%": a "+" with fewer than eight digits is an amount, not a phone. */
+const SHORT_PLUS = /^\+(?:\D*\d){1,7}\D*$/u;
+/** A CEP after its label, written "01.310-100" or "01310100". */
+const LABELED_CEP = new RegExp(String.raw`(\bCEP:?\s*)\d{2}\.?\d{3}${DASH}?\d{3}(?!\d)`, 'giu');
 /** CPF "000.000.000-00", RG "00.000.000-0" and CEP "00000-000", by their full shape. */
 const DOCUMENT = new RegExp(
   String.raw`(?<![\d\p{L}])(?:\d{3}\.\d{3}\.\d{3}${DASH}\d{2}|\d{1,2}\.\d{3}\.\d{3}${DASH}[\dxX]|\d{5}${DASH}\d{3})(?![\d\p{L}])`,
@@ -69,12 +75,17 @@ export function scrubOutgoingText(text: string): {
       removed.emails += 1;
       return ' ';
     })
+    .replace(LABELED_CEP, (_, label: string) => {
+      removed.documents += 1;
+      return label;
+    })
     .replace(DOCUMENT, () => {
       removed.documents += 1;
       return ' ';
     })
     .replace(PHONE, (run, offset: number, whole: string) => {
-      if (YEARS.test(run) || CURRENCY_BEFORE.test(whole.slice(0, offset))) return run;
+      if (YEARS.test(run) || SHORT_PLUS.test(run)) return run;
+      if (CURRENCY_BEFORE.test(whole.slice(0, offset))) return run;
       removed.phones += 1;
       return ' ';
     })
