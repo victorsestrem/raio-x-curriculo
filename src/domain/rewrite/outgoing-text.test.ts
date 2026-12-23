@@ -20,6 +20,7 @@ describe('scrubOutgoingText', () => {
     ['Instagram @ana e Behance ana_design', 'Instagram e Behance'],
     ['Uso GitHub e GitLab', 'Uso GitHub e GitLab'],
     ['linkedin ana-souza e GitHub ana2024', 'linkedin e GitHub'],
+    ['GitHub AnaSouza e GitHub (anasouza)', 'GitHub e GitHub'],
     ['ana＠mail.com ou ana%40mail.com', 'ou'],
     ['Escreva para ana (at) mail.com ou ana at mail dot com', 'Escreva para ou'],
     ['Trabalho at Google', 'Trabalho at Google'],
