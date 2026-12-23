@@ -18,6 +18,7 @@ describe('scrubOutgoingText', () => {
     ['GitHub ana-souza e LinkedIn anasouza', 'GitHub e LinkedIn'],
     ['Instagram @ana e Behance ana_design', 'Instagram e Behance'],
     ['Uso GitHub e GitLab', 'Uso GitHub e GitLab'],
+    ['linkedin ana-souza e GitHub ana2024', 'linkedin e GitHub'],
     ['ana＠mail.com ou ana%40mail.com', 'ou'],
     ['Escreva para ana (at) mail.com ou ana at mail dot com', 'Escreva para ou'],
     ['Trabalho at Google', 'Trabalho at Google'],
@@ -29,6 +30,12 @@ describe('scrubOutgoingText', () => {
   it('keeps known terms, money, years and short numbers', () => {
     const line =
       'Migrei 12 serviços para Node.js, ASP.NET e CI/CD entre 2018-2021, com R$ 1.200.000 de economia e 35% menos custo';
+    expect(scrubOutgoingText(line)).toBe(line);
+  });
+
+  it('keeps the products named after a network', () => {
+    const line =
+      'Usei GitHub Actions, GitHub Copilot, LinkedIn Learning, LinkedIn Ads, Instagram Ads e Instagram Insights';
     expect(scrubOutgoingText(line)).toBe(line);
   });
 

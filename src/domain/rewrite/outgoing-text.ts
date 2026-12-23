@@ -14,10 +14,12 @@ const DISGUISED_AT = /＠|%40/gu;
 
 /**
  * The handle after a network's name, even without a colon: "GitHub ana-souza". A joining word
- * ("GitHub e GitLab") is not a handle.
+ * ("GitHub e GitLab") is not a handle, and neither is a product ("GitHub Actions", "LinkedIn Ads").
  */
 const NETWORK_HANDLE =
-  /(?<![\p{L}\d])(linked ?in|git ?hub|instagram|behance)\s+(?!(?:e|ou|com|and|or|with|para|for|de|do|da|em|in|no|na)(?![\p{L}\d]))[^\s,;·|]+/giu;
+  /(?<![\p{L}\d])(linked ?in|git ?hub|instagram|behance)\s+(?!(?:e|ou|com|and|or|with|para|for|de|do|da|em|in|no|na)(?![\p{L}\d]))([^\s,;·|]+)/giu;
+/** A handle starts in lowercase or has a hyphen, a dot, an underscore or a digit. */
+const HANDLE_SHAPE = /^[\p{Ll}\d@]|[-._\d]/u;
 
 /** A whole date, "12/03/1990": a birth date, never a skill. */
 const FULL_DATE = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/u;
@@ -49,7 +51,9 @@ export function scrubOutgoingText(text: string): string {
     removeContactDetails(
       removeSpelledEmails(text)
         .replace(LABELED_CONTACT, ' ')
-        .replace(NETWORK_HANDLE, (_, network: string) => `${network} `),
+        .replace(NETWORK_HANDLE, (match, network: string, handle: string) =>
+          HANDLE_SHAPE.test(handle) && !isKnownTerm(handle) ? `${network} ` : match,
+        ),
     ),
   )
     .split(/(\s+)/u)
