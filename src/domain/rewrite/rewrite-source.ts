@@ -16,7 +16,7 @@ export interface RewriteItem {
 }
 
 export interface RewriteExperience {
-  /** Position, company and dates: "Analista de BI · Mercado Exemplo · 2021-03 – present". */
+  /** Position, company and dates: "Analista de BI · Mercado Exemplo · 2021-03 – atual". */
   readonly title: RewriteItem;
   readonly bullets: readonly RewriteItem[];
 }
@@ -206,7 +206,7 @@ export function applyRewrite(
 
 function dateRange(start: string | undefined, end: string | undefined): string | undefined {
   if (!start && !end) return undefined;
-  return `${start ?? '?'} – ${end ?? 'present'}`;
+  return `${start ?? '?'} – ${end ?? 'atual'}`;
 }
 
 /** Words of a name that are not the person's: "Fulana de Tal". */

@@ -81,7 +81,7 @@ describe('buildRewriteSource', () => {
         {
           title: {
             id: 'w0',
-            text: 'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
+            text: 'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – atual',
           },
           bullets: [
             { id: 'w0.0', text: 'Criei painéis de vendas no Power BI para 12 lojas' },
