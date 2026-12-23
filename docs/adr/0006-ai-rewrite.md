@@ -1,4 +1,4 @@
-# ADR 0006 — AI rewrite: free, without contact details, never inventing
+# ADR 0006 — AI rewrite: free, shown before it goes, never inventing
 
 - **Status:** accepted
 - **Date:** 2026-12-21
@@ -9,7 +9,8 @@ The rewrite turns each bullet into _action + what was done + result_ and writes 
 for the job. It is the first feature that sends the resume out of the browser, so it has to be
 optional, free, and use the person's own account: the project has no server and no API key of its
 own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, free paths only;
-**6c**, keys pasted from other providers. Only the resume without contact details may be sent.
+**6c**, keys pasted from other providers. Only the resume without contact details may be sent, and
+the person sees exactly what goes before it goes (decision of 2026-12-23, "1 mostrar").
 
 ## Decision
 
@@ -17,40 +18,36 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
    and a JSON Schema and returns text; `LlmConnector` signs the person in and returns a provider. The
    use case (`src/application/rewrite-resume.ts`) owns the request and reads the answer. Phase 6c adds
    adapters, not use cases.
-2. **What goes out: a list of allowed fields, then a sweep.** `buildRewriteSource`
-   (`src/domain/rewrite/`) sends only the summary, each job's position, company, dates and bullets,
-   the courses and the skills. Never the headline nor text the reader could not place: when the
-   reader does not recognize the name, the header lands there, name and all. Every resume text
-   sent then goes through `scrubOutgoingText`, which does not try to recognize contact
-   details one by one: it removes every word with "@", with a slash or shaped like a domain of any
-   ending, every run of seven digits or more, spelled-out e-mails, labeled contacts, streets and
-   "City, ST"; the personal data the stricter format (US) forbids and the person's name, word by word,
-   go too. Known terms survive ("Node.js", "CI/CD"), and so does a sum of money after its currency
-   sign. A unit test holds every leak an audit found, in every field, and proves none reaches the
-   request or the text to paste; an end-to-end test checks the fictional resume's contact details.
-   The cost is paid on purpose: "Curitiba/PR", a company named after the person and a shared word
-   with a slash are lost to the AI, which then rewrites without them. Known limits, not caught
-   today: a lot address with no street word ("Quadra 5 Lote 3"), a "PO Box", a UK postcode, age
-   and marital status with no label ("35 anos, casada"), a name written in lowercase, a
-   neighborhood with no keyword after the street ("…, Bela Vista") and a handle written as one
-   capitalized word ("GitHub Anasouza"). A short street stops at its number and its named
-   complements ("apto 32", "bairro batel"), so a phrase that looks like one is still cut
-   ("Avenida de vendas 2020"). The job ad is not the person's: `scrubJobText` takes out only what
-   reaches someone (e-mails, phones, links, domains) and keeps its vocabulary with a slash
-   ("React/Next.js").
+2. **What goes out: a list of allowed fields, a narrow sweep, and the person's own eyes.**
+   `buildRewriteSource` (`src/domain/rewrite/`) sends only the summary, each job's position, company,
+   dates and bullets, the courses and the skills; never the header nor text the reader could not
+   place. `scrubOutgoingText` then takes out only what has an unmistakable shape: e-mails (also with
+   "＠", "%40" or "(at)"), runs of seven digits or more (phones, CPF, RG, CEP) and links or domains.
+   Known terms with a slash or a dot survive ("CI/CD", "React/Next.js", "Node.js"). The job ad goes
+   through the same sweep. The words of the name field are cut wherever they appear, however typed.
 
-   **The name is asked, never guessed.** When the reader finds the name, it is cut word by word.
-   When it finds none, the AI box asks "Seu nome, para tirar do pedido", filled in with a guess
-   (the header's first piece), and nothing can be sent or copied until the person confirms it. A
-   guess was tried first and failed an audit: the reader joins the header's pieces with " · ", so
-   "Ana Souza - Analista de BI" became one name and cut "Analista" and "BI" from the whole resume,
-   and an e-mail such as "dados.analista@…" cut "Dados". A wrong cut quietly damages every
-   sentence; one question costs a few seconds. The confirmed name only says what to cut: it stays
-   in the tab's memory, is never part of the request, and another resume starts over.
+   **Shown, not guessed by rule.** Three audits in a row found the rule-based cuts failing both
+   ways: the name guess took "Analista de Dados" for a name, the street rule cut "Gerente da loja da
+   Avenida Paulista, responsável por 12 vendedores." down to "Gerente da loja da", and the handle rule
+   cut "orgânico" after "Instagram". Each new rule fixed one leak and opened another way to damage
+   good sentences, and none could promise that a name or an address never goes. So the streets,
+   cities, handles and dates rules were deleted, and the AI box works in two steps: "Ver o que vai
+   para a IA" opens the name field (filled in with the name read, or a guess from the header; empty
+   is allowed) and the exact text, section by section, each piece editable, with a line saying what
+   was taken out ("Tiramos: Ana, Souza, 1 e-mail") and the job ad folded below. "Reescrever com a
+   OpenRouter" and "Copiar o pedido" exist only in that step: using one is the confirmation. The
+   preview, the request and the text to paste are built from the same object (`RewritePreview`), and
+   a unit test proves they are equal, before and after edits. Edits change only what goes to the AI,
+   never the resume nor the download; another resume or job starts over and drops them.
+
+   **The risk that remains** is a person who confirms without reading: an address, a neighborhood
+   or a name the field does not hold then goes to the AI. The screen says what is taken out and
+   asks to check the rest, and no screen, README or ADR promises more than that.
 
 3. **JSON in, JSON out.** The request carries the rules, the data as JSON and a strict JSON Schema; the
    answer is validated with zod (`parseRewriteAnswer`), with every size capped. Only sentences the
-   resume has can be replaced, by id. The same reader takes an answer pasted back from a chat, so it
+   resume has can be replaced, by id: a sentence stays tied to its bullet even when the bullet was
+   edited in the preview, and a bullet emptied there gets no suggestion. The same reader takes an answer pasted back from a chat, so it
    also accepts JSON inside a code fence.
 4. **The no-invention guard needs no AI.** `findInventedTerms` compares each new sentence with the
    whole resume as it was read (never sent), using the match's normalization and term groups
@@ -80,15 +77,14 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
    itself refuses to route to a provider that collects data, now or later; when none is left, the
    screen suggests copying the prompt. Free models allow 50 requests a day without credits.
 7. **The score before and after** comes from the same use case as the match, on the resume with the
-   accepted sentences; the download uses that resume too. The name and contact details, never sent,
-   stay in it.
+   accepted sentences; the download uses that resume too, with the name and contact details in it.
 8. **Content-Security-Policy.** `connect-src` now lists only `https://openrouter.ai`. Phase 6c adds
    each provider when its adapter lands.
 
 ## Consequences
 
-- The resume leaves the browser only after a click on "Reescrever com a OpenRouter", and only to
-  OpenRouter. The copy path sends nothing: the person does.
+- The resume leaves the browser only after the person saw the text and clicked "Reescrever com a
+  OpenRouter", and only to OpenRouter. The copy path sends nothing: the person does.
 - The model list will age. `data_collection: "deny"` keeps the privacy promise when it does; an empty
   list shows as "no free model available", not as a leak.
 - Phase 6c (Groq, Anthropic, OpenAI and paid Gemini with a pasted key) reuses the port, the request,
