@@ -71,7 +71,8 @@ export function RewriteCard(props: RewriteCardProps) {
         encontrarmos.
       </p>
       <p className="mt-1 text-[13px] leading-relaxed text-faint">
-        Tiramos e-mail, telefone, links e documentos. Confira o resto antes de enviar.
+        Tiramos e-mail, telefone, links e documentos nos formatos mais comuns. Confira o resto antes
+        de enviar.
       </p>
       <RewriteSteps key={resumeKey(props.parsed)} {...props} />
     </section>
@@ -355,11 +356,11 @@ function NameToCut({
   );
 }
 
-/** About 40 characters a line on a phone, plus the line breaks the text has. */
+/** About 28 characters a line on a 320 px phone, plus the line breaks the text has. */
 function textRows(text: string): number {
   return text
     .split('\n')
-    .reduce((rows, line) => rows + Math.max(1, Math.ceil(line.length / 40)), 0);
+    .reduce((rows, line) => rows + Math.max(1, Math.ceil(line.length / 28)), 0);
 }
 
 /**
