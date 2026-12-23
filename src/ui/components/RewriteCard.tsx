@@ -16,7 +16,7 @@ import {
   type RewriteErrorCode,
   type Suggestion,
 } from '../../application/rewrite-resume';
-import { AI_ERRORS, inventedMessage } from '../ai-messages';
+import { AI_ERRORS, inventedMessage, lostMessage } from '../ai-messages';
 import type { AiConnectionState } from '../use-ai-connection';
 import { buttonClass, controlHeight, fieldClass, labelClass } from './button-styles';
 
@@ -477,7 +477,7 @@ function Review({
 }
 
 function SuggestionItem({
-  suggestion: { id, kind, where, before, after, invented },
+  suggestion: { id, kind, where, before, after, invented, lost },
   accepted,
   onDecide,
 }: {
@@ -503,9 +503,11 @@ function SuggestionItem({
           <dd className="text-ink">{after}</dd>
         </div>
       </dl>
-      {invented.length > 0 && (
+      {(invented.length > 0 || lost.length > 0) && (
         <p id={warning} className={`${noteClass} border-amber/25 bg-amber-bg text-amber`}>
-          {inventedMessage(invented)}
+          {[invented.length > 0 && inventedMessage(invented), lost.length > 0 && lostMessage(lost)]
+            .filter(Boolean)
+            .join(' ')}
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -513,7 +515,7 @@ function SuggestionItem({
           type="button"
           aria-pressed={accepted}
           // The warning is read with the button, so nobody accepts it unheard.
-          aria-describedby={invented.length > 0 ? warning : undefined}
+          aria-describedby={invented.length > 0 || lost.length > 0 ? warning : undefined}
           onClick={() => {
             onDecide(true);
           }}

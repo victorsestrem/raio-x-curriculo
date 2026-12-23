@@ -117,6 +117,14 @@ export function findInventedTerms(sentence: string, facts: SourceFacts): Invente
   return dedupe(invented.sort((a, b) => a.at - b.at).map(({ kind, text }) => ({ kind, text })));
 }
 
+/**
+ * The other way round: the numbers, known terms and names of the original that the new sentence
+ * dropped ("1.500.000", "Souza"), so the person sees what a rewrite lost before accepting it.
+ */
+export function findLostTerms(original: string, sentence: string): InventedTerm[] {
+  return findInventedTerms(original, collectFacts([sentence]));
+}
+
 function isNewName(sentence: string, token: Token, facts: SourceFacts): boolean {
   if (!/^\p{Lu}/u.test(token.raw) || COMMON_CAPITALS.has(token.key)) return false;
   if (facts.keys.has(token.key) || facts.keys.has(compactKey([token]))) return false;

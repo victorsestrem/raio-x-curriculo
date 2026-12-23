@@ -155,6 +155,7 @@ describe('readRewriteAnswer', () => {
         before: '',
         after: 'Analista de BI com relatórios de vendas no Power BI.',
         invented: [],
+        lost: [],
       },
       {
         id: 'w0.0',
@@ -163,6 +164,7 @@ describe('readRewriteAnswer', () => {
         before: 'Fiz relatórios de vendas no Power BI',
         after: 'Criei relatórios de vendas no Power BI que cortaram 40% do tempo',
         invented: [{ kind: 'number', text: '40%' }],
+        lost: [],
       },
     ]);
     expect(outcome.rewrite.questions).toEqual(['Você já usou Tableau ou SQL no trabalho?']);
@@ -182,6 +184,31 @@ describe('readRewriteAnswer', () => {
     expect(bullets.map(({ id, before }) => [id, before])).toEqual([
       ['w0.0', 'Fiz relatórios de vendas no Power BI'],
     ]);
+  });
+
+  it('suggests nothing when the answer repeats the sentence as it was sent, edited or not', () => {
+    const edited = promptFor('BR', new Map([['w0.0', 'Relatórios no Power BI']]));
+    const echo = JSON.stringify({
+      summary: '',
+      bullets: [
+        { id: 'w0.0', text: 'Relatórios no Power BI' },
+        { id: 'w0.1', text: 'Cuidei do estoque em planilhas' },
+      ],
+      questions: [],
+    });
+    const outcome = readRewriteAnswer(edited, echo);
+    expect(outcome.ok && outcome.rewrite.suggestions).toEqual([]);
+  });
+
+  it('says which numbers and names of the original a new sentence dropped', () => {
+    const answer = JSON.stringify({
+      summary: '',
+      bullets: [{ id: 'w0.0', text: 'Fiz relatórios de vendas' }],
+      questions: [],
+    });
+    const outcome = readRewriteAnswer(promptFor(), answer);
+    if (!outcome.ok) throw new Error(outcome.error);
+    expect(outcome.rewrite.suggestions[0]?.lost).toEqual([{ kind: 'name', text: 'Power BI' }]);
   });
 
   it('refuses an answer that is not the JSON asked for', () => {

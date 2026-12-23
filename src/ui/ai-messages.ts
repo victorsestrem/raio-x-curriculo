@@ -18,6 +18,11 @@ export const AI_ERRORS: Readonly<Record<RewriteErrorCode, string>> = {
     'A resposta não veio no formato pedido. Peça de novo à IA, ou cole a resposta inteira, das chaves { a }.',
 };
 
+/** "Esta frase perdeu: 1.500.000, Souza." */
+export function lostMessage(terms: readonly InventedTerm[]): string {
+  return `Esta frase perdeu: ${terms.map(({ text }) => text).join(', ')}.`;
+}
+
 /** "Confira antes de aceitar: “40%” e “Tableau” não estão no seu currículo." */
 export function inventedMessage(terms: readonly InventedTerm[]): string {
   const quoted = terms.map(({ text }) => `“${text}”`);

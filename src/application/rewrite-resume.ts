@@ -3,6 +3,7 @@ import type { ResumeFormat } from '../domain/resume/resume-format';
 import {
   collectFacts,
   findInventedTerms,
+  findLostTerms,
   type InventedKind,
   type InventedTerm,
   type SourceFacts,
@@ -69,6 +70,8 @@ export interface Suggestion {
   readonly after: string;
   /** Numbers and names of `after` that the resume does not have. */
   readonly invented: readonly InventedTerm[];
+  /** Numbers and names of the original sentence that `after` dropped. */
+  readonly lost: readonly InventedTerm[];
 }
 
 export interface Rewrite {
@@ -192,7 +195,9 @@ export function readRewriteAnswer(prompt: RewritePrompt, raw: string): RewriteOu
   const seen = new Set<string>();
   const suggestion = (id: string, after: string): Suggestion[] => {
     const before = prompt.originals.get(id) ?? '';
-    if (seen.has(id) || after === '' || after === before.trim()) return [];
+    // An answer that only repeats the sentence as sent (edited or not) suggests nothing.
+    const sent = items.get(id)?.text.trim();
+    if (seen.has(id) || after === '' || after === before.trim() || after === sent) return [];
     seen.add(id);
     const kind = id === SUMMARY_ID ? 'summary' : 'bullet';
     const job = prompt.places.get(id);
@@ -204,6 +209,7 @@ export function readRewriteAnswer(prompt: RewritePrompt, raw: string): RewriteOu
         before,
         after,
         invented: findInventedTerms(after, prompt.facts),
+        lost: findLostTerms(before, after),
       },
     ];
   };

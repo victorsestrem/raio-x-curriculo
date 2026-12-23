@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectFacts, findInventedTerms, numberValue } from './invented-terms';
+import { collectFacts, findInventedTerms, findLostTerms, numberValue } from './invented-terms';
 
 const ORIGINAL = [
   'Analista de BI · Mercado Exemplo (fictícia) · 2021-03 – present',
@@ -98,5 +98,19 @@ describe('numberValue', () => {
     ['185', '185'],
   ])('%s → %s', (number, value) => {
     expect(numberValue(number)).toBe(value);
+  });
+});
+
+describe('findLostTerms', () => {
+  it('lists the numbers and names the new sentence dropped, and nothing when it kept them', () => {
+    const original = 'Atendi 1.500.000 clientes da Loja Souza com Power BI';
+    expect(findLostTerms(original, 'Atendi clientes com painéis')).toEqual([
+      { kind: 'number', text: '1.500.000' },
+      { kind: 'name', text: 'Loja Souza' },
+      { kind: 'name', text: 'Power BI' },
+    ]);
+    expect(findLostTerms(original, 'Com PowerBI, atendi 1.500.000 clientes da Loja Souza')).toEqual(
+      [],
+    );
   });
 });
