@@ -45,8 +45,11 @@ const CURRENCY_BEFORE = /(?:R\$|US\$|U\$|\$|€|£)\s*$/u;
 const YEARS = new RegExp(String.raw`(?:^|\D)(?:19|20)\d{2}${SEP}(?:19|20)\d{2}$`, 'u');
 /** "+500 clientes", "+150%": a "+" with fewer than eight digits is an amount, not a phone. */
 const SHORT_PLUS = /^\+(?:\D*\d){1,7}\D*$/u;
-/** "+10.000.000 de acessos": a "+" before thousands grouped by dots or commas is an amount. */
-const GROUPED_AMOUNT = /^\+\d{1,3}(?:[.,]\d{3})+$/u;
+/**
+ * "+10.000.000 de acessos": a "+" before one or two groups of thousands is an amount; three groups
+ * ("+351.912.345.678") are a phone.
+ */
+const GROUPED_AMOUNT = /^\+\d{1,3}(?:[.,]\d{3}){1,2}$/u;
 /** A CEP after its label, written "01.310-100" or "01310100". */
 const LABELED_CEP = new RegExp(String.raw`(\bCEP:?\s*)\d{2}\.?\d{3}${DASH}?\d{3}(?!\d)`, 'giu');
 /** CPF "000.000.000-00", RG "00.000.000-0" and CEP "00000-000", by their full shape. */

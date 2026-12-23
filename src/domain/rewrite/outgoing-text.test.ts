@@ -19,6 +19,7 @@ describe('scrubOutgoingText', () => {
     ['Fone (11) 90000 - 0000, (555)010-0000, 5511900000000 e 0800 000 0000', 'Fone , , e'],
     ['CEP 01.310-100 ou CEP 01310100', 'CEP ou CEP'],
     ['Fone (11) 2012-2019 ou +55 11 2095-2011', 'Fone ou'],
+    ['Fone +351.912.345.678 ou +34.612.345.678', 'Fone ou'],
     ['Perfil LinkedIn:(linkedin.com/in/ana) e Site: (ana.dev)', 'Perfil e Site:'],
   ])('takes out “%s”', (text, expected) => {
     expect(scrub(text)).toBe(expected);
