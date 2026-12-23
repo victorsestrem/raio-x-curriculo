@@ -188,6 +188,11 @@ function RewriteSteps({ parsed, jobText, format, scoreBefore, ai, onEdited }: Re
           Copiar o pedido
         </button>
       </div>
+      {ai.status !== 'on' && (
+        <p className="mt-2 text-[13px] leading-relaxed text-faint">
+          Para enviar direto, conecte a OpenRouter no começo da página.
+        </p>
+      )}
 
       <div aria-live="polite">
         {work.status === 'writing' && (

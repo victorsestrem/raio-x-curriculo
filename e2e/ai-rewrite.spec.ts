@@ -187,6 +187,9 @@ test.describe('rewriting with AI', () => {
     await compare(page);
 
     await card(page).getByRole('button', { name: 'Ver o que vai para a IA' }).click();
+    await expect(card(page)).toContainText(
+      'Para enviar direto, conecte a OpenRouter no começo da página.',
+    );
     await card(page).getByLabel('Resumo').fill('Analista de dados, resumo editado na prévia.');
     await card(page).getByRole('button', { name: 'Copiar o pedido' }).click();
     await expect(card(page)).toContainText('Pedido copiado.');
