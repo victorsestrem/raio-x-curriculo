@@ -119,7 +119,8 @@ test.describe('rewriting with AI', () => {
     await expect(card(page).getByLabel('Seu nome, para tirar do texto')).toHaveValue(
       'Fulana de Tal',
     );
-    await expect(card(page).getByRole('status')).toContainText('Não tiramos nada.');
+    await expect(card(page).getByText('Isto é o que vai para a IA.')).toBeFocused();
+    await expect(card(page)).toContainText('Não tiramos nada.');
     const edited = 'Painéis de vendas no Power BI para 30 gerentes, editado na prévia';
     await card(page).getByLabel('Experiência 1, frase 1').fill(edited);
     await card(page).getByRole('button', { name: 'Reescrever com a OpenRouter' }).click();

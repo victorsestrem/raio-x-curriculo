@@ -343,7 +343,7 @@ function NameToCut({
         }}
         className={`${fieldClass} ${controlHeight}`}
       />
-      <p id={`${id}-removed`} role="status" className="mt-2 text-[13px] leading-snug text-soft">
+      <p id={`${id}-removed`} className="mt-2 text-[13px] leading-snug text-soft">
         {removedText(removed)}
       </p>
     </div>
@@ -371,6 +371,11 @@ function PreviewText({
   readonly onEdit: (id: string, text: string) => void;
 }) {
   const { summary, experiences, education, skills } = base.source;
+  // Opening the preview moves the focus to its first line, so a screen reader starts there.
+  const intro = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    intro.current?.focus();
+  }, []);
   const field = (item: RewriteItem, label: string) => {
     const value = edits.get(item.id) ?? item.text;
     return (
@@ -395,7 +400,9 @@ function PreviewText({
   );
   return (
     <div className="mt-5 border-t border-line pt-4">
-      <p className="text-sm text-soft">Isto é o que vai para a IA. Corrija o que quiser.</p>
+      <p ref={intro} tabIndex={-1} className="text-sm text-soft outline-none">
+        Isto é o que vai para a IA. Corrija o que quiser.
+      </p>
       {section('Resumo', field(summary, 'Resumo'))}
       {experiences.length > 0 &&
         section(
