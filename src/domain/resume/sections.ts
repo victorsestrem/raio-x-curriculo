@@ -30,6 +30,9 @@ const PERSONAL_HEADINGS = [
   'personal information',
   'personal details',
   'contact',
+  'informacoes de contato',
+  'contact information',
+  'dados pessoais e contato',
 ] as const;
 
 const HEADINGS: Readonly<Record<SectionKind, readonly string[]>> = {
@@ -153,7 +156,12 @@ function headingKey(line: string): string {
 /** The section a line opens, if the line is a heading. Ignores case, accents and a final colon. */
 export function headingKind(line: string): SectionKind | undefined {
   if (line.trim().length > MAX_HEADING_LENGTH) return undefined;
-  return BY_HEADING.get(headingKey(line));
+  const key = headingKey(line);
+  // "contato." ending a broken sentence is no heading: these need a capital and no final period.
+  if (PERSONAL.has(key) && (!/^\p{Lu}/u.test(line.trim()) || /\.\s*$/u.test(line))) {
+    return undefined;
+  }
+  return BY_HEADING.get(key);
 }
 
 export interface Section {

@@ -24,6 +24,9 @@ describe('headingKind', () => {
     ['Contatos', 'other'],
     ['Personal Details', 'other'],
     ['Contact', 'other'],
+    ['Informações de contato', 'other'],
+    ['Contact information', 'other'],
+    ['Dados pessoais e contato', 'other'],
   ] as const)('reads %j as %s', (line, kind) => {
     expect(headingKind(line)).toBe(kind);
   });
