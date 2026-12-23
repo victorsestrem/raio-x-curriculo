@@ -241,6 +241,15 @@ describe('the name field', () => {
     expect(text).toContain('no BI');
   });
 
+  it.each([
+    [['Ana Souza | 28 anos', 'Analista de Dados'], 'Ana Souza'],
+    [['Dados Pessoais', 'Ana Souza'], ''],
+    [['Curriculum Vitae', 'Ana Souza', 'Analista de Dados'], ''],
+    [['Curitiba, PR', 'Analista de Dados'], ''],
+  ])('leaves the field empty when the guess is no name (%j)', (header, expected) => {
+    expect(suggestedName(readWithHeader(header))).toBe(expected);
+  });
+
   it('starts with the name the reader found, or a guess from the header', () => {
     expect(suggestedName(textToResume(['Ana Souza', 'Resumo', 'Analista de BI']))).toBe(
       'Ana Souza',

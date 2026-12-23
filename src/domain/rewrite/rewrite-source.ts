@@ -1,7 +1,11 @@
 import { formatDates } from '../export/resume-document';
 import { resumeToLines } from '../matching/resume-lines';
+import { buildIndex, findTerms } from '../matching/term-index';
+import { TERM_GROUPS } from '../matching/term-table';
+import { isCityRegion } from '../resume/contact';
 import type { ParsedResume } from '../resume/resume';
 import { rulesFor, type ResumeFormat } from '../resume/resume-format';
+import { headingKind } from '../resume/sections';
 import {
   addRemoved,
   NOTHING_REMOVED,
@@ -235,9 +239,28 @@ function readName({ resume }: ParsedResume): string | undefined {
   return name && !TITLE_WORD.test(foldWord(name)) ? name : undefined;
 }
 
-/** What the name field starts with: the name the reader found, or a guess from the header. */
+const TERMS = buildIndex(TERM_GROUPS);
+
+/**
+ * What the name field starts with: the name the reader found, or a guess from the header, whichever
+ * looks like a name. Empty when neither does: a heading ("Dados Pessoais"), a known term ("Analista
+ * de Dados"), a position the body already has, or a city. The person sees the text either way.
+ */
 export function suggestedName(parsed: ParsedResume): string {
-  return readName(parsed) ?? guessName(parsed);
+  const { basics, work } = parsed.resume;
+  const taken = new Set(
+    [basics.label, basics.location?.city, ...work.map((job) => job.position)].map((text) =>
+      foldWord(text ?? ''),
+    ),
+  );
+  const looksLikeName = (candidate: string) =>
+    candidate !== '' &&
+    !RESUME_TITLE.test(candidate) &&
+    headingKind(candidate) === undefined &&
+    findTerms(candidate, TERMS).length === 0 &&
+    !taken.has(foldWord(candidate)) &&
+    !isCityRegion(candidate);
+  return [readName(parsed) ?? '', guessName(parsed)].find(looksLikeName) ?? '';
 }
 
 /**
