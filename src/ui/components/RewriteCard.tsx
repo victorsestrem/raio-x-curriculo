@@ -350,6 +350,13 @@ function NameToCut({
   );
 }
 
+/** About 40 characters a line on a phone, plus the line breaks the text has. */
+function textRows(text: string): number {
+  return text
+    .split('\n')
+    .reduce((rows, line) => rows + Math.max(1, Math.ceil(line.length / 40)), 0);
+}
+
 /**
  * The exact text that goes to the AI, by section, each piece editable. The fields come from the
  * text before the edits, so an emptied piece stays on the screen while it is left out of the request.
@@ -364,18 +371,22 @@ function PreviewText({
   readonly onEdit: (id: string, text: string) => void;
 }) {
   const { summary, experiences, education, skills } = base.source;
-  const field = (item: RewriteItem, label: string) => (
-    <textarea
-      key={item.id}
-      aria-label={label}
-      value={edits.get(item.id) ?? item.text}
-      rows={1}
-      onChange={(event) => {
-        onEdit(item.id, event.target.value);
-      }}
-      className={`${fieldClass} field-sizing-content min-h-11 resize-none text-[15px]`}
-    />
-  );
+  const field = (item: RewriteItem, label: string) => {
+    const value = edits.get(item.id) ?? item.text;
+    return (
+      <textarea
+        key={item.id}
+        aria-label={label}
+        value={value}
+        // Where field-sizing is missing (older Safari and Firefox), the rows fit the text.
+        rows={textRows(value)}
+        onChange={(event) => {
+          onEdit(item.id, event.target.value);
+        }}
+        className={`${fieldClass} field-sizing-content min-h-11 resize-y text-[15px]`}
+      />
+    );
+  };
   const section = (title: string, children: ReactNode) => (
     <div className="mt-4">
       <h3 className="mb-1.5 text-sm font-medium text-ink">{title}</h3>
