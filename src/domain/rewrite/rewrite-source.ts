@@ -210,8 +210,8 @@ export function applyRewrite(
 }
 
 function dateRange(start: string | undefined, end: string | undefined): string | undefined {
-  if (!start && !end) return undefined;
-  return `${start ?? '?'} – ${end ?? 'atual'}`;
+  if (!start) return end;
+  return `${start} – ${end ?? 'atual'}`;
 }
 
 /** Words of a name that are not the person's: "Fulana de Tal". */

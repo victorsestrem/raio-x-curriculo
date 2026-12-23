@@ -101,6 +101,20 @@ describe('buildRewriteSource', () => {
     });
   });
 
+  it('writes a course with only its end year as that year', () => {
+    const course = buildRewriteSource(
+      {
+        ...parsed,
+        resume: {
+          ...parsed.resume,
+          education: [{ institution: 'Universidade Exemplo', endDate: '2018' }],
+        },
+      },
+      '',
+    );
+    expect(course.source.education).toEqual([{ id: 'e0', text: 'Universidade Exemplo · 2018' }]);
+  });
+
   it('writes a skill with no keywords without a colon', () => {
     const lone = buildRewriteSource(
       { ...parsed, resume: { ...parsed.resume, skills: [{ name: 'Negociação', keywords: [] }] } },
