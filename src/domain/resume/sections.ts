@@ -137,6 +137,7 @@ const HEADINGS: Readonly<Record<SectionKind, readonly string[]>> = {
 };
 
 const PERSONAL = new Set<string>(PERSONAL_HEADINGS);
+const SENTENCE_END = new Set(['contato', 'contatos', 'contact']);
 
 const BY_HEADING: ReadonlyMap<string, SectionKind> = new Map(
   (Object.entries(HEADINGS) as [SectionKind, readonly string[]][]).flatMap(([kind, names]) =>
@@ -157,8 +158,9 @@ function headingKey(line: string): string {
 export function headingKind(line: string): SectionKind | undefined {
   if (line.trim().length > MAX_HEADING_LENGTH) return undefined;
   const key = headingKey(line);
-  // "contato." ending a broken sentence is no heading: these need a capital and no final period.
-  if (PERSONAL.has(key) && (!/^\p{Lu}/u.test(line.trim()) || /\.\s*$/u.test(line))) {
+  // "contato." ending a broken sentence is no heading: a single word that can end one needs a
+  // capital and no final period. "dados pessoais" is a heading however it is written.
+  if (SENTENCE_END.has(key) && (!/^\p{Lu}/u.test(line.trim()) || /\.\s*$/u.test(line))) {
     return undefined;
   }
   return BY_HEADING.get(key);
