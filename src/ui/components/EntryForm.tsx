@@ -112,7 +112,7 @@ export function EntryForm({
         </button>
         <p className="flex items-center gap-2 text-[13px] text-faint">
           <LockIcon className="size-3.5 flex-none text-faint" />
-          Seu currículo só sai do seu computador se você pedir a IA, e sem os seus contatos.
+          Seu currículo só sai do seu computador se você pedir a IA, e você vê o texto antes.
         </p>
       </div>
     </form>

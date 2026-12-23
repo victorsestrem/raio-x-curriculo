@@ -31,12 +31,12 @@ free AI rewrite already work. Pasting a key from other AI providers comes next (
 
 ## Privacy
 
-- **Your resume never leaves your computer unless you ask for the AI, and then without your contact
-  details.** It is read and analyzed inside the browser tab. There is no server and no database.
+- **Your resume leaves your computer only if you send it to the AI, and you see the exact text
+  first.** It is read and analyzed inside the browser tab. There is no server and no database.
 - **The only network call is the AI rewrite you turn on yourself**, sent straight from your browser
-  to OpenRouter with your own free account. Your name, e-mail, phone, links, address and ID numbers
-  are taken out first, and only free models whose provider neither keeps nor trains on the text are
-  asked ([ADR 0006](docs/adr/0006-ai-rewrite.md)).
+  to OpenRouter with your own free account. E-mails, phones, links, ID numbers and the name you type
+  are taken out; you check and edit the rest before it goes. Only free models whose provider neither
+  keeps nor trains on the text are asked ([ADR 0006](docs/adr/0006-ai-rewrite.md)).
 - **Your key stays in memory** and disappears when you close or reload the tab.
 - The page's [Content-Security-Policy](index.html) only allows connections to OpenRouter. No
   analytics, no trackers, no third-party scripts or fonts.
