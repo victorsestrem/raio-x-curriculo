@@ -34,8 +34,9 @@ free AI rewrite already work. Pasting a key from other AI providers comes next (
 - **Your resume leaves your computer only if you send it to the AI, and you see the exact text
   first.** It is read and analyzed inside the browser tab. There is no server and no database.
 - **The only network call is the AI rewrite you turn on yourself**, sent straight from your browser
-  to OpenRouter with your own free account. E-mails, phones, links, ID numbers and the name you type
-  are taken out; you check and edit the rest before it goes. Only free models whose provider neither
+  to OpenRouter with your own free account. E-mails, phones, links and ID numbers in known shapes
+  are taken out, and the words of the name field where they appear as a name; you check the rest,
+  the job ad included, and edit the resume before it goes. Only free models whose provider neither
   keeps nor trains on the text are asked ([ADR 0006](docs/adr/0006-ai-rewrite.md)).
 - **Your key stays in memory** and disappears when you close or reload the tab.
 - The page's [Content-Security-Policy](index.html) only allows connections to OpenRouter. No

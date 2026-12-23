@@ -329,7 +329,8 @@ function NameToCut({
         Seu nome, para tirar do texto
       </label>
       <p id={`${id}-hint`} className="-mt-1 mb-2 text-[13px] leading-relaxed text-faint">
-        Só as palavras deste campo saem como nome. Ele não vai para a IA.
+        Tiramos estas palavras do seu currículo quando aparecem como nome. Confira o resto,
+        inclusive a vaga.
       </p>
       <input
         id={`${id}-name`}

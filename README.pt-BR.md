@@ -34,8 +34,9 @@ download e a reescrita com IA grátis já funcionam. Colar a chave de outros pro
 - **Seu currículo só sai do seu computador se você enviar à IA, e você vê o texto exato antes.** Ele
   é lido e analisado dentro da aba do navegador. Não existe servidor nem banco de dados.
 - **A única chamada de rede é a reescrita por IA que você liga**, direto do seu navegador para a
-  OpenRouter, com a sua conta grátis. Tiramos e-mail, telefone, links, documentos e o nome que você
-  digita; o resto você confere e corrige antes de enviar. Só pedimos a modelos grátis cujo provedor
+  OpenRouter, com a sua conta grátis. Tiramos e-mail, telefone, links e documentos nos formatos
+  conhecidos, e as palavras do campo do nome quando aparecem como nome; o resto você confere,
+  inclusive a vaga, e corrige o currículo antes de enviar. Só pedimos a modelos grátis cujo provedor
   não guarda nem treina com o texto
   ([ADR 0006](docs/adr/0006-ai-rewrite.md), em inglês).
 - **A chave fica só na memória** e some quando você fecha ou recarrega a aba.

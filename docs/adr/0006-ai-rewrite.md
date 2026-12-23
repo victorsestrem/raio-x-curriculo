@@ -9,8 +9,9 @@ The rewrite turns each bullet into _action + what was done + result_ and writes 
 for the job. It is the first feature that sends the resume out of the browser, so it has to be
 optional, free, and use the person's own account: the project has no server and no API key of its
 own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, free paths only;
-**6c**, keys pasted from other providers. Only the resume without contact details may be sent, and
-the person sees exactly what goes before it goes (decision of 2026-12-23, "1 mostrar").
+**6c**, keys pasted from other providers. Contact details in known shapes are taken out, and the
+person sees exactly what goes before it goes (decision of 2026-12-23, "1 mostrar"); nothing promises
+that a name or an address never goes.
 
 ## Decision
 
@@ -22,9 +23,12 @@ the person sees exactly what goes before it goes (decision of 2026-12-23, "1 mos
    `buildRewriteSource` (`src/domain/rewrite/`) sends only the summary, each job's position, company,
    dates and bullets, the courses and the skills; never the header nor text the reader could not
    place. `scrubOutgoingText` then takes out only what has an unmistakable shape: e-mails (also with
-   "＠", "%40" or "(at)"), runs of seven digits or more (phones, CPF, RG, CEP) and links or domains.
-   Known terms with a slash or a dot survive ("CI/CD", "React/Next.js", "Node.js"). The job ad goes
-   through the same sweep. The words of the name field are cut wherever they appear, however typed.
+   "＠", "%40" or "(at)"), phones in known shapes (international with "+", Brazilian with area code
+   or with a dash, US 3-3-4), CPF, RG and CEP, and links (a URL, a domain with a path, or a domain
+   after a contact label). A number with thousands separators, a list of years and a bare domain in
+   a sentence ("Booking.com", "Three.js") stay, and so do terms with a slash ("CI/CD"). The job ad
+   goes through the same sweep, folded and not editable, for the person to check. The words of the
+   name field are cut where they appear as a name, however typed.
 
    **Shown, not guessed by rule.** Three audits in a row found the rule-based cuts failing both
    ways: the name guess took "Analista de Dados" for a name, the street rule cut "Gerente da loja da
