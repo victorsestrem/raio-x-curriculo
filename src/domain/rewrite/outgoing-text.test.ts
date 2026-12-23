@@ -14,6 +14,8 @@ describe('scrubOutgoingText', () => {
     ['Moro na R. das Flores 120 | Batel', 'Moro na | Batel'],
     ['Moro na rua das flores 120 e trabalho no centro', 'Moro na e trabalho no centro'],
     ['Perto da Av Paulista 1000, onde atendi 30 lojas', 'Perto da , onde atendi 30 lojas'],
+    ['Moro na rua das flores 120, apto 32, bairro batel e trabalho', 'Moro na e trabalho'],
+    ['Moro na Av Paulista 1000 apto 52 desde 2019', 'Moro na desde 2019'],
     ['Perto da Av Paulista 1000', 'Perto da'],
     ['Sítio na Estr. do Mato 50', 'Sítio na'],
     ['GitHub ana-souza e LinkedIn anasouza', 'GitHub e LinkedIn'],
