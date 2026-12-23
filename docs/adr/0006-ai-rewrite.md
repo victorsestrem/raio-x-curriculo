@@ -47,6 +47,7 @@ own, and never will. Phase 6 was split in two (decision of 2026-12-21): **6a**, 
    and an e-mail such as "dados.analista@…" cut "Dados". A wrong cut quietly damages every
    sentence; one question costs a few seconds. The confirmed name only says what to cut: it stays
    in the tab's memory, is never part of the request, and another resume starts over.
+
 3. **JSON in, JSON out.** The request carries the rules, the data as JSON and a strict JSON Schema; the
    answer is validated with zod (`parseRewriteAnswer`), with every size capped. Only sentences the
    resume has can be replaced, by id. The same reader takes an answer pasted back from a chat, so it
