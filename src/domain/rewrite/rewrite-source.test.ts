@@ -246,6 +246,26 @@ describe('the name when the reader found none', () => {
     expect(buildRewriteSource(parsed, 'Ana Souza').summary.text).toBe(', Analista');
   });
 
+  it.each(['ana de souza', 'maria da silva', 'ana souza-lima'])(
+    'cuts “%s” in lowercase',
+    (name) => {
+      const parsed = textToResume(['Currículo Vitae', 'Resumo', `Sou ${name}, analista de BI`]);
+      const text = buildRewriteSource(parsed, name).summary.text;
+      expect(text).not.toMatch(/(?<!\p{L})(?:ana|souza|maria|silva|lima)(?!\p{L})/u);
+      expect(text).toContain('analista de BI');
+    },
+  );
+
+  it('cuts the read name with its title, even when only part of it is confirmed', () => {
+    const parsed = {
+      resume: resumeSchema.parse({
+        basics: { name: 'Currículo Ana Maria Souza', summary: 'Ana Maria Souza, Analista' },
+      }),
+      unclassified: [],
+    };
+    expect(buildRewriteSource(parsed, 'Ana').summary.text).toBe(', Analista');
+  });
+
   it.each(['', '  ', 'de', '. ,', '--', '12', '??'])('does not take “%s” as a name', (typed) => {
     expect(isUsableName(typed)).toBe(false);
   });

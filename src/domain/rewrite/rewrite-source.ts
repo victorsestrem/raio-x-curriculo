@@ -46,7 +46,9 @@ export function buildRewriteSource(parsed: ParsedResume, confirmedName?: string)
   const personalData = createPersonalDataFilter('US');
   // Both, when there are both: a confirmed name never replaces the one the reader found.
   const names = new Set(
-    [...nameWords(readName(parsed) ?? ''), ...nameWords(confirmedName ?? '')].map(foldWord),
+    [...nameWords(basics.name ?? ''), ...nameWords(confirmedName ?? '')]
+      .map(foldWord)
+      .filter((word) => !TITLE_WORDS.has(word)),
   );
   const clean = (text: string | undefined): string => {
     if (!text) return '';
@@ -186,6 +188,9 @@ const RESUME_TITLE = /^(?:curr[ií]culo|curriculum|resume|résumé|cv)(?:\s+vita
 /** A read "name" with one of these words in it is a title: "Currículo de Ana Souza". */
 const TITLE_WORD = /(?<![\p{L}\p{M}])(?:curriculo|curriculum|resume|cv)(?![\p{L}\p{M}])/u;
 
+/** Words of a title, never cut as a name even when the reader took the title for one. */
+const TITLE_WORDS = new Set(['curriculo', 'curriculum', 'resume', 'cv', 'vitae']);
+
 /** The name the reader found, unless it is or has a title word such as "Currículo". */
 function readName({ resume }: ParsedResume): string | undefined {
   const { name } = resume.basics;
@@ -243,13 +248,21 @@ function removeName(text: string, names: ReadonlySet<string>): string {
   // Words and what is between them, alternating: ["", "Ana", " ", "souza", "."].
   const pieces = text.split(/([\p{L}\p{M}]+)/u);
   const isName = (index: number) => names.has(foldWord(pieces[index] ?? ''));
-  const between = (index: number) => /^\s+$/u.test(pieces[index] ?? '');
+  const isParticle = (index: number) => NAME_PARTICLES.has(foldWord(pieces[index] ?? ''));
+  const joins = (index: number) => /^[\s'’-]+$/u.test(pieces[index] ?? '');
+  /** A name word next to this one, over spaces, hyphens, apostrophes and particles ("ana de souza"). */
+  const nameBeside = (index: number, step: -2 | 2): boolean => {
+    for (let next = index + step; joins(next - step / 2); next += step) {
+      if (isName(next)) return true;
+      if (!isParticle(next)) return false;
+    }
+    return false;
+  };
   return pieces
     .map((piece, index) => {
       if (index % 2 === 0 || !isName(index)) return piece;
-      // Two name words in a row are the name in any case ("ana souza"); one alone only with a capital.
-      const inRun =
-        (between(index - 1) && isName(index - 2)) || (between(index + 1) && isName(index + 2));
+      // Two name words together are the name in any case ("ana souza"); one alone only with a capital.
+      const inRun = nameBeside(index, -2) || nameBeside(index, 2);
       return inRun || /^\p{Lu}/u.test(piece) ? ' ' : piece;
     })
     .join('');
