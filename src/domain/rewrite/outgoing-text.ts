@@ -47,7 +47,8 @@ const DOCUMENT = new RegExp(
   'gu',
 );
 /** Labels after which a bare domain is a contact: "Site: ana.dev", "LinkedIn:ana". */
-const CONTACT_LABEL = /^(?:site|website|web|portf[oó]lio|linkedin|github|gitlab|behance|blog|instagram)$/iu;
+const CONTACT_LABEL =
+  /^(?:site|website|web|portf[oó]lio|linkedin|github|gitlab|behance|blog|instagram)$/iu;
 const DOMAIN = /^[\p{L}\d_-]+(?:\.[\p{L}\d_-]+)*\.\p{L}{2,}$/u;
 const EDGE_PUNCTUATION = /^[("'“‘[]+|[)"'”’\],.;:!?]+$/gu;
 
@@ -103,9 +104,11 @@ function isLink(word: string, before: string): boolean {
   if (/https?:\/\/|www\./iu.test(word)) return true;
   const pieces = word.split(/[|;,]|:(?!\/\/)/u);
   const labeled = (index: number) =>
-    index === 0 ? /:$/u.test(before) && CONTACT_LABEL.test(before.slice(0, -1)) : CONTACT_LABEL.test(pieces[index - 1] ?? '');
+    index === 0
+      ? /:$/u.test(before) && CONTACT_LABEL.test(before.slice(0, -1))
+      : CONTACT_LABEL.test(pieces[index - 1] ?? '');
   return pieces.some((piece, index) => {
-    const [host = '', ...path] = piece.split('/');
+    const [host = '', ...path] = piece.replace(EDGE_PUNCTUATION, '').split('/');
     if (!DOMAIN.test(host) || isKnownTerm(host)) return false;
     return path.some((part) => part !== '') || labeled(index);
   });

@@ -11,8 +11,12 @@ describe('scrubOutgoingText', () => {
     ['Fone (11) 3333-4444, 11 98888 7777, 41988887777 e 3333‑4444', 'Fone , , e'],
     ['Recado 99999-4444 ou (555) 123-4567 ou 555.123.4567', 'Recado ou ou'],
     ['Links: https://ana.dev, www.ana.com.br e linktr.ee/anasouza', 'Links: e'],
-    ['Site: ana.dev · Portfólio:ana.dev · LinkedIn:linkedin.com/in/ana · a|ana.dev/cv', 'Site: · · ·'],
+    [
+      'Site: ana.dev · Portfólio:ana.dev · LinkedIn:linkedin.com/in/ana · a|ana.dev/cv',
+      'Site: · · ·',
+    ],
     ['CPF 123.456.789-00, RG 12.345.678-9, CEP 80000-000', 'CPF , RG , CEP'],
+    ['Perfil LinkedIn:(linkedin.com/in/ana) e Site: (ana.dev)', 'Perfil e Site:'],
   ])('takes out “%s”', (text, expected) => {
     expect(scrub(text)).toBe(expected);
   });
